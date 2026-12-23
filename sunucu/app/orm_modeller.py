@@ -1,0 +1,126 @@
+"""SQLAlchemy ORM modelleri: bir veritabanı satırının Python temsili.
+
+Bu sınıflar `app/modeller.py`'deki Pydantic modellerinden ayrıdır. Rotalar
+bunları `model_validate(from_attributes=True)` ile Pydantic nesnelerine çevirir.
+Tarihler ISO metin olarak saklanır (`datetime.now().isoformat()`).
+"""
+
+from sqlalchemy import ForeignKey, Index
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from app.veritabani import Base
+
+
+class KullaniciDB(Base):
+    """Bir `kullanicilar` satırı.
+
+    `sifre_ozeti` bcrypt çıktısıdır; düz metin şifre asla saklanmaz.
+    `rol` `'uye'` ya da `'kutuphaneci'` olur.
+    """
+
+    __tablename__ = "kullanicilar"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    kullanici_adi: Mapped[str] = mapped_column(unique=True)
+    sifre_ozeti: Mapped[str]
+    rol: Mapped[str] = mapped_column(default="uye")
+    olusturma_zamani: Mapped[str]
+
+    # cascade YOK: kullanıcı silme rotası yoktur; geçmiş kayıtlar korunur.
+    oduncler: Mapped[list["OduncDB"]] = relationship(back_populates="kullanici")
+    rezervasyonlar: Mapped[list["RezervasyonDB"]] = relationship(
+        back_populates="kullanici"
+    )
+
+
+class KitapDB(Base):
+    """Bir `kitaplar` satırı. Bir kitabın birden çok nüshası olur (1–N)."""
+
+    __tablename__ = "kitaplar"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    baslik: Mapped[str]
+    yazar: Mapped[str]
+    isbn: Mapped[str] = mapped_column(unique=True)
+    yayin_yili: Mapped[int]
+    kategori: Mapped[str]
+
+    # Kitap silinince nüshaları ve rezervasyonları da silinir.
+    # (Aktif ödüncü olan kitabın silinmesini rota 409 ile engeller.)
+    nushalar: Mapped[list["NushaDB"]] = relationship(
+        back_populates="kitap", cascade="all, delete-orphan"
+    )
+    rezervasyonlar: Mapped[list["RezervasyonDB"]] = relationship(
+        back_populates="kitap", cascade="all, delete-orphan"
+    )
+
+
+class NushaDB(Base):
+    """Bir `nushalar` satırı: rafta duran tek bir fiziksel kitap.
+
+    `durum`: `'rafta'`, `'oduncte'` ya da `'kayip'`.
+    """
+
+    __tablename__ = "nushalar"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    kitap_id: Mapped[int] = mapped_column(ForeignKey("kitaplar.id"))
+    barkod: Mapped[str] = mapped_column(unique=True)
+    durum: Mapped[str] = mapped_column(default="rafta")
+
+    kitap: Mapped["KitapDB"] = relationship(back_populates="nushalar")
+    oduncler: Mapped[list["OduncDB"]] = relationship(
+        back_populates="nusha", cascade="all, delete-orphan"
+    )
+
+
+class OduncDB(Base):
+    """Bir `oduncler` satırı.
+
+    İade edilen ödünç silinmez, `durum='iade_edildi'` olur. Bu yüzden bir
+    nüshanın zamanla birden çok ödünç kaydı olabilir (en çok biri aktif).
+    """
+
+    __tablename__ = "oduncler"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    nusha_id: Mapped[int] = mapped_column(ForeignKey("nushalar.id"))
+    kullanici_id: Mapped[int] = mapped_column(ForeignKey("kullanicilar.id"))
+    alis_tarihi: Mapped[str]
+    son_iade_tarihi: Mapped[str]
+    iade_tarihi: Mapped[str | None]
+    durum: Mapped[str] = mapped_column(default="aktif")
+
+    nusha: Mapped["NushaDB"] = relationship(back_populates="oduncler")
+    kullanici: Mapped["KullaniciDB"] = relationship(back_populates="oduncler")
+
+
+class RezervasyonDB(Base):
+    """Bir `rezervasyonlar` satırı.
+
+    `durum`: `'bekliyor'`, `'hazir'`, `'iptal'` ya da `'tamamlandi'`.
+    İptal edilen rezervasyon silinmez, durumu `'iptal'` olur.
+    """
+
+    __tablename__ = "rezervasyonlar"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    kitap_id: Mapped[int] = mapped_column(ForeignKey("kitaplar.id"))
+    kullanici_id: Mapped[int] = mapped_column(ForeignKey("kullanicilar.id"))
+    olusturma_zamani: Mapped[str]
+    durum: Mapped[str] = mapped_column(default="bekliyor")
+
+    kitap: Mapped["KitapDB"] = relationship(back_populates="rezervasyonlar")
+    kullanici: Mapped["KullaniciDB"] = relationship(back_populates="rezervasyonlar")
+
+
+# Bir nüsha için en çok bir AKTİF ödünç kaydı olabilir (kısmi UNIQUE indeks).
+# Düz UNIQUE(nusha_id) olmaz, çünkü iade edilen eski kayıtlar silinmiyor.
+# Depo'daki kontrol bir şekilde atlanırsa bu indeks IntegrityError fırlatır
+# ve son güvence olur.
+Index(
+    "ux_oduncler_aktif_nusha",
+    OduncDB.nusha_id,
+    unique=True,
+    sqlite_where=(OduncDB.durum == "aktif"),
+)
