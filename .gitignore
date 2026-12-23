@@ -1,0 +1,18 @@
+# Ders materyali ve ödev metni (paylaşılmaz)
+Kaynaklar/
+odev.pdf
+
+# Gizli bilgi (ödev O10) — yalnız .env.example commit edilir
+.env
+
+# Veritabanı dosyaları (ödev O10)
+*.db
+
+# Python
+.venv/
+__pycache__/
+.pytest_cache/
+
+# Node / Vite
+node_modules/
+dist/
