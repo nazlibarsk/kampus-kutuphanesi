@@ -115,6 +115,10 @@ class Odunc(OduncOlustur):
     son_iade_tarihi: str
     iade_tarihi: str | None = None
     durum: OduncDurumu = "aktif"
+    # Ekranda göstermek için (ilişkilerden doldurulur; girdi modelinde YOK):
+    barkod: str
+    kitap_baslik: str
+    kullanici_adi: str
 
 
 # --- Rezervasyon -------------------------------------------------------------

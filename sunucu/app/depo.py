@@ -1,17 +1,31 @@
-"""Kitap ve nüsha kayıtları için SQLAlchemy tabanlı depo (veri erişim katmanı).
+"""Kitap, nüsha ve ödünç kayıtları için SQLAlchemy tabanlı depo (veri erişim katmanı).
 
 Kural: `..._getir`/`..._listele` bulamazsa None/boş liste döner (404'ü rota üretir).
 Kayıt değiştiren metotlar hata durumunda burada HTTPException fırlatır
 (ödev §1.7 `odunc_ver` örneğindeki gibi).
 """
 
+from datetime import datetime, timedelta
+
 from fastapi import HTTPException
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.modeller import Kitap, KitapDetay, KitapOlustur, Nusha, NushaGuncelle, NushaOlustur
-from app.orm_modeller import KitapDB, NushaDB
+from app.modeller import (
+    Kitap,
+    KitapDetay,
+    KitapOlustur,
+    Nusha,
+    NushaGuncelle,
+    NushaOlustur,
+    Odunc,
+    OduncOlustur,
+)
+from app.orm_modeller import KitapDB, KullaniciDB, NushaDB, OduncDB
+
+ODUNC_SURESI_GUN = 14  # Z3
+EN_FAZLA_AKTIF_ODUNC = 3  # Z5
 
 
 class Depo:
@@ -134,3 +148,102 @@ class Depo:
         if any(odunc.durum == "aktif" for odunc in nusha_db.oduncler):
             raise HTTPException(status_code=409, detail="Nüsha ödünçte, önce iade alınmalı")
         return nusha_db
+
+    # -- Ödünç ---------------------------------------------------------------
+
+    def aktif_odunc_sayisi(self, kullanici_id: int) -> int:
+        """Üyenin aktif (gecikmiş dahil) ödünç sayısı (ödev §1.7 ipucu)."""
+        stmt = select(func.count()).select_from(OduncDB).where(
+            OduncDB.kullanici_id == kullanici_id, OduncDB.durum == "aktif"
+        )
+        return self.db.scalar(stmt)
+
+    def odunc_ver(self, veri: OduncOlustur) -> Odunc:
+        """Bir nüshayı bir üyeye 14 günlüğüne ödünç verir. TEK transaction:
+
+        İlk sorguda BEGIN IMMEDIATE ile yazma kilidi alınır; kontroller
+        (nüsha var mı, üye var mı, nüsha rafta mı, 3 sınırı) ve kayıt aynı
+        transaction'dadır, tek commit() ile biter. Kontrol hata fırlatırsa
+        hiçbir şey yazılmaz. Önce 404'ler (FK hatası 409'a düşmesin), sonra
+        422, en son 409'lar denetlenir.
+        """
+        nusha = self.db.get(NushaDB, veri.nusha_id)
+        if nusha is None:
+            raise HTTPException(status_code=404, detail="Nüsha bulunamadı")
+        uye = self.db.get(KullaniciDB, veri.kullanici_id)
+        if uye is None:
+            raise HTTPException(status_code=404, detail="Üye bulunamadı")
+        if uye.rol != "uye":
+            raise HTTPException(status_code=422, detail="Ödünç yalnız üyeye verilebilir")
+        if nusha.durum != "rafta":
+            raise HTTPException(status_code=409, detail="Nüsha rafta değil")
+        if self.aktif_odunc_sayisi(uye.id) >= EN_FAZLA_AKTIF_ODUNC:
+            raise HTTPException(status_code=409, detail="Ödünç limiti dolu")
+
+        simdi = datetime.now()
+        nusha.durum = "oduncte"
+        odunc_db = OduncDB(
+            nusha_id=nusha.id,
+            kullanici_id=uye.id,
+            alis_tarihi=simdi.isoformat(),
+            son_iade_tarihi=(simdi + timedelta(days=ODUNC_SURESI_GUN)).isoformat(),
+            iade_tarihi=None,
+            durum="aktif",
+        )
+        self.db.add(odunc_db)
+        try:
+            self.db.commit()
+        except IntegrityError:
+            # Son güvence: kısmi UNIQUE indeks (aynı nüshaya ikinci aktif ödünç).
+            self.db.rollback()
+            raise HTTPException(status_code=409, detail="Nüsha zaten ödünçte") from None
+        self.db.refresh(odunc_db)
+        return self._odunc_cevabi(odunc_db)
+
+    def iade_al(self, odunc_id: int) -> Odunc:
+        """İade: kayıt SİLİNMEZ; durum `iade_edildi`, iade tarihi dolar, nüsha `rafta`ya döner (Z4)."""
+        odunc_db = self.db.get(OduncDB, odunc_id)
+        if odunc_db is None:
+            raise HTTPException(status_code=404, detail="Ödünç bulunamadı")
+        if odunc_db.durum != "aktif":
+            raise HTTPException(status_code=409, detail="Bu ödünç zaten iade edilmiş")
+        odunc_db.durum = "iade_edildi"
+        odunc_db.iade_tarihi = datetime.now().isoformat()
+        odunc_db.nusha.durum = "rafta"
+        self.db.commit()
+        self.db.refresh(odunc_db)
+        return self._odunc_cevabi(odunc_db)
+
+    def odunc_listele(
+        self, kullanici_id: int | None = None, gecikmis: bool = False
+    ) -> list[Odunc]:
+        """Ödünçler, en yeni üstte. `kullanici_id` verilirse yalnız o kişinin;
+        `gecikmis=True` ise yalnız aktif ve son iade tarihi geçmiş olanlar.
+        Tarihler ISO metin olduğu için `<` karşılaştırması zaman sırasıyla aynıdır."""
+        stmt = select(OduncDB).order_by(OduncDB.id.desc())
+        if kullanici_id is not None:
+            stmt = stmt.where(OduncDB.kullanici_id == kullanici_id)
+        if gecikmis:
+            stmt = stmt.where(
+                OduncDB.durum == "aktif",
+                OduncDB.son_iade_tarihi < datetime.now().isoformat(),
+            )
+        oduncler_db = self.db.execute(stmt).scalars().all()
+        return [self._odunc_cevabi(o) for o in oduncler_db]
+
+    def _odunc_cevabi(self, odunc_db: OduncDB) -> Odunc:
+        """ORM ödünç kaydını cevaba çevirir. Barkod, kitap adı ve kullanıcı adı
+        ORM'de ödüncün kendi alanı değildir; ilişkilerden doldurulur
+        (KitapDetay'daki rafta_sayisi gibi elle kurulur)."""
+        return Odunc(
+            id=odunc_db.id,
+            nusha_id=odunc_db.nusha_id,
+            kullanici_id=odunc_db.kullanici_id,
+            alis_tarihi=odunc_db.alis_tarihi,
+            son_iade_tarihi=odunc_db.son_iade_tarihi,
+            iade_tarihi=odunc_db.iade_tarihi,
+            durum=odunc_db.durum,
+            barkod=odunc_db.nusha.barkod,
+            kitap_baslik=odunc_db.nusha.kitap.baslik,
+            kullanici_adi=odunc_db.kullanici.kullanici_adi,
+        )
