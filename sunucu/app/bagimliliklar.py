@@ -55,6 +55,19 @@ def get_current_kutuphaneci(
     return kullanici
 
 
+def get_current_uye(
+    kullanici: KullaniciDB = Depends(get_current_user),
+) -> KullaniciDB:
+    """`get_current_user`'a zincirlenir. Rolü `uye` değilse 403 döner
+    (rezervasyon yalnız üyeler içindir; ödev §1.5 erişim "Üye")."""
+    if kullanici.rol != "uye":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Bu işlem yalnız üyeler içindir",
+        )
+    return kullanici
+
+
 def get_depo(db: Session = Depends(get_db)) -> Depo:
     """Rotalara, bu isteğe özel Session ile kurulmuş bir Depo nesnesi verir.
     Zincirleme bağımlılık: get_depo da Depends(get_db) alır."""

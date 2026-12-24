@@ -139,3 +139,5 @@ class Rezervasyon(RezervasyonOlustur):
     kullanici_id: int
     olusturma_zamani: str
     durum: RezervasyonDurumu = "bekliyor"
+    # Ekranda göstermek için (ilişkiden doldurulur; girdi modelinde YOK):
+    kitap_baslik: str

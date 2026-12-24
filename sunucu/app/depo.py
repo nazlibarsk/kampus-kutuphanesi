@@ -21,11 +21,14 @@ from app.modeller import (
     NushaOlustur,
     Odunc,
     OduncOlustur,
+    Rezervasyon,
+    RezervasyonOlustur,
 )
-from app.orm_modeller import KitapDB, KullaniciDB, NushaDB, OduncDB
+from app.orm_modeller import KitapDB, KullaniciDB, NushaDB, OduncDB, RezervasyonDB
 
 ODUNC_SURESI_GUN = 14  # Z3
 EN_FAZLA_AKTIF_ODUNC = 3  # Z5
+AKTIF_REZERVASYON_DURUMLARI = ("bekliyor", "hazir")  # Z6 "aktif rezervasyon" (karar 1)
 
 
 class Depo:
@@ -180,6 +183,13 @@ class Depo:
         if self.aktif_odunc_sayisi(uye.id) >= EN_FAZLA_AKTIF_ODUNC:
             raise HTTPException(status_code=409, detail="Ödünç limiti dolu")
 
+        # Karar 8: üye bu kitabı rezerve etmişse rezervasyonu karşılandı; aynı
+        # commit'te kaydedilir, başka üyelerinkine dokunulmaz. Bu sorgu add()'den
+        # ÖNCE çalışmalı: sonra çalışsaydı autoflush ödünç INSERT'ini try DIŞINDA
+        # gönderir, kısmi indeksin IntegrityError'ı yakalanmaz, 409 yerine 500 dönerdi.
+        for rezervasyon in self._aktif_rezervasyonlar(nusha.kitap_id, uye.id):
+            rezervasyon.durum = "tamamlandi"
+
         simdi = datetime.now()
         nusha.durum = "oduncte"
         odunc_db = OduncDB(
@@ -246,4 +256,80 @@ class Depo:
             barkod=odunc_db.nusha.barkod,
             kitap_baslik=odunc_db.nusha.kitap.baslik,
             kullanici_adi=odunc_db.kullanici.kullanici_adi,
+        )
+
+    # -- Rezervasyon ---------------------------------------------------------
+
+    def _aktif_rezervasyonlar(self, kitap_id: int, kullanici_id: int) -> list[RezervasyonDB]:
+        """Bir üyenin bir kitaptaki `bekliyor`/`hazir` rezervasyonları (ödev §1.7 ipucu
+        sorgusu; karar 1 gereği `hazir` da aktif sayılır). Normalde en çok bir tane olur.
+        `.in_()` SQL'deki `durum IN ('bekliyor', 'hazir')` karşılığıdır."""
+        stmt = select(RezervasyonDB).where(
+            RezervasyonDB.kitap_id == kitap_id,
+            RezervasyonDB.kullanici_id == kullanici_id,
+            RezervasyonDB.durum.in_(AKTIF_REZERVASYON_DURUMLARI),
+        )
+        return list(self.db.execute(stmt).scalars().all())
+
+    def rezervasyon_ekle(self, veri: RezervasyonOlustur, kullanici_id: int) -> Rezervasyon:
+        """Rafta nüshası olmayan kitap için rezervasyon (Z6). Kullanıcı token'dan gelir.
+
+        Kontrol + kayıt tek transaction'dadır (BEGIN IMMEDIATE). Kitap önce kontrol
+        edilir (404), sonra rafta nüsha (409), sonra tekillik (409, sorguyla).
+        """
+        kitap_db = self.db.get(KitapDB, veri.kitap_id)
+        if kitap_db is None:
+            raise HTTPException(status_code=404, detail="Kitap bulunamadı")
+        # Karar 5: hiç nüshası olmayan ya da hepsi kayıp olan kitap da rezerve edilebilir.
+        if any(nusha.durum == "rafta" for nusha in kitap_db.nushalar):
+            raise HTTPException(
+                status_code=409, detail="Bu kitabın rafta nüshası var, rezervasyon gerekmez"
+            )
+        if self._aktif_rezervasyonlar(kitap_db.id, kullanici_id):
+            raise HTTPException(status_code=409, detail="Zaten sıradasınız")
+
+        rezervasyon_db = RezervasyonDB(
+            kitap_id=kitap_db.id,
+            kullanici_id=kullanici_id,
+            olusturma_zamani=datetime.now().isoformat(),
+            durum="bekliyor",
+        )
+        self.db.add(rezervasyon_db)
+        self.db.commit()
+        self.db.refresh(rezervasyon_db)
+        return self._rezervasyon_cevabi(rezervasyon_db)
+
+    def rezervasyon_getir(self, rez_id: int) -> Rezervasyon | None:
+        rezervasyon_db = self.db.get(RezervasyonDB, rez_id)
+        if rezervasyon_db is None:
+            return None
+        return self._rezervasyon_cevabi(rezervasyon_db)
+
+    def rezervasyon_listele(self, kullanici_id: int) -> list[Rezervasyon]:
+        """Bir kullanıcının tüm rezervasyonları (geçmiş dahil), en yeni üstte."""
+        stmt = (
+            select(RezervasyonDB)
+            .where(RezervasyonDB.kullanici_id == kullanici_id)
+            .order_by(RezervasyonDB.id.desc())
+        )
+        return [self._rezervasyon_cevabi(r) for r in self.db.execute(stmt).scalars().all()]
+
+    def rezervasyon_iptal_et(self, rez_id: int) -> None:
+        """Kayıt SİLİNMEZ, durumu `iptal` olur. Zaten kapanmışsa 409 (karar 6).
+        Varlık (404) ve sahiplik (403) rotada denetlenir (ders kodundaki `bilet_iptal` gibi)."""
+        rezervasyon_db = self.db.get(RezervasyonDB, rez_id)
+        if rezervasyon_db.durum not in AKTIF_REZERVASYON_DURUMLARI:
+            raise HTTPException(status_code=409, detail="Bu rezervasyon zaten kapanmış")
+        rezervasyon_db.durum = "iptal"
+        self.db.commit()
+
+    def _rezervasyon_cevabi(self, rezervasyon_db: RezervasyonDB) -> Rezervasyon:
+        """ORM rezervasyonunu cevaba çevirir; kitap adı ilişkiden doldurulur (karar 4)."""
+        return Rezervasyon(
+            id=rezervasyon_db.id,
+            kitap_id=rezervasyon_db.kitap_id,
+            kullanici_id=rezervasyon_db.kullanici_id,
+            olusturma_zamani=rezervasyon_db.olusturma_zamani,
+            durum=rezervasyon_db.durum,
+            kitap_baslik=rezervasyon_db.kitap.baslik,
         )
