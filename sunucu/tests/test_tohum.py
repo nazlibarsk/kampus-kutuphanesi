@@ -1,0 +1,69 @@
+"""Tohum betiği testleri: tekrar çalıştırma güvenli ve veri kurallarla tutarlı."""
+
+from datetime import datetime
+
+from sqlalchemy import func, select
+
+from app.depo import EN_FAZLA_AKTIF_ODUNC
+from app.orm_modeller import KitapDB, KullaniciDB, NushaDB, OduncDB, RezervasyonDB
+from app.tohum import tohum_verisi_ekle
+
+
+def _sayilar(db):
+    """Her tablodaki kayıt sayısı."""
+    return [db.execute(select(func.count()).select_from(model)).scalar_one()
+            for model in (KullaniciDB, KitapDB, NushaDB, OduncDB, RezervasyonDB)]
+
+
+def test_tohum_ikinci_calistirmada_bir_sey_eklemez(test_db_session_fabrikasi, capsys):
+    with test_db_session_fabrikasi() as db:
+        tohum_verisi_ekle(db)
+        ilk = _sayilar(db)
+        tohum_verisi_ekle(db)          # hata vermemeli
+        assert _sayilar(db) == ilk     # hiçbir şey eklenmedi, silinmedi
+    assert "ATLANDI" in capsys.readouterr().out
+
+
+def test_tohum_dolu_veritabanina_dokunmaz(test_db_session_fabrikasi):
+    """Önce arayüzden 'uye1' kayıt olduysa tohum çakışmadan atlar."""
+    with test_db_session_fabrikasi() as db:
+        db.add(KullaniciDB(kullanici_adi="uye1", sifre_ozeti="x", rol="uye",
+                           olusturma_zamani=datetime.now().isoformat()))
+        db.commit()
+        tohum_verisi_ekle(db)
+        assert _sayilar(db) == [1, 0, 0, 0, 0]
+
+
+def test_tohum_verisi_kurallarla_tutarli(test_db_session_fabrikasi):
+    with test_db_session_fabrikasi() as db:
+        tohum_verisi_ekle(db)
+        simdi = datetime.now().isoformat()
+
+        # Her rolden en az bir hesap (ödev §7 O9)
+        roller = set(db.execute(select(KullaniciDB.rol)).scalars().all())
+        assert roller == {"kutuphaneci", "uye"}
+
+        # En az 25 kitap: sayfalama görünsün
+        assert _sayilar(db)[1] >= 25
+
+        # Hiçbir üye limitte değil (kontrol noktasında bir ödünç daha alabilsin)
+        for uye in db.execute(select(KullaniciDB).where(KullaniciDB.rol == "uye")).scalars():
+            aktif = [o for o in uye.oduncler if o.durum == "aktif"]
+            assert len(aktif) < EN_FAZLA_AKTIF_ODUNC
+
+        # 'oduncte' nüshanın tam bir aktif ödüncü var; diğerlerinin hiç yok
+        for nusha in db.execute(select(NushaDB)).scalars():
+            aktif = [o for o in nusha.oduncler if o.durum == "aktif"]
+            assert len(aktif) == (1 if nusha.durum == "oduncte" else 0)
+
+        # Üç ödünç türü de var
+        oduncler = db.execute(select(OduncDB)).scalars().all()
+        assert any(o.durum == "aktif" and o.son_iade_tarihi >= simdi for o in oduncler)  # zamanında
+        assert any(o.durum == "aktif" and o.son_iade_tarihi < simdi for o in oduncler)   # gecikmiş
+        assert any(o.durum == "iade_edildi" and o.iade_tarihi for o in oduncler)         # iade edilmiş
+
+        # Bekleyen rezervasyon var; kontrol noktası için Sapiens rafta yok ve rezervasyonsuz
+        assert db.execute(select(RezervasyonDB.durum)).scalars().all() == ["bekliyor"]
+        sapiens = db.execute(select(KitapDB).where(KitapDB.baslik == "Sapiens")).scalar_one()
+        assert all(n.durum != "rafta" for n in sapiens.nushalar)
+        assert sapiens.rezervasyonlar == []
