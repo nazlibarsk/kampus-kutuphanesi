@@ -1,0 +1,69 @@
+"""Kitap CRUD rotaları ve bir kitaba nüsha ekleme."""
+
+from fastapi import APIRouter, Depends, HTTPException, Query
+
+from app.bagimliliklar import get_current_kutuphaneci, get_depo
+from app.depo import Depo
+from app.modeller import Kitap, KitapDetay, KitapOlustur, Nusha, NushaOlustur
+from app.orm_modeller import KullaniciDB
+
+router = APIRouter(prefix="/kitaplar", tags=["kitaplar"])
+
+
+@router.get("", response_model=list[Kitap])
+def kitap_liste(
+    kategori: str | None = None,
+    sayfa: int = Query(1, ge=1),
+    boyut: int = Query(20, ge=1, le=100),
+    depo: Depo = Depends(get_depo),
+) -> list[Kitap]:
+    """Katalog: herkese açık. `boyut` en çok 100 (çok büyük istekleri engeller).
+    Ön yüz, dönen liste `boyut`'tan kısaysa son sayfada olduğunu anlar."""
+    return depo.kitap_listele(sayfa=sayfa, boyut=boyut, kategori=kategori)
+
+
+@router.get("/{kitap_id}", response_model=KitapDetay)
+def kitap_detay(kitap_id: int, depo: Depo = Depends(get_depo)) -> KitapDetay:
+    """Kitap + nüshaları + rafta sayısı: herkese açık."""
+    kitap = depo.kitap_detay_getir(kitap_id)
+    if kitap is None:
+        raise HTTPException(status_code=404, detail="Kitap bulunamadı")
+    return kitap
+
+
+@router.post("", response_model=Kitap, status_code=201)
+def kitap_olustur(
+    veri: KitapOlustur,
+    _: KullaniciDB = Depends(get_current_kutuphaneci),
+    depo: Depo = Depends(get_depo),
+) -> Kitap:
+    return depo.kitap_ekle(veri)
+
+
+@router.put("/{kitap_id}", response_model=Kitap)
+def kitap_guncelle(
+    kitap_id: int,
+    veri: KitapOlustur,
+    _: KullaniciDB = Depends(get_current_kutuphaneci),
+    depo: Depo = Depends(get_depo),
+) -> Kitap:
+    return depo.kitap_guncelle(kitap_id, veri)
+
+
+@router.delete("/{kitap_id}", status_code=204)
+def kitap_sil(
+    kitap_id: int,
+    _: KullaniciDB = Depends(get_current_kutuphaneci),
+    depo: Depo = Depends(get_depo),
+) -> None:
+    depo.kitap_sil(kitap_id)
+
+
+@router.post("/{kitap_id}/nushalar", response_model=Nusha, status_code=201)
+def nusha_olustur(
+    kitap_id: int,
+    veri: NushaOlustur,
+    _: KullaniciDB = Depends(get_current_kutuphaneci),
+    depo: Depo = Depends(get_depo),
+) -> Nusha:
+    return depo.nusha_ekle(kitap_id, veri)

@@ -5,7 +5,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app import orm_modeller  # noqa: F401  (ORM modellerinin Base'e kaydı için)
-from app.rotalar import auth
+from app.rotalar import auth, kitaplar, nushalar
 from app.veritabani import Base, engine
 
 app = FastAPI(
@@ -35,3 +35,5 @@ def kok_rota() -> dict[str, str]:
 
 
 app.include_router(auth.router)
+app.include_router(kitaplar.router)
+app.include_router(nushalar.router)

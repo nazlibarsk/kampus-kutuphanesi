@@ -81,6 +81,13 @@ class Nusha(NushaOlustur):
     durum: NushaDurumu = "rafta"
 
 
+class NushaGuncelle(KamelModel):
+    """`PATCH /nushalar/{nusha_id}` gövdesi. `oduncte` burada YOK:
+    bir nüsha ödünçe yalnız ödünç verme işlemiyle geçer."""
+
+    durum: Literal["rafta", "kayip"]
+
+
 class KitapDetay(Kitap):
     """`GET /kitaplar/{kitap_id}` cevabı: kitap + nüshaları + rafta sayısı."""
 

@@ -5,6 +5,7 @@ from fastapi import Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer
 from sqlalchemy.orm import Session
 
+from app.depo import Depo
 from app.guvenlik import token_dogrula
 from app.orm_modeller import KullaniciDB
 from app.veritabani import get_db
@@ -52,3 +53,9 @@ def get_current_kutuphaneci(
             detail="Bu işlem için kütüphaneci yetkisi gerekir",
         )
     return kullanici
+
+
+def get_depo(db: Session = Depends(get_db)) -> Depo:
+    """Rotalara, bu isteğe özel Session ile kurulmuş bir Depo nesnesi verir.
+    Zincirleme bağımlılık: get_depo da Depends(get_db) alır."""
+    return Depo(db)

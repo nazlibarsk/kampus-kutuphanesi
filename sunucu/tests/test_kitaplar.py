@@ -1,0 +1,276 @@
+"""Kitap ve nüsha uç noktaları için testler (katalog, yetki, 404/409/422)."""
+
+from datetime import datetime, timedelta
+
+from app.orm_modeller import NushaDB, OduncDB
+
+KITAP = {
+    "baslik": "Suç ve Ceza",
+    "yazar": "Dostoyevski",
+    "isbn": "978-0001",
+    "yayinYili": 1866,
+    "kategori": "Roman",
+}
+
+
+def _baslik(token):
+    return {"Authorization": f"Bearer {token}"}
+
+
+def _kitap_ekle(client, token, **degisiklik):
+    """Kütüphaneci olarak bir kitap ekler; istenen alanlar değiştirilebilir."""
+    cevap = client.post("/kitaplar", json={**KITAP, **degisiklik}, headers=_baslik(token))
+    assert cevap.status_code == 201
+    return cevap.json()
+
+
+def _nusha_ekle(client, token, kitap_id, barkod):
+    cevap = client.post(
+        f"/kitaplar/{kitap_id}/nushalar", json={"barkod": barkod}, headers=_baslik(token)
+    )
+    assert cevap.status_code == 201
+    return cevap.json()
+
+
+def _aktif_odunc_ekle(fabrika, nusha_id, kullanici_id, son_iade_tarihi):
+    """Ödünç rotası Adım 6'da gelecek; aktif ödünç kaydı doğrudan veritabanına eklenir."""
+    with fabrika() as db:
+        db.get(NushaDB, nusha_id).durum = "oduncte"
+        db.add(
+            OduncDB(
+                nusha_id=nusha_id,
+                kullanici_id=kullanici_id,
+                alis_tarihi=datetime.now().isoformat(),
+                son_iade_tarihi=son_iade_tarihi,
+                iade_tarihi=None,
+                durum="aktif",
+            )
+        )
+        db.commit()
+
+
+# --- Katalog (herkese açık okuma) -------------------------------------------
+
+
+def test_ziyaretci_katalogu_gorur_200(client, kutuphaneci_token):
+    _kitap_ekle(client, kutuphaneci_token)
+    cevap = client.get("/kitaplar")  # token YOK
+    assert cevap.status_code == 200
+    assert cevap.json()[0]["yayinYili"] == 1866
+
+
+def test_kategori_filtresi(client, kutuphaneci_token):
+    _kitap_ekle(client, kutuphaneci_token, isbn="1", kategori="Roman")
+    _kitap_ekle(client, kutuphaneci_token, isbn="2", kategori="Bilim")
+    cevap = client.get("/kitaplar", params={"kategori": "Bilim"})
+    assert [k["isbn"] for k in cevap.json()] == ["2"]
+
+
+def test_sayfalama_boyut_2(client, kutuphaneci_token):
+    for isbn in ("1", "2", "3"):
+        _kitap_ekle(client, kutuphaneci_token, isbn=isbn)
+    sayfa1 = client.get("/kitaplar", params={"sayfa": 1, "boyut": 2}).json()
+    sayfa2 = client.get("/kitaplar", params={"sayfa": 2, "boyut": 2}).json()
+    assert len(sayfa1) == 2
+    assert len(sayfa2) == 1  # boyut'tan kısa: son sayfa
+
+
+def test_sayfalama_gecersiz_parametre_422(client):
+    assert client.get("/kitaplar", params={"sayfa": 0}).status_code == 422
+    assert client.get("/kitaplar", params={"boyut": 101}).status_code == 422
+
+
+def test_kitap_detay_nushalar_ve_rafta_sayisi(client, kutuphaneci_token):
+    kitap = _kitap_ekle(client, kutuphaneci_token)
+    _nusha_ekle(client, kutuphaneci_token, kitap["id"], "B1")
+    nusha2 = _nusha_ekle(client, kutuphaneci_token, kitap["id"], "B2")
+    client.patch(
+        f"/nushalar/{nusha2['id']}", json={"durum": "kayip"}, headers=_baslik(kutuphaneci_token)
+    )
+
+    detay = client.get(f"/kitaplar/{kitap['id']}").json()
+    assert len(detay["nushalar"]) == 2
+    assert detay["raftaSayisi"] == 1
+
+
+def test_olmayan_kitap_404(client, kutuphaneci_token):
+    baslik = _baslik(kutuphaneci_token)
+    assert client.get("/kitaplar/999").status_code == 404
+    assert client.put("/kitaplar/999", json=KITAP, headers=baslik).status_code == 404
+    assert client.delete("/kitaplar/999", headers=baslik).status_code == 404
+
+
+# --- Yetki (401 / 403) ------------------------------------------------------
+
+
+def test_tokensiz_yazma_401(client):
+    assert client.post("/kitaplar", json=KITAP).status_code == 401
+    assert client.put("/kitaplar/1", json=KITAP).status_code == 401
+    assert client.delete("/kitaplar/1").status_code == 401
+    assert client.post("/kitaplar/1/nushalar", json={"barkod": "B1"}).status_code == 401
+    assert client.get("/nushalar", params={"barkod": "B1"}).status_code == 401
+    assert client.patch("/nushalar/1", json={"durum": "kayip"}).status_code == 401
+    assert client.delete("/nushalar/1").status_code == 401
+
+
+def test_gecersiz_token_401(client):
+    cevap = client.post("/kitaplar", json=KITAP, headers=_baslik("gecersiz-bir-token"))
+    assert cevap.status_code == 401
+
+
+def test_uye_kitap_yonetemez_403(client, kutuphaneci_token, uye_token):
+    kitap = _kitap_ekle(client, kutuphaneci_token)
+    baslik = _baslik(uye_token)
+    assert client.post("/kitaplar", json=KITAP, headers=baslik).status_code == 403
+    assert client.put(f"/kitaplar/{kitap['id']}", json=KITAP, headers=baslik).status_code == 403
+    assert client.delete(f"/kitaplar/{kitap['id']}", headers=baslik).status_code == 403
+    nusha = client.post(f"/kitaplar/{kitap['id']}/nushalar", json={"barkod": "B1"}, headers=baslik)
+    assert nusha.status_code == 403
+
+
+def test_uye_nusha_islemleri_403(client, kutuphaneci_token, uye_token):
+    kitap = _kitap_ekle(client, kutuphaneci_token)
+    nusha = _nusha_ekle(client, kutuphaneci_token, kitap["id"], "B1")
+    baslik = _baslik(uye_token)
+    assert client.get("/nushalar", params={"barkod": "B1"}, headers=baslik).status_code == 403
+    patch = client.patch(f"/nushalar/{nusha['id']}", json={"durum": "kayip"}, headers=baslik)
+    assert patch.status_code == 403
+    assert client.delete(f"/nushalar/{nusha['id']}", headers=baslik).status_code == 403
+
+
+# --- Kitap ekleme / güncelleme / silme --------------------------------------
+
+
+def test_kitap_ekle_201_ve_guncelle_200(client, kutuphaneci_token):
+    kitap = _kitap_ekle(client, kutuphaneci_token)
+    cevap = client.put(
+        f"/kitaplar/{kitap['id']}",
+        json={**KITAP, "baslik": "Suç ve Ceza (Yeni Baskı)"},
+        headers=_baslik(kutuphaneci_token),
+    )
+    assert cevap.status_code == 200
+    assert cevap.json()["baslik"] == "Suç ve Ceza (Yeni Baskı)"
+
+
+def test_ayni_isbn_409(client, kutuphaneci_token):
+    baslik = _baslik(kutuphaneci_token)
+    _kitap_ekle(client, kutuphaneci_token, isbn="1")
+    ikinci = _kitap_ekle(client, kutuphaneci_token, isbn="2")
+
+    assert client.post("/kitaplar", json={**KITAP, "isbn": "1"}, headers=baslik).status_code == 409
+    # Güncellemede de başka kitabın ISBN'i alınamaz.
+    put = client.put(f"/kitaplar/{ikinci['id']}", json={**KITAP, "isbn": "1"}, headers=baslik)
+    assert put.status_code == 409
+
+
+def test_kitap_sil_204_nushalariyla_birlikte(client, kutuphaneci_token):
+    baslik = _baslik(kutuphaneci_token)
+    kitap = _kitap_ekle(client, kutuphaneci_token)
+    _nusha_ekle(client, kutuphaneci_token, kitap["id"], "B1")
+
+    assert client.delete(f"/kitaplar/{kitap['id']}", headers=baslik).status_code == 204
+    assert client.get(f"/kitaplar/{kitap['id']}").status_code == 404
+    # cascade: nüsha da silindi
+    assert client.get("/nushalar", params={"barkod": "B1"}, headers=baslik).status_code == 404
+
+
+def test_aktif_odunclu_kitap_silinemez_409(
+    client, kutuphaneci_token, _tohum_kullanicilar, test_db_session_fabrikasi
+):
+    _, uye1, _ = _tohum_kullanicilar
+    kitap = _kitap_ekle(client, kutuphaneci_token)
+    nusha = _nusha_ekle(client, kutuphaneci_token, kitap["id"], "B1")
+    gelecek = (datetime.now() + timedelta(days=14)).isoformat()
+    _aktif_odunc_ekle(test_db_session_fabrikasi, nusha["id"], uye1.id, gelecek)
+
+    cevap = client.delete(f"/kitaplar/{kitap['id']}", headers=_baslik(kutuphaneci_token))
+    assert cevap.status_code == 409
+    assert client.get(f"/kitaplar/{kitap['id']}").status_code == 200  # silinmedi
+
+
+def test_geciken_odunclu_kitap_silinemez_409(
+    client, kutuphaneci_token, _tohum_kullanicilar, test_db_session_fabrikasi
+):
+    # Son iade tarihi geçmiş ama iade edilmemiş ödünç hâlâ "aktif"tir.
+    _, uye1, _ = _tohum_kullanicilar
+    kitap = _kitap_ekle(client, kutuphaneci_token)
+    nusha = _nusha_ekle(client, kutuphaneci_token, kitap["id"], "B1")
+    gecmis = (datetime.now() - timedelta(days=3)).isoformat()
+    _aktif_odunc_ekle(test_db_session_fabrikasi, nusha["id"], uye1.id, gecmis)
+
+    cevap = client.delete(f"/kitaplar/{kitap['id']}", headers=_baslik(kutuphaneci_token))
+    assert cevap.status_code == 409
+
+
+# --- Nüsha ------------------------------------------------------------------
+
+
+def test_olmayan_kitaba_nusha_404(client, kutuphaneci_token):
+    # FK hatası 409'a düşmemeli: kitap önce kontrol edilir.
+    cevap = client.post(
+        "/kitaplar/999/nushalar", json={"barkod": "B1"}, headers=_baslik(kutuphaneci_token)
+    )
+    assert cevap.status_code == 404
+
+
+def test_ayni_barkod_409(client, kutuphaneci_token):
+    kitap = _kitap_ekle(client, kutuphaneci_token)
+    _nusha_ekle(client, kutuphaneci_token, kitap["id"], "B1")
+    cevap = client.post(
+        f"/kitaplar/{kitap['id']}/nushalar", json={"barkod": "B1"},
+        headers=_baslik(kutuphaneci_token),
+    )
+    assert cevap.status_code == 409
+
+
+def test_barkodla_nusha_bul(client, kutuphaneci_token):
+    baslik = _baslik(kutuphaneci_token)
+    kitap = _kitap_ekle(client, kutuphaneci_token)
+    nusha = _nusha_ekle(client, kutuphaneci_token, kitap["id"], "B1")
+
+    bulunan = client.get("/nushalar", params={"barkod": "B1"}, headers=baslik)
+    assert bulunan.status_code == 200
+    assert bulunan.json()["id"] == nusha["id"]
+    assert client.get("/nushalar", params={"barkod": "YOK"}, headers=baslik).status_code == 404
+
+
+def test_nusha_kayip_yap_ve_sil(client, kutuphaneci_token):
+    baslik = _baslik(kutuphaneci_token)
+    kitap = _kitap_ekle(client, kutuphaneci_token)
+    nusha = _nusha_ekle(client, kutuphaneci_token, kitap["id"], "B1")
+
+    patch = client.patch(f"/nushalar/{nusha['id']}", json={"durum": "kayip"}, headers=baslik)
+    assert patch.status_code == 200
+    assert patch.json()["durum"] == "kayip"
+    assert client.delete(f"/nushalar/{nusha['id']}", headers=baslik).status_code == 204
+
+
+def test_olmayan_nusha_404(client, kutuphaneci_token):
+    baslik = _baslik(kutuphaneci_token)
+    assert client.patch("/nushalar/999", json={"durum": "kayip"}, headers=baslik).status_code == 404
+    assert client.delete("/nushalar/999", headers=baslik).status_code == 404
+
+
+def test_oduncteki_nusha_degistirilemez_ve_silinemez_409(
+    client, kutuphaneci_token, _tohum_kullanicilar, test_db_session_fabrikasi
+):
+    _, uye1, _ = _tohum_kullanicilar
+    baslik = _baslik(kutuphaneci_token)
+    kitap = _kitap_ekle(client, kutuphaneci_token)
+    nusha = _nusha_ekle(client, kutuphaneci_token, kitap["id"], "B1")
+    gelecek = (datetime.now() + timedelta(days=14)).isoformat()
+    _aktif_odunc_ekle(test_db_session_fabrikasi, nusha["id"], uye1.id, gelecek)
+
+    patch = client.patch(f"/nushalar/{nusha['id']}", json={"durum": "kayip"}, headers=baslik)
+    assert patch.status_code == 409
+    assert client.delete(f"/nushalar/{nusha['id']}", headers=baslik).status_code == 409
+
+
+def test_patch_oduncte_gonderilince_422(client, kutuphaneci_token):
+    # "oduncte"ye yalnız ödünç verme işlemi geçirir; elle gönderilemez.
+    kitap = _kitap_ekle(client, kutuphaneci_token)
+    nusha = _nusha_ekle(client, kutuphaneci_token, kitap["id"], "B1")
+    cevap = client.patch(
+        f"/nushalar/{nusha['id']}", json={"durum": "oduncte"}, headers=_baslik(kutuphaneci_token)
+    )
+    assert cevap.status_code == 422
