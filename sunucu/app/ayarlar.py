@@ -17,6 +17,9 @@ class Ayarlar(BaseSettings):
     secret_key: str
     algorithm: str = "HS256"
     access_token_expire_minutes: int = 60
+    # Testler bunu VERITABANI_YOLU ortam değişkeniyle ":memory:" yapar;
+    # böylece gerçek kutuphane.db'ye hiç dokunulmaz (ders: hafta14).
+    veritabani_yolu: str = "kutuphane.db"
 
 
 @lru_cache

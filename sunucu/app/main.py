@@ -1,8 +1,11 @@
-"""Uygulama giriş noktası: FastAPI nesnesini oluşturur, tabloları hazırlar."""
+"""Uygulama giriş noktası: FastAPI nesnesini oluşturur, tabloları hazırlar,
+router'ları bağlar."""
 
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 
 from app import orm_modeller  # noqa: F401  (ORM modellerinin Base'e kaydı için)
+from app.rotalar import auth
 from app.veritabani import Base, engine
 
 app = FastAPI(
@@ -14,8 +17,21 @@ app = FastAPI(
 # Var olan tabloyu GÜNCELLEMEZ: model değişirse eski kutuphane.db dosyası silinmeli.
 Base.metadata.create_all(engine)
 
+# Tarayıcı, Vite sunucusundan (localhost:5173) bu API'ye (8000) gelen isteğin
+# cevabını varsayılan olarak JS'e okutmaz (aynı-origin politikası). Bu ayar
+# yalnız ön yüzün adresine izin verir; "*" (herkese izin) KULLANILMAZ.
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:5173"],
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
 
 @app.get("/")
 def kok_rota() -> dict[str, str]:
     """Sunucunun çalıştığını gösteren basit karşılama mesajı."""
     return {"mesaj": "Kampüs Kütüphanesi API'sine hoş geldiniz"}
+
+
+app.include_router(auth.router)
