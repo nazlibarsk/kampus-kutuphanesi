@@ -251,10 +251,15 @@ def tohum_verisi_ekle(db: Session) -> None:
     # --- Hesaplar: her rolden (deneme hesapları README'de) ---
     kutuphaneci = KullaniciDB(kullanici_adi="kutuphaneci", sifre_ozeti=sifre_ozetle("kutuphaneci123"),
                               rol="kutuphaneci", olusturma_zamani=simdi.isoformat())
+    # Üyelerin profili dolu (ödünç alabilsinler). Bilgiler uydurmadır, e-postalar example.com.
     uye1 = KullaniciDB(kullanici_adi="uye1", sifre_ozeti=sifre_ozetle("uye123"),
-                       rol="uye", olusturma_zamani=simdi.isoformat())
+                       rol="uye", olusturma_zamani=simdi.isoformat(),
+                       ad_soyad="Elif Kaya", ogrenci_no="2024001",
+                       bolum="Bilgisayar Mühendisliği", e_posta="uye1@example.com")
     uye2 = KullaniciDB(kullanici_adi="uye2", sifre_ozeti=sifre_ozetle("uye123"),
-                       rol="uye", olusturma_zamani=simdi.isoformat())
+                       rol="uye", olusturma_zamani=simdi.isoformat(),
+                       ad_soyad="Mert Aydın", ogrenci_no="2024002",
+                       bolum="İşletme", e_posta="uye2@example.com")
     db.add_all([kutuphaneci, uye1, uye2])
 
     # --- Kitaplar ve nüshalar (ISBN'ler örnektir, gerçek değildir) ---

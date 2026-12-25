@@ -7,7 +7,7 @@ Girdi modelleri `...Olustur`, sunucunun döndürdüğü çıktı modelleri yalı
 
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 from pydantic.alias_generators import to_camel
 
 
@@ -36,6 +36,39 @@ class Kullanici(KamelModel):
     kullanici_adi: str
     rol: Rol
     olusturma_zamani: str
+
+
+class ProfilGuncelle(KamelModel):
+    """`PUT /profil` gövdesi: dört alan da gönderilir, her biri boş olabilir.
+
+    Yalnız boşluktan oluşan metin de boş sayılır (None). Kısıtlar boşluklar
+    temizlendikten SONRA denetlenir; geçersiz değer 422 döner.
+    """
+
+    ad_soyad: str | None = Field(default=None, max_length=100)
+    ogrenci_no: str | None = Field(default=None, max_length=20, pattern=r"^[0-9]+$")  # yalnız rakam
+    bolum: str | None = Field(default=None, max_length=100)
+    # Basit desen (ad@alan.uzanti). EmailStr ek paket (email-validator) istediği için kullanılmadı.
+    e_posta: str | None = Field(default=None, max_length=254, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+
+    @field_validator("ad_soyad", "ogrenci_no", "bolum", "e_posta", mode="before")
+    @classmethod
+    def bosluklari_temizle(cls, deger: object) -> object:
+        """Baştaki/sondaki boşlukları siler; geriye bir şey kalmazsa None yapar."""
+        if isinstance(deger, str):
+            deger = deger.strip()
+            return deger or None
+        return deger
+
+
+class Profil(KamelModel):
+    """`GET/PUT /profil` cevabı. Yalnız profilin SAHİBİNE döner; başka hiçbir cevapta yok."""
+
+    ad_soyad: str | None = None
+    ogrenci_no: str | None = None
+    bolum: str | None = None
+    e_posta: str | None = None
+    tamam: bool  # dört alan da dolu mu (ödünç alabilmek için gerekli)
 
 
 class Token(BaseModel):

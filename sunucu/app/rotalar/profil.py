@@ -1,0 +1,34 @@
+"""Profil rotaları: üyenin KENDİ profili (ad soyad, öğrenci no, bölüm, e-posta).
+
+Yolda kimlik YOK: kimin profili olduğu token'dan gelir; başka bir üyenin profiline
+erişecek adres hiç yoktur. Yalnız üye (kütüphaneci 403, tokensiz 401).
+"""
+
+from fastapi import APIRouter, Depends
+
+from app.bagimliliklar import get_current_uye, get_depo
+from app.depo import Depo
+from app.modeller import Profil, ProfilGuncelle
+from app.orm_modeller import KullaniciDB
+
+router = APIRouter(prefix="/profil", tags=["profil"])
+
+
+@router.get("", response_model=Profil)
+def profil_getir(
+    kullanici: KullaniciDB = Depends(get_current_uye),
+    depo: Depo = Depends(get_depo),
+) -> Profil:
+    """Giriş yapan üyenin profili ve `tamam` (dört alan da dolu mu)."""
+    return depo.profil_getir(kullanici)
+
+
+@router.put("", response_model=Profil)
+def profil_guncelle(
+    veri: ProfilGuncelle,
+    kullanici: KullaniciDB = Depends(get_current_uye),
+    depo: Depo = Depends(get_depo),
+) -> Profil:
+    """Dört alanı birlikte günceller; boş bırakılan alan silinir. Tekrar eden
+    öğrenci numarası 409, geçersiz değer 422."""
+    return depo.profil_guncelle(kullanici, veri)

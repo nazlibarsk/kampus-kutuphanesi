@@ -21,6 +21,8 @@ from app.modeller import (
     NushaOlustur,
     Odunc,
     OduncOlustur,
+    Profil,
+    ProfilGuncelle,
     Rezervasyon,
     RezervasyonOlustur,
 )
@@ -152,6 +154,49 @@ class Depo:
             raise HTTPException(status_code=409, detail="Nüsha ödünçte, önce iade alınmalı")
         return nusha_db
 
+    # -- Profil --------------------------------------------------------------
+
+    @staticmethod
+    def profil_tamam_mi(kullanici: KullaniciDB) -> bool:
+        """Dört alan da dolu mu? Boşluk zaten girişte None'a çevrilir; yine de
+        metin boşsa eksik sayılır (ör. /docs dışından elle yazılmış veri)."""
+        alanlar = (kullanici.ad_soyad, kullanici.ogrenci_no, kullanici.bolum, kullanici.e_posta)
+        return all(alan is not None and alan.strip() != "" for alan in alanlar)
+
+    def _profil_cevabi(self, kullanici: KullaniciDB) -> Profil:
+        return Profil(
+            ad_soyad=kullanici.ad_soyad,
+            ogrenci_no=kullanici.ogrenci_no,
+            bolum=kullanici.bolum,
+            e_posta=kullanici.e_posta,
+            tamam=self.profil_tamam_mi(kullanici),
+        )
+
+    def profil_getir(self, kullanici: KullaniciDB) -> Profil:
+        return self._profil_cevabi(kullanici)
+
+    def profil_guncelle(self, kullanici: KullaniciDB, veri: ProfilGuncelle) -> Profil:
+        """Dört alanı birlikte yazar (boş olan None). Öğrenci numarası başka bir
+        kullanıcıda varsa 409: önce uygulama kodunda sorgulanır, aynı anda gelen
+        iki isteğe karşı son güvence veritabanındaki UNIQUE (IntegrityError → 409)."""
+        cakisma_mesaji = "Bu öğrenci numarası başka bir üyede kayıtlı"
+        if veri.ogrenci_no is not None:
+            sorgu = select(func.count()).select_from(KullaniciDB).where(
+                KullaniciDB.ogrenci_no == veri.ogrenci_no,
+                KullaniciDB.id != kullanici.id,
+            )
+            if self.db.execute(sorgu).scalar_one() > 0:
+                raise HTTPException(status_code=409, detail=cakisma_mesaji)
+        for alan, deger in veri.model_dump().items():
+            setattr(kullanici, alan, deger)
+        try:
+            self.db.commit()
+        except IntegrityError:
+            self.db.rollback()
+            raise HTTPException(status_code=409, detail=cakisma_mesaji) from None
+        self.db.refresh(kullanici)
+        return self._profil_cevabi(kullanici)
+
     # -- Ödünç ---------------------------------------------------------------
 
     def aktif_odunc_sayisi(self, kullanici_id: int) -> int:
@@ -165,7 +210,7 @@ class Depo:
         """Bir nüshayı bir üyeye 14 günlüğüne ödünç verir. TEK transaction:
 
         İlk sorguda BEGIN IMMEDIATE ile yazma kilidi alınır; kontroller
-        (nüsha var mı, üye var mı, nüsha rafta mı, 3 sınırı) ve kayıt aynı
+        (nüsha var mı, üye var mı, profili tam mı, nüsha rafta mı, 3 sınırı) ve kayıt aynı
         transaction'dadır, tek commit() ile biter. Kontrol hata fırlatırsa
         hiçbir şey yazılmaz. Önce 404'ler (FK hatası 409'a düşmesin), sonra
         422, en son 409'lar denetlenir.
@@ -178,6 +223,11 @@ class Depo:
             raise HTTPException(status_code=404, detail="Üye bulunamadı")
         if uye.rol != "uye":
             raise HTTPException(status_code=422, detail="Ödünç yalnız üyeye verilebilir")
+        if not self.profil_tamam_mi(uye):
+            raise HTTPException(
+                status_code=409,
+                detail="Üye profilini tamamlamamış. Önce Profilim sayfasını doldurmalı.",
+            )
         if nusha.durum != "rafta":
             raise HTTPException(status_code=409, detail="Nüsha rafta değil")
         if self.aktif_odunc_sayisi(uye.id) >= EN_FAZLA_AKTIF_ODUNC:
@@ -320,11 +370,15 @@ class Depo:
         """Rafta nüshası olmayan kitap için rezervasyon (Z6). Kullanıcı token'dan gelir.
 
         Kontrol + kayıt tek transaction'dadır (BEGIN IMMEDIATE). Kitap önce kontrol
-        edilir (404), sonra rafta nüsha (409), sonra tekillik (409, sorguyla).
+        edilir (404), sonra üyenin profili (409, ödünçteki profil_tamam_mi), sonra
+        rafta nüsha (409), sonra tekillik (409, sorguyla).
         """
         kitap_db = self.db.get(KitapDB, veri.kitap_id)
         if kitap_db is None:
             raise HTTPException(status_code=404, detail="Kitap bulunamadı")
+        uye = self.db.get(KullaniciDB, kullanici_id)  # token'dan geldiği için vardır
+        if uye is None or not self.profil_tamam_mi(uye):
+            raise HTTPException(status_code=409, detail="Önce profil bilgilerini tamamlamalısın.")
         # Karar 5: hiç nüshası olmayan ya da hepsi kayıp olan kitap da rezerve edilebilir.
         if any(nusha.durum == "rafta" for nusha in kitap_db.nushalar):
             raise HTTPException(

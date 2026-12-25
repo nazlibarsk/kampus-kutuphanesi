@@ -26,6 +26,13 @@ class KullaniciDB(Base):
     rol: Mapped[str] = mapped_column(default="uye")
     olusturma_zamani: Mapped[str]
 
+    # Profil (yalnız üye doldurur; kayıtta boş). Dördü de doluysa üye ödünç alabilir.
+    # Öğrenci numarası benzersiz: SQLite birden çok NULL'a izin verir, boş profiller çakışmaz.
+    ad_soyad: Mapped[str | None]
+    ogrenci_no: Mapped[str | None] = mapped_column(unique=True)
+    bolum: Mapped[str | None]
+    e_posta: Mapped[str | None]
+
     # cascade YOK: kullanıcı silme rotası yoktur; geçmiş kayıtlar korunur.
     oduncler: Mapped[list["OduncDB"]] = relationship(back_populates="kullanici")
     rezervasyonlar: Mapped[list["RezervasyonDB"]] = relationship(

@@ -68,7 +68,7 @@ def client(test_db_session_fabrikasi):
 
 @pytest.fixture
 def _tohum_kullanicilar(test_db_session_fabrikasi):
-    """Test veritabanına bir kütüphaneci ve iki üye ekler (id'leri atanmış döner).
+    """Test veritabanına bir kütüphaneci ve profili dolu iki üye ekler (id'leri atanmış döner).
 
     Kütüphaneci kayıt rotasıyla oluşturulamaz; tohum betiği gibi doğrudan eklenir.
     """
@@ -81,17 +81,27 @@ def _tohum_kullanicilar(test_db_session_fabrikasi):
             rol="kutuphaneci",
             olusturma_zamani=simdi,
         )
+        # Üyelerin profili dolu: ödünç testleri profil kuralına takılmasın
+        # (profilsiz üye test_profil.py'de kayıt uç noktasıyla açılır).
         uye1 = KullaniciDB(
             kullanici_adi="uye1",
             sifre_ozeti=sifre_ozetle("uye123"),
             rol="uye",
             olusturma_zamani=simdi,
+            ad_soyad="Elif Kaya",
+            ogrenci_no="2024001",
+            bolum="Bilgisayar Mühendisliği",
+            e_posta="uye1@example.com",
         )
         uye2 = KullaniciDB(
             kullanici_adi="uye2",
             sifre_ozeti=sifre_ozetle("uye123"),
             rol="uye",
             olusturma_zamani=simdi,
+            ad_soyad="Mert Aydın",
+            ogrenci_no="2024002",
+            bolum="İşletme",
+            e_posta="uye2@example.com",
         )
         db.add_all([kutuphaneci, uye1, uye2])
         db.commit()
