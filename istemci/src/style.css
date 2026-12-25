@@ -217,8 +217,7 @@ select:focus-visible {
 
 .oturum-form input,
 .panel-form input,
-.panel-form select,
-.katalog-filtre select {
+.panel-form select {
   font: inherit;
   font-weight: normal;
   padding: 0.5rem;
@@ -293,40 +292,179 @@ button:disabled {
 
 /* ---------- Katalog ---------- */
 
-.katalog-filtre {
+/* Kategori düğmeleri: yuvarlak, en az 44px yüksek (parmakla dokunmaya uygun).
+   Seçili olan aria-pressed="true": koyu lacivert zemin, beyaz yazı (13.75:1). */
+.kategori-dugmeleri {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem;
-  margin-bottom: 1rem;
+  gap: 0.6rem;
+  margin-bottom: 1.75rem;
+}
+
+.kategori-dugmeleri button {
+  min-height: 44px;
+  padding: 0 1.25rem;
+  border: 1px solid #8A9BB0;
+  border-radius: 999px;
+  background-color: var(--renk-kart);
+  color: var(--renk-lacivert); /* 13.06:1 */
   font-weight: 600;
 }
 
-/* Kart ızgarası (ders Hafta02): sığdığı kadar sütun, her biri en az 14rem.
-   Dar ekranda kendiliğinden tek sütun. */
+.kategori-dugmeleri button:hover {
+  border-color: var(--renk-mavi);
+}
+
+.kategori-dugmeleri button[aria-pressed="true"] {
+  background-color: #0B2E52;
+  border-color: #0B2E52;
+  color: #FFFFFF;
+}
+
+/* Kitap ızgarası (ders Hafta02, Grid). Mobil-önce: telefonda iki sütun;
+   geniş ekranda sığdığı kadar sütun, her biri en az 190px. */
 .kitap-listesi {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
-  gap: 1rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 36px 16px;
   margin: 1rem 0;
 }
 
+/* Kartın tamamı tek bağlantı: kapak + başlık + "yıl · kategori" */
 .kitap-karti {
-  background-color: var(--renk-kart);
-  border-radius: var(--kose);
-  box-shadow: var(--golge);
-  border-top: 4px solid var(--renk-mavi);
-  padding: 1rem;
+  display: block;
+  color: var(--renk-lacivert);
+  text-decoration: none;
 }
 
 .kitap-karti h3 {
-  margin: 0 0 0.5rem;
-  font-size: 1.1rem;
+  margin: 0.9rem 0 0.2rem;
+  font-size: 17px;
+  line-height: 1.3;
+  overflow-wrap: anywhere; /* uzun tek kelime de alt satıra geçer */
+}
+
+.kitap-karti:hover h3 {
+  text-decoration: underline;
 }
 
 .kitap-karti p {
-  margin: 0.25rem 0;
-  color: var(--renk-gri);
+  margin: 0;
+  font-size: 15px;
+  color: #52637A; /* zeminde 5.66:1 */
+}
+
+/* Yalnız ekran okuyucunun okuduğu metin (görünmez ama erişilebilirlik ağacında) */
+.ekran-okuyucu {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ---------- Kitap kapağı (KitapKapagi; resim yok, yalnız CSS) ---------- */
+
+/* Soldaki koyu şerit (inset gölge) kitabın sırtı gibi görünür.
+   Beyaz yazı kapak renklerinde 6.35–10.02:1, desenli kısımda en az 4.56:1. */
+.kitap-kapagi {
+  --m: rgba(255, 255, 255, 0.15); /* desen rengi */
+  aspect-ratio: 2 / 3;
+  padding: 16px 12px 14px 18px; /* telefon; geniş ekranda 22px 16px 18px 24px */
+  border-radius: 4px 8px 8px 4px;
+  box-shadow: inset 8px 0 0 rgba(0, 0, 0, 0.18), 0 8px 18px rgba(11, 46, 82, 0.22);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between; /* başlık üstte, yazar altta */
+  overflow: hidden;
+  color: #FFFFFF;
+}
+
+.kapak-baslik {
+  font-family: Georgia, "Times New Roman", serif;
+  font-weight: 700;
+  font-size: 17px;
+  line-height: 22px;
+  overflow-wrap: anywhere; /* uzun kelime kapaktan taşmaz */
+  hyphens: auto;
+  /* Çok uzun başlık en çok 5 satır; fazlası "…" ile kesilir */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 5;
+  line-clamp: 5;
+  overflow: hidden;
+}
+
+.kapak-yazar {
+  font-size: 14px;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+/* Renk: kitap.id % 6 */
+.kapak-renk-0 { background-color: #8A2F3B; }
+.kapak-renk-1 { background-color: #1F4E79; }
+.kapak-renk-2 { background-color: #1E6B5A; }
+.kapak-renk-3 { background-color: #7A4E14; }
+.kapak-renk-4 { background-color: #5B3F8C; }
+.kapak-renk-5 { background-color: #34435A; }
+
+/* Desen: kitap.id % 4 (daire, halkalar, çapraz şeritler, dikey çizgiler) */
+.kapak-desen-0 {
+  background-image: radial-gradient(circle at 82% 74%, var(--m) 0 30%, transparent 30.4%);
+}
+.kapak-desen-1 {
+  background-image: repeating-radial-gradient(circle at 100% 100%, var(--m) 0 3px, transparent 3px 24px);
+}
+.kapak-desen-2 {
+  background-image: linear-gradient(155deg, transparent 58%, var(--m) 58.2% 74%, transparent 74.2% 82%, var(--m) 82.2%);
+}
+.kapak-desen-3 {
+  background-image: repeating-linear-gradient(90deg, transparent 0 26px, var(--m) 26px 29px);
+}
+
+/* Üzerine gelince (ya da klavyeyle odaklanınca) kapak 4px kalkar.
+   "Hareketi azalt" ayarı açık olan kullanıcıda kalkmaz. */
+@media (prefers-reduced-motion: no-preference) {
+  .kitap-karti .kitap-kapagi {
+    transition: transform 0.2s ease;
+  }
+
+  .kitap-karti:hover .kitap-kapagi,
+  .kitap-karti:focus-visible .kitap-kapagi {
+    transform: translateY(-4px);
+  }
+}
+
+/* Detay sayfası: solda yaklaşık 180px kapak, sağda bilgiler.
+   Dar ekranda yer yetmezse bilgiler kapağın altına geçer (flex-wrap). */
+.kitap-bilgisi {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 1.5rem;
+}
+
+.kitap-bilgisi .kitap-kapagi {
+  flex: 0 0 180px;
+  padding: 22px 16px 18px 24px;
+}
+
+.kitap-bilgisi .kapak-baslik {
+  font-size: 21px;
+  line-height: 27px;
+}
+
+.kitap-bilgisi-metin {
+  flex: 1 1 16rem;
+}
+
+.kitap-bilgisi-metin h2 {
+  margin-top: 0;
 }
 
 .sayfalama {
@@ -509,6 +647,20 @@ button:disabled {
 
   .panel-izgara {
     grid-template-columns: 1fr 1fr;
+  }
+
+  .kitap-listesi {
+    grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+    gap: 36px 24px;
+  }
+
+  .kitap-listesi .kitap-kapagi {
+    padding: 22px 16px 18px 24px;
+  }
+
+  .kitap-listesi .kapak-baslik {
+    font-size: 21px;
+    line-height: 27px;
   }
 
   .panel-form.kitap-formu {

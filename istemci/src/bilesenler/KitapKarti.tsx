@@ -1,31 +1,31 @@
 import { Link, useLocation } from 'react-router';
 import type { Kitap } from '../tipler.ts';
+import { KitapKapagi } from './KitapKapagi.tsx';
 
 interface KitapKartiProps {
   kitap: Kitap;
 }
 
-// Katalogdaki tek kitap. Başlık detay sayfasına giden bir Link'tir: tıklanınca
-// sayfa yeniden yüklenmez, yalnız adres /kitaplar/{id} olur.
+// Katalogdaki tek kitap. Kartın tamamı detay sayfasına giden tek bir Link'tir:
+// tıklanınca sayfa yeniden yüklenmez, yalnız adres /kitaplar/{id} olur.
 // Rafta bilgisi kartta yok (liste uç noktası nüsha döndürmez); detayda görünür.
 export function KitapKarti({ kitap }: KitapKartiProps) {
   // Detaydaki "Kataloğa dön" aynı kategori ve sayfaya dönebilsin diye katalog adresi
   // gizli state olarak taşınır (URL'ye yazılmaz).
   const konum = useLocation();
   return (
-    <article className="kitap-karti">
-      <h3>
-        <Link
-          to={`/kitaplar/${kitap.id}`}
-          state={{ katalogAdresi: konum.pathname + konum.search }}
-        >
-          {kitap.baslik}
-        </Link>
-      </h3>
-      <p>{kitap.yazar}</p>
+    <Link
+      to={`/kitaplar/${kitap.id}`}
+      state={{ katalogAdresi: konum.pathname + konum.search }}
+      className="kitap-karti"
+    >
+      <KitapKapagi kitap={kitap} />
+      <h3>{kitap.baslik}</h3>
       <p>
+        {/* Yazar ekranda yalnız kapakta (aria-hidden); ekran okuyucu buradan okur */}
+        <span className="ekran-okuyucu">{kitap.yazar} · </span>
         {kitap.yayinYili} · {kitap.kategori}
       </p>
-    </article>
+    </Link>
   );
 }

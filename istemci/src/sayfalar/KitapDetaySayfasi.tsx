@@ -8,6 +8,7 @@ import { ApiHatasi } from '../api/istemci.ts';
 import type { KitapDetay, NushaDurumu } from '../tipler.ts';
 import { Yukleniyor } from '../bilesenler/Yukleniyor.tsx';
 import { HataMesaji } from '../bilesenler/HataMesaji.tsx';
+import { KitapKapagi } from '../bilesenler/KitapKapagi.tsx';
 import { KitapYonetimi, type Mesaj } from '../bilesenler/KitapYonetimi.tsx';
 
 const DURUM_ETIKETI: Record<NushaDurumu, string> = {
@@ -137,16 +138,20 @@ function KitapDetayi({ id, katalogAdresi }: KitapDetayiProps) {
       {durum.tur === 'hata' && <HataMesaji mesaj={durum.mesaj} />}
       {durum.tur === 'basarili' && (
         <>
+          {/* Solda kapak, sağda bilgiler; dar ekranda kapak üstte (flex-wrap) */}
           <div className="kart kitap-bilgisi">
-            <h2>{durum.veri.baslik}</h2>
-            <p>
-              {durum.veri.yazar} · {durum.veri.yayinYili} · {durum.veri.kategori}
-            </p>
-            <p>ISBN: {durum.veri.isbn}</p>
-            <p>
-              Rafta: {durum.veri.raftaSayisi} / {durum.veri.nushalar.length} nüsha
-            </p>
-            {rezervasyonAlani(durum.veri)}
+            <KitapKapagi kitap={durum.veri} />
+            <div className="kitap-bilgisi-metin">
+              <h2>{durum.veri.baslik}</h2>
+              <p>
+                {durum.veri.yazar} · {durum.veri.yayinYili} · {durum.veri.kategori}
+              </p>
+              <p>ISBN: {durum.veri.isbn}</p>
+              <p>
+                Rafta: {durum.veri.raftaSayisi} / {durum.veri.nushalar.length} nüsha
+              </p>
+              {rezervasyonAlani(durum.veri)}
+            </div>
           </div>
 
           {/* Kütüphaneciye düğmeli nüsha tablosu yönetim kutusunda; diğerlerine düz tablo */}

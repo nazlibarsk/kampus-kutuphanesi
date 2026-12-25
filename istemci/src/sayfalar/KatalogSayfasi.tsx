@@ -31,7 +31,10 @@ export function KatalogSayfasi() {
   );
 
   // Kategori değişince 1. sayfaya dönülür; "Tümü" seçilince kategori adresten çıkar.
+  // Zaten seçili düğmeye basılırsa hiçbir şey olmaz (eski açılır listedeki gibi):
+  // tarih kaydına gereksiz giriş eklenmez, geri düğmesi aynı çalışır.
   function kategoriDegistir(yeniKategori: string) {
+    if (yeniKategori === kategori) return;
     setParametreler(yeniKategori ? { kategori: yeniKategori, sayfa: '1' } : { sayfa: '1' });
   }
 
@@ -41,9 +44,10 @@ export function KatalogSayfasi() {
     setParametreler(yeni);
   }
 
-  // Adresten listede olmayan bir kategori gelirse seçicide de görünsün
-  // (yoksa seçici "Tüm kategoriler" gösterirken liste süzülmüş olurdu).
+  // Adresten listede olmayan bir kategori gelirse o da seçili düğme olarak görünsün
+  // (yoksa "Tümü" seçili görünürken liste süzülmüş olurdu).
   const bilinmeyenKategori = kategori !== '' && !KATEGORILER.includes(kategori);
+  const dugmeler = ['', ...KATEGORILER, ...(bilinmeyenKategori ? [kategori] : [])];
   const sonrakiVar = durum.tur === 'basarili' && durum.veri.length === SAYFA_BOYUTU;
 
   return (
@@ -51,18 +55,19 @@ export function KatalogSayfasi() {
       <h2>Katalog</h2>
       {typeof bilgi === 'string' && <p className="bilgi" role="status">{bilgi}</p>}
 
-      <label className="katalog-filtre">
-        Kategori
-        <select value={kategori} onChange={(e) => kategoriDegistir(e.target.value)}>
-          <option value="">Tüm kategoriler</option>
-          {KATEGORILER.map((ad) => (
-            <option key={ad} value={ad}>
-              {ad}
-            </option>
-          ))}
-          {bilinmeyenKategori && <option value={kategori}>{kategori}</option>}
-        </select>
-      </label>
+      {/* Kategori düğmeleri: seçili olan aria-pressed="true" (ekran okuyucu "basılı" der) */}
+      <div className="kategori-dugmeleri" role="group" aria-label="Kategori">
+        {dugmeler.map((ad) => (
+          <button
+            key={ad}
+            type="button"
+            aria-pressed={ad === kategori}
+            onClick={() => kategoriDegistir(ad)}
+          >
+            {ad === '' ? 'Tümü' : ad}
+          </button>
+        ))}
+      </div>
 
       {durum.tur === 'yukleniyor' && <Yukleniyor />}
       {durum.tur === 'hata' && <HataMesaji mesaj={durum.mesaj} />}
