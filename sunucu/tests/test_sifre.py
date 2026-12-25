@@ -1,4 +1,5 @@
-"""Geçici şifre (yalnız kütüphaneci) ve şifre değiştirme (üye, Profilim) testleri."""
+"""Geçici şifre (yalnız kütüphaneci, yalnız öğrenci hesabına) ve şifre değiştirme
+(giriş yapan herkes kendi şifresini, Profilim) testleri."""
 
 from app.guvenlik import GECICI_SIFRE_HARFLERI
 
@@ -103,7 +104,23 @@ def test_sifre_degistir_kurallar_kayittakiyle_ayni_422(client, uye_token):
     assert _giris(client, "260001", "uye123") == 200
 
 
-def test_sifre_degistir_tokensiz_401_kutuphaneci_403(client, kutuphaneci_token):
+def test_sifre_degistir_tokensiz_401(client, _tohum_kullanicilar):
     govde = {"mevcutSifre": "kutuphaneci123", "yeniSifre": "yeni-sifre-1"}
     assert client.put("/profil/sifre", json=govde).status_code == 401
-    assert client.put("/profil/sifre", json=govde, headers=_baslik(kutuphaneci_token)).status_code == 403
+
+
+def test_kutuphaneci_kendi_sifresini_degistirir(client, kutuphaneci_token):
+    govde = {"mevcutSifre": "kutuphaneci123", "yeniSifre": "yeni-sifre-1"}
+    cevap = client.put("/profil/sifre", json=govde, headers=_baslik(kutuphaneci_token))
+    assert cevap.status_code == 204
+    assert _giris(client, "kutuphaneci@example.com", "kutuphaneci123") == 401
+    assert _giris(client, "kutuphaneci@example.com", "yeni-sifre-1") == 200
+    # Öğrencilerin şifresi değişmedi
+    assert _giris(client, "260001", "uye123") == 200
+
+
+def test_kutuphaneci_mevcut_sifre_yanlissa_400(client, kutuphaneci_token):
+    govde = {"mevcutSifre": "yanlis", "yeniSifre": "yeni-sifre-1"}
+    cevap = client.put("/profil/sifre", json=govde, headers=_baslik(kutuphaneci_token))
+    assert cevap.status_code == 400
+    assert _giris(client, "kutuphaneci@example.com", "kutuphaneci123") == 200

@@ -122,11 +122,45 @@ def test_herkes_yalniz_kendi_profilini_gorur(client, uye_token, uye2_token, kutu
     assert client.get("/profil", headers=_baslik(uye_token)).json()["adSoyad"] == "Elif Kaya"
 
 
-def test_profil_kutuphaneci_403_tokensiz_401(client, kutuphaneci_token):
-    assert client.get("/profil", headers=_baslik(kutuphaneci_token)).status_code == 403
-    assert client.put("/profil", json=PROFIL, headers=_baslik(kutuphaneci_token)).status_code == 403
+def test_profil_tokensiz_401(client, _tohum_kullanicilar):
     assert client.get("/profil").status_code == 401
     assert client.put("/profil", json=PROFIL).status_code == 401
+
+
+# --- Kütüphaneci profili ---------------------------------------------------------
+
+# Kütüphanecide yalnız ad soyad var; öğrenciye ait alanlar ve e-posta hep boş,
+# "profil eksik" kavramı yok (tamam her zaman true).
+KUTUPHANECI_PROFILI = {"adSoyad": "Ayşe Demir", "ogrenciNo": None, "fakulte": None, "bolum": None,
+                       "sinif": None, "ePosta": None, "tamam": True}
+
+
+def test_kutuphaneci_kendi_profilini_gorur(client, kutuphaneci_token):
+    cevap = client.get("/profil", headers=_baslik(kutuphaneci_token))
+    assert cevap.status_code == 200
+    assert cevap.json() == KUTUPHANECI_PROFILI
+
+
+def test_kutuphaneci_yalniz_adini_degistirir_ogrenci_alanlari_bos_kalir(client, kutuphaneci_token):
+    # Öğrenciye ait alanlar (ve öğrenci no) gönderilse de yok sayılır.
+    govde = {**PROFIL, "adSoyad": "Ayşe Yıldız", "ogrenciNo": "260099"}
+    cevap = client.put("/profil", json=govde, headers=_baslik(kutuphaneci_token))
+    assert cevap.status_code == 200
+    beklenen = {**KUTUPHANECI_PROFILI, "adSoyad": "Ayşe Yıldız"}
+    assert cevap.json() == beklenen
+    assert client.get("/profil", headers=_baslik(kutuphaneci_token)).json() == beklenen
+
+
+def test_kutuphaneci_adini_bosaltsa_da_profil_tamam(client, kutuphaneci_token):
+    cevap = client.put("/profil", json=BOS_GOVDE, headers=_baslik(kutuphaneci_token))
+    assert cevap.json() == {**KUTUPHANECI_PROFILI, "adSoyad": None}
+
+
+def test_kutuphaneci_profili_uyeleri_etkilemez(client, kutuphaneci_token, uye_token):
+    client.put("/profil", json={**BOS_GOVDE, "adSoyad": "Başka Ad"}, headers=_baslik(kutuphaneci_token))
+    uye = client.get("/profil", headers=_baslik(uye_token)).json()
+    assert uye["adSoyad"] == "Elif Kaya"
+    assert uye["tamam"] is True
 
 
 def test_profil_bilgisi_baska_cevaplarda_yok(client, kutuphaneci_token, _tohum_kullanicilar):

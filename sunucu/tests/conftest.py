@@ -82,6 +82,7 @@ def _tohum_kullanicilar(test_db_session_fabrikasi):
             sifre_ozeti=sifre_ozetle("kutuphaneci123"),
             rol="kutuphaneci",
             olusturma_zamani=simdi,
+            ad_soyad="Ayşe Demir",  # tohumla aynı; öğrenci alanları boş
         )
         # Üyelerin profili dolu: ödünç testleri profil kuralına takılmasın
         # (profilsiz üye test_profil.py'de kayıt uç noktasıyla açılır).

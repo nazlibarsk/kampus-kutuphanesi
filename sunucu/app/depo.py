@@ -219,6 +219,12 @@ class Depo:
         return all(alan is not None and alan.strip() != "" for alan in alanlar)
 
     def _profil_cevabi(self, kullanici: KullaniciDB) -> Profil:
+        # Kütüphanecide "profil eksik" kavramı yok (ödünç/rezervasyon kuralı yalnız
+        # üyede): `tamam` her zaman True, ön yüz uyarı ve yönlendirme göstermez.
+        if kullanici.rol == "kutuphaneci":
+            tamam = True
+        else:
+            tamam = self.profil_tamam_mi(kullanici)
         return Profil(
             ad_soyad=kullanici.ad_soyad,
             ogrenci_no=kullanici.ogrenci_no,
@@ -226,17 +232,23 @@ class Depo:
             bolum=kullanici.bolum,
             sinif=kullanici.sinif,
             e_posta=kullanici.e_posta,
-            tamam=self.profil_tamam_mi(kullanici),
+            tamam=tamam,
         )
 
     def profil_getir(self, kullanici: KullaniciDB) -> Profil:
         return self._profil_cevabi(kullanici)
 
     def profil_guncelle(self, kullanici: KullaniciDB, veri: ProfilGuncelle) -> Profil:
-        """Beş alanı birlikte yazar (boş olan None). Liste ve fakülte-bölüm uyumu
+        """Üyede beş alanı birlikte yazar (boş olan None). Liste ve fakülte-bölüm uyumu
         `ProfilGuncelle`'de denetlendi. Gövdedeki `ogrenci_no` yok sayılır:
-        öğrenci numarası kayıtta yazılır ve değiştirilemez."""
+        öğrenci numarası kayıtta yazılır ve değiştirilemez.
+        Kütüphaneci yalnız ad soyadını değiştirir; öğrenciye ait alanlar ve e-posta
+        (personelin e-postası giriş adresidir) yok sayılır, boş kalır."""
         kullanici.ad_soyad = veri.ad_soyad
+        if kullanici.rol == "kutuphaneci":
+            self.db.commit()
+            self.db.refresh(kullanici)
+            return self._profil_cevabi(kullanici)
         kullanici.fakulte = veri.fakulte
         kullanici.bolum = veri.bolum
         kullanici.sinif = veri.sinif
@@ -246,7 +258,7 @@ class Depo:
         return self._profil_cevabi(kullanici)
 
     def sifre_degistir(self, kullanici: KullaniciDB, veri: SifreDegistir) -> None:
-        """Üye kendi şifresini değiştirir. Yeni şifrenin kuralı kayıttakiyle aynı
+        """Giriş yapan kişi (üye ya da kütüphaneci) kendi şifresini değiştirir. Yeni şifrenin kuralı kayıttakiyle aynı
         (72 bayttan uzun → 422). Mevcut şifre yanlışsa 400: istek anlaşıldı ama
         verilen bilgi yanlış. 401 değil, çünkü token geçerli; 401 ön yüzde
         "oturum süresi doldu" çıkışı yapardı."""

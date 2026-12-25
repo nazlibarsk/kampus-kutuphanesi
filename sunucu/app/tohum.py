@@ -252,7 +252,8 @@ def tohum_verisi_ekle(db: Session) -> None:
     # Personel e-posta adresiyle giriş yapar (kullanici_adi = e-posta; uydurma, example.com).
     kutuphaneci = KullaniciDB(kullanici_adi="kutuphaneci@example.com",
                               sifre_ozeti=sifre_ozetle("kutuphaneci123"),
-                              rol="kutuphaneci", olusturma_zamani=simdi.isoformat())
+                              rol="kutuphaneci", olusturma_zamani=simdi.isoformat(),
+                              ad_soyad="Ayşe Demir")  # uydurma ad; öğrenci alanları boş
     # Öğrenciler öğrenci numarasıyla giriş yapar (kullanici_adi = ogrenci_no). Profilleri dolu
     # (ödünç alabilsinler). Numaralar ve bilgiler uydurmadır, e-postalar example.com.
     uye1 = KullaniciDB(kullanici_adi="260001", sifre_ozeti=sifre_ozetle("uye123"),
