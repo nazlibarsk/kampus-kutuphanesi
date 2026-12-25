@@ -45,6 +45,7 @@ export interface Odunc {
   sonIadeTarihi: string; // ISO 8601; geçmişse ve durum 'aktif'se gecikmiş
   iadeTarihi: string | null; // iade edilmemişse null
   durum: OduncDurumu;
+  uzatildi: boolean; // E5: süre bir kez uzatıldıysa true
   // Yalnız okunur ekran alanları (sunucu ilişkilerden doldurur)
   barkod: string;
   kitapId: number; // kapak ve detay bağlantısı için

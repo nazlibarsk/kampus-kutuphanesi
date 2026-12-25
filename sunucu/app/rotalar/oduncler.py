@@ -5,7 +5,7 @@ biçimindeki rotalardan ÖNCE tanımlanır. FastAPI rotaları tanım sırasıyla
 sonra tanımlansaydı "benim" int'e çevrilemeyip 422 dönebilirdi.
 """
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 
 from app.bagimliliklar import get_current_kutuphaneci, get_current_user, get_depo
 from app.depo import Depo
@@ -52,3 +52,20 @@ def iade_al(
 ) -> Odunc:
     """Kütüphaneci iade alır (200). Olmayan ödünç 404, zaten iade edilmiş 409."""
     return depo.iade_al(odunc_id)
+
+
+@router.post("/{odunc_id}/uzat", response_model=Odunc)
+def sure_uzat(
+    odunc_id: int,
+    kullanici: KullaniciDB = Depends(get_current_user),
+    depo: Depo = Depends(get_depo),
+) -> Odunc:
+    """E5: ödüncün sahibi süresini bir kez 7 gün uzatır (200). Sahiplik kontrolü
+    rezervasyon iptali gibi: ödünç yoksa 404, başkasınınsa 403 (kütüphaneci de 403);
+    iş kuralları (409) Depo'da."""
+    odunc = depo.odunc_getir(odunc_id)
+    if odunc is None:
+        raise HTTPException(status_code=404, detail="Ödünç bulunamadı")
+    if odunc.kullanici_id != kullanici.id:
+        raise HTTPException(status_code=403, detail="Bu ödünç size ait değil")
+    return depo.sure_uzat(odunc_id)

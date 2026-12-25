@@ -40,3 +40,9 @@ export function oduncVer(girdi: OduncOlusturGirdisi, token: string | null): Prom
 export function iadeAl(id: number, token: string | null): Promise<Odunc> {
   return apiPost<Record<string, never>, Odunc>(`/oduncler/${id}/iade`, {}, { token });
 }
+
+// E5: POST /oduncler/{id}/uzat (ödüncün sahibi) → güncel Odunc (son iade +7 gün, uzatildi true).
+// 403 başkasının, 404 yok; 409: iade edilmiş / zaten uzatıldı / süresi geçmiş / bekleyen var.
+export function sureUzat(id: number, token: string | null): Promise<Odunc> {
+  return apiPost<Record<string, never>, Odunc>(`/oduncler/${id}/uzat`, {}, { token });
+}

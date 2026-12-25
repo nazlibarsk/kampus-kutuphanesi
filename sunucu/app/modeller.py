@@ -115,6 +115,7 @@ class Odunc(OduncOlustur):
     son_iade_tarihi: str
     iade_tarihi: str | None = None
     durum: OduncDurumu = "aktif"
+    uzatildi: bool = False  # E5: süre bir kez uzatıldıysa True
     # Ekranda göstermek için (ilişkilerden doldurulur; girdi modelinde YOK):
     barkod: str
     kitap_id: int  # Hesabım'da kitap kapağı ve detay bağlantısı için

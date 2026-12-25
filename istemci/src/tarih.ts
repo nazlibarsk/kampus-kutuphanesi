@@ -26,6 +26,29 @@ export function gunFarki(iso: string): number {
   return Math.round((hedefGun - bugunGun) / 86_400_000); // bir gün = 86 400 000 ms
 }
 
+// Aktif ödüncün durum yazısı (Hesabım kartı ve ödünç ekranı). Gün farkı takvim gününe
+// göre; gecikme kararı yine ödevin gecikmisMi tanımıyla verilir: aynı gün saati
+// geçtiyse "Süresi bugün doldu". tur, rengi seçmek içindir (yazı her zaman var).
+export function oduncDurumu(odunc: Odunc): { metin: string; tur: 'gecikmis' | 'songun' | 'kalan' } {
+  const gun = gunFarki(odunc.sonIadeTarihi);
+  if (gun < 0) return { metin: `${-gun} gün gecikti`, tur: 'gecikmis' };
+  if (gun === 0) {
+    return gecikmisMi(odunc)
+      ? { metin: 'Süresi bugün doldu', tur: 'gecikmis' }
+      : { metin: 'Bugün son gün', tur: 'songun' };
+  }
+  return { metin: `${gun} gün kaldı`, tur: 'kalan' };
+}
+
+// Alış ile son iade arasındaki sürenin ne kadarı geçti (0–1). Gecikmişse 1 (dolu çubuk).
+export function gecenSureOrani(odunc: Odunc): number {
+  const alis = tarihOku(odunc.alisTarihi).getTime();
+  const son = tarihOku(odunc.sonIadeTarihi).getTime();
+  if (son <= alis) return 1;
+  const oran = (Date.now() - alis) / (son - alis);
+  return Math.min(1, Math.max(0, oran));
+}
+
 // Ekranda gün olarak gösterim: "05.12.2026" (tarayıcının kendi tr-TR biçimi).
 export function tarihGoster(iso: string): string {
   return tarihOku(iso).toLocaleDateString('tr-TR');

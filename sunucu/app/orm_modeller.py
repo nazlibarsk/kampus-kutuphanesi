@@ -90,6 +90,8 @@ class OduncDB(Base):
     son_iade_tarihi: Mapped[str]
     iade_tarihi: Mapped[str | None]
     durum: Mapped[str] = mapped_column(default="aktif")
+    # E5: süre yalnız bir kez uzatılabilir; uzatılınca True olur.
+    uzatildi: Mapped[bool] = mapped_column(default=False)
 
     nusha: Mapped["NushaDB"] = relationship(back_populates="oduncler")
     kullanici: Mapped["KullaniciDB"] = relationship(back_populates="oduncler")

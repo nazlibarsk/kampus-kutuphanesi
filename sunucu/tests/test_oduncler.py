@@ -290,3 +290,106 @@ def test_tum_liste_iade_edilenler_dahil_en_yeni_ustte(client, kutuphaneci_token,
     liste = client.get("/oduncler", headers=baslik).json()
     assert [o["id"] for o in liste] == [yeni["id"], eski["id"]]
     assert liste[1]["durum"] == "iade_edildi"
+
+
+# --- E5 süre uzatma ---------------------------------------------------------
+
+
+def _uzat(client, token, odunc_id):
+    return client.post(f"/oduncler/{odunc_id}/uzat", headers=_baslik(token) if token else {})
+
+
+def _uye1e_odunc(client, kutuphaneci_token, uye1, barkod="U1"):
+    """Tek nüshalı bir kitap ekleyip uye1'e ödünç verir; ödüncü döner."""
+    nusha = _nusha_hazirla(client, kutuphaneci_token, isbn=barkod, barkod=barkod)
+    return _odunc_ver(client, kutuphaneci_token, nusha["id"], uye1.id).json()
+
+
+def test_uzat_200_son_iade_7_gun_ileri(client, kutuphaneci_token, uye_token, _tohum_kullanicilar):
+    _, uye1, _ = _tohum_kullanicilar
+    odunc = _uye1e_odunc(client, kutuphaneci_token, uye1)
+    assert odunc["uzatildi"] is False
+
+    cevap = _uzat(client, uye_token, odunc["id"])
+    assert cevap.status_code == 200
+    uzatilmis = cevap.json()
+    assert uzatilmis["uzatildi"] is True
+    # 7 gün bugünden değil, eski son iade tarihinden sayılır:
+    eski = datetime.fromisoformat(odunc["sonIadeTarihi"])
+    yeni = datetime.fromisoformat(uzatilmis["sonIadeTarihi"])
+    assert yeni - eski == timedelta(days=7)
+    # Kalıcı: üyenin kendi listesinde de yeni tarih görünür.
+    benim = client.get("/oduncler/benim", headers=_baslik(uye_token)).json()
+    assert benim[0]["sonIadeTarihi"] == uzatilmis["sonIadeTarihi"]
+
+
+def test_ikinci_uzatma_409(client, kutuphaneci_token, uye_token, _tohum_kullanicilar):
+    _, uye1, _ = _tohum_kullanicilar
+    odunc = _uye1e_odunc(client, kutuphaneci_token, uye1)
+    assert _uzat(client, uye_token, odunc["id"]).status_code == 200
+
+    cevap = _uzat(client, uye_token, odunc["id"])
+    assert cevap.status_code == 409
+    assert cevap.json()["detail"] == "Bu ödünç zaten bir kez uzatıldı"
+
+
+def test_bekleyen_rezervasyon_varken_uzatma_409(
+    client, kutuphaneci_token, uye_token, uye2_token, _tohum_kullanicilar
+):
+    _, uye1, _ = _tohum_kullanicilar
+    odunc = _uye1e_odunc(client, kutuphaneci_token, uye1)
+    kitap_id = client.get("/oduncler/benim", headers=_baslik(uye_token)).json()[0]["kitapId"]
+    # Tek nüsha ödünçte → rafta yok → uye2 sıraya girebilir.
+    rez = client.post("/rezervasyonlar", json={"kitapId": kitap_id}, headers=_baslik(uye2_token))
+    assert rez.status_code == 201
+
+    cevap = _uzat(client, uye_token, odunc["id"])
+    assert cevap.status_code == 409
+    assert cevap.json()["detail"] == "Bu kitabı bekleyen var, süre uzatılamaz"
+    # Uzatılmadı: tarih ve bayrak aynı kaldı.
+    benim = client.get("/oduncler/benim", headers=_baslik(uye_token)).json()[0]
+    assert benim["uzatildi"] is False
+    assert benim["sonIadeTarihi"] == odunc["sonIadeTarihi"]
+
+
+def test_gecikmis_odunc_uzatilamaz_409(
+    client, kutuphaneci_token, uye_token, _tohum_kullanicilar, test_db_session_fabrikasi
+):
+    _, uye1, _ = _tohum_kullanicilar
+    odunc = _uye1e_odunc(client, kutuphaneci_token, uye1)
+    _son_iade_tarihini_gecmise_cek(test_db_session_fabrikasi, odunc["id"], gun=2)
+
+    cevap = _uzat(client, uye_token, odunc["id"])
+    assert cevap.status_code == 409
+    assert "Süresi geçmiş" in cevap.json()["detail"]
+
+
+def test_iade_edilmis_odunc_uzatma_409(client, kutuphaneci_token, uye_token, _tohum_kullanicilar):
+    _, uye1, _ = _tohum_kullanicilar
+    odunc = _uye1e_odunc(client, kutuphaneci_token, uye1)
+    client.post(f"/oduncler/{odunc['id']}/iade", headers=_baslik(kutuphaneci_token))
+
+    cevap = _uzat(client, uye_token, odunc["id"])
+    assert cevap.status_code == 409
+    assert cevap.json()["detail"] == "İade edilmiş ödünç uzatılamaz"
+
+
+def test_baskasinin_oduncunu_uzatma_403(
+    client, kutuphaneci_token, uye2_token, _tohum_kullanicilar
+):
+    """Sahiplik: uye1'in ödüncünü ne uye2 ne de kütüphaneci uzatabilir."""
+    _, uye1, _ = _tohum_kullanicilar
+    odunc = _uye1e_odunc(client, kutuphaneci_token, uye1)
+
+    assert _uzat(client, uye2_token, odunc["id"]).status_code == 403
+    assert _uzat(client, kutuphaneci_token, odunc["id"]).status_code == 403
+
+
+def test_tokensiz_uzatma_401(client):
+    assert _uzat(client, None, 1).status_code == 401
+
+
+def test_olmayan_odunc_uzatma_404(client, uye_token):
+    cevap = _uzat(client, uye_token, 999)
+    assert cevap.status_code == 404
+    assert cevap.json()["detail"] == "Ödünç bulunamadı"

@@ -7,6 +7,7 @@ import { KitapDetaySayfasi } from './sayfalar/KitapDetaySayfasi.tsx';
 import { GirisSayfasi } from './sayfalar/GirisSayfasi.tsx';
 import { KayitSayfasi } from './sayfalar/KayitSayfasi.tsx';
 import { HesabimSayfasi } from './sayfalar/HesabimSayfasi.tsx';
+import { OduncDetaySayfasi } from './sayfalar/OduncDetaySayfasi.tsx';
 import { KutuphaneciPaneli } from './sayfalar/KutuphaneciPaneli.tsx';
 import { BulunamadiSayfasi } from './sayfalar/BulunamadiSayfasi.tsx';
 
@@ -30,6 +31,14 @@ export function App() {
               element={
                 <KorumaliRota>
                   <HesabimSayfasi />
+                </KorumaliRota>
+              }
+            />
+            <Route
+              path="hesabim/oduncler/:id"
+              element={
+                <KorumaliRota>
+                  <OduncDetaySayfasi />
                 </KorumaliRota>
               }
             />

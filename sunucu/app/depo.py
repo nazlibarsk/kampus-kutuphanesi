@@ -224,6 +224,49 @@ class Depo:
         self.db.refresh(odunc_db)
         return self._odunc_cevabi(odunc_db)
 
+    def odunc_getir(self, odunc_id: int) -> Odunc | None:
+        """Tek ödünç; yoksa None (rota 404'e çevirir)."""
+        odunc_db = self.db.get(OduncDB, odunc_id)
+        if odunc_db is None:
+            return None
+        return self._odunc_cevabi(odunc_db)
+
+    def sure_uzat(self, odunc_id: int) -> Odunc:
+        """E5 süre uzatma: son iade tarihi 7 gün ileri alınır, yalnız bir kez.
+
+        Varlık (404) ve sahiplik (403) rotada denetlenir (rezervasyon iptali gibi).
+        Burada iş kuralları (hepsi 409, kayıt var ama durumu uzatmaya uygun değil):
+        iade edilmiş, zaten uzatılmış, süresi geçmiş (gecikme geriye dönük silinmesin)
+        ya da kitabı BAŞKA biri bekliyor (`bekliyor`/`hazir`, karar 1). Kişinin kendi
+        rezervasyonu ödünç alınca `tamamlandi` olduğu için burada sayılmaz.
+        Kontrol + değişiklik tek commit'tedir."""
+        odunc_db = self.db.get(OduncDB, odunc_id)
+        if odunc_db.durum != "aktif":
+            raise HTTPException(status_code=409, detail="İade edilmiş ödünç uzatılamaz")
+        if odunc_db.uzatildi:
+            raise HTTPException(status_code=409, detail="Bu ödünç zaten bir kez uzatıldı")
+        if odunc_db.son_iade_tarihi < datetime.now().isoformat():
+            raise HTTPException(
+                status_code=409,
+                detail="Süresi geçmiş ödünç uzatılamaz, kitabı kütüphaneye götürün",
+            )
+        bekleyen = self.db.execute(
+            select(func.count()).select_from(RezervasyonDB).where(
+                RezervasyonDB.kitap_id == odunc_db.nusha.kitap_id,
+                RezervasyonDB.kullanici_id != odunc_db.kullanici_id,
+                RezervasyonDB.durum.in_(AKTIF_REZERVASYON_DURUMLARI),
+            )
+        ).scalar_one()
+        if bekleyen > 0:
+            raise HTTPException(status_code=409, detail="Bu kitabı bekleyen var, süre uzatılamaz")
+        # 7 gün bugünden değil, mevcut son iade tarihinden sayılır (toplam 21 gün).
+        eski_son = datetime.fromisoformat(odunc_db.son_iade_tarihi)
+        odunc_db.son_iade_tarihi = (eski_son + timedelta(days=7)).isoformat()
+        odunc_db.uzatildi = True
+        self.db.commit()
+        self.db.refresh(odunc_db)
+        return self._odunc_cevabi(odunc_db)
+
     def odunc_listele(
         self, kullanici_id: int | None = None, gecikmis: bool = False
     ) -> list[Odunc]:
@@ -253,6 +296,7 @@ class Depo:
             son_iade_tarihi=odunc_db.son_iade_tarihi,
             iade_tarihi=odunc_db.iade_tarihi,
             durum=odunc_db.durum,
+            uzatildi=odunc_db.uzatildi,
             barkod=odunc_db.nusha.barkod,
             kitap_id=odunc_db.nusha.kitap_id,
             kitap_baslik=odunc_db.nusha.kitap.baslik,

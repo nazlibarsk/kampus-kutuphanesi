@@ -5,7 +5,7 @@ import { useOturum } from '../hooks/useOturum.ts';
 import { benimOdunclerimiGetir } from '../api/oduncler.ts';
 import { benimRezervasyonlarimiGetir, rezervasyonIptal } from '../api/rezervasyonlar.ts';
 import { ApiHatasi } from '../api/istemci.ts';
-import { gecikmisMi, gunFarki, tarihGoster } from '../tarih.ts';
+import { gecikmisMi, oduncDurumu, tarihGoster } from '../tarih.ts';
 import type { Odunc, Rezervasyon, RezervasyonDurumu } from '../tipler.ts';
 import { Yukleniyor } from '../bilesenler/Yukleniyor.tsx';
 import { HataMesaji } from '../bilesenler/HataMesaji.tsx';
@@ -224,42 +224,35 @@ export function HesabimSayfasi() {
   );
 }
 
-// Aktif ödüncün durum etiketi: takvim günü farkıyla (gunFarki). Gecikme kararı yine
-// ödevin gecikmisMi tanımıyla verilir; aynı gün saati geçtiyse "Süresi bugün doldu".
-function oduncDurumu(odunc: Odunc): { metin: string; sinif: string } {
-  const gun = gunFarki(odunc.sonIadeTarihi);
-  if (gun < 0) return { metin: `${-gun} gün gecikti`, sinif: 'rozet-gecikmis' };
-  if (gun === 0) {
-    return gecikmisMi(odunc)
-      ? { metin: 'Süresi bugün doldu', sinif: 'rozet-gecikmis' }
-      : { metin: 'Bugün son gün', sinif: 'rozet-songun' };
-  }
-  return { metin: `${gun} gün kaldı`, sinif: 'rozet-suresinde' };
-}
+// oduncDurumu'nun turu → rozet rengi
+const DURUM_ROZETI = { gecikmis: 'rozet-gecikmis', songun: 'rozet-songun', kalan: 'rozet-suresinde' } as const;
 
 interface OduncKartiProps {
   odunc: Odunc;
 }
 
-// "Elindeki kitaplar" kartı: kapak, başlık (detay bağlantısı), barkod, son iade, durum.
+// "Elindeki kitaplar" kartı: kapak, başlık, barkod, son iade, durum. Kartın tamamı
+// o ödüncün ekranına (/hesabim/oduncler/:id, süre uzatma E5) giden tek bağlantıdır;
+// kitap detayına oradaki "Kitap sayfasını aç" ile gidilir (iç içe bağlantı olmaz).
 // Gecikmişte kart kenarı da kırmızımsı; ama işaret yalnız renk değil, yazı da var.
 function OduncKarti({ odunc }: OduncKartiProps) {
   const durum = oduncDurumu(odunc);
   return (
-    <article className={gecikmisMi(odunc) ? 'odunc-karti odunc-karti-gecikmis' : 'odunc-karti'}>
+    <Link
+      to={`/hesabim/oduncler/${odunc.id}`}
+      className={gecikmisMi(odunc) ? 'odunc-karti odunc-karti-gecikmis' : 'odunc-karti'}
+    >
       <div className="kapak-104">
         <KitapKapagi kitap={{ id: odunc.kitapId, baslik: odunc.kitapBaslik }} />
       </div>
       <div className="odunc-karti-bilgi">
-        <h4>
-          <Link to={`/kitaplar/${odunc.kitapId}`}>{odunc.kitapBaslik}</Link>
-        </h4>
+        <h4>{odunc.kitapBaslik}</h4>
         <p className="satir-alt">Barkod {odunc.barkod}</p>
         <p>
           Son iade: <strong>{tarihGoster(odunc.sonIadeTarihi)}</strong>
         </p>
-        <span className={`rozet ${durum.sinif}`}>{durum.metin}</span>
+        <span className={`rozet ${DURUM_ROZETI[durum.tur]}`}>{durum.metin}</span>
       </div>
-    </article>
+    </Link>
   );
 }
