@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { useOturum } from '../hooks/useOturum.ts';
-import { profilEksikMi, useProfil } from '../hooks/useProfil.ts';
+import { gorunenAd, profilEksikMi, useProfil } from '../hooks/useProfil.ts';
 import { profilGuncelle } from '../api/profil.ts';
 import { ApiHatasi, hataMetni } from '../api/istemci.ts';
 import type { Profil } from '../tipler.ts';
@@ -19,7 +19,8 @@ interface ProfilSayfasiDurumu {
   geldigiYer?: unknown;
 }
 
-// '/profil' (yalnız üye; KorumaliRota). Solda dört alanlı form, sağda öğrenci kartı.
+// '/profil' (yalnız üye; KorumaliRota). Solda form (üç bilgi + değiştirilemeyen okul numarası),
+// sağda öğrenci kartı.
 // Girişten, kayıttan ya da kitap sayfasından yönlendirilen üye profili tamamlayınca (ya da
 // "Şimdilik geç") geldiği sayfaya, yoksa kataloğa döner. Menüden açılınca kaydedince sayfada kalır.
 export function ProfilSayfasi() {
@@ -48,7 +49,7 @@ export function ProfilSayfasi() {
       <h2>Profilim</h2>
       {kaydedildi && <p className="bilgi" role="status">Bilgilerin kaydedildi.</p>}
       {profilEksikMi(profilDurumu) && (
-        <ProfilUyarisi aciklama="Kitap ödünç alabilmek için aşağıdaki dört bilgiyi doldurman gerekiyor." />
+        <ProfilUyarisi aciklama="Kitap ödünç alabilmek için aşağıdaki üç bilgiyi doldurman gerekiyor." />
       )}
 
       {profilDurumu.tur === 'yukleniyor' && <Yukleniyor />}
@@ -65,8 +66,12 @@ export function ProfilSayfasi() {
           </div>
           <aside className="profil-kart-alani">
             <h3>Öğrenci kartın</h3>
-            <OgrenciKarti ad={profilDurumu.profil.adSoyad ?? kullanici.kullaniciAdi} uyeNo={kullanici.id} />
-            <p className="satir-alt">Kartında kullanıcı adın yerine adın soyadın görünür.</p>
+            <OgrenciKarti
+              ad={gorunenAd(profilDurumu, kullanici.kullaniciAdi)}
+              uyeNo={kullanici.id}
+              okulNo={kullanici.kullaniciAdi}
+            />
+            <p className="satir-alt">Kartında okul numaran yerine adın soyadın görünür.</p>
           </aside>
         </div>
       )}
@@ -75,9 +80,9 @@ export function ProfilSayfasi() {
 }
 
 // Form alanları metin olarak tutulur; sunucuya giderken boş (ya da yalnız boşluk) olan null olur.
+// Öğrenci numarası burada yok: kayıttaki okul numarasıdır, yalnız gösterilir.
 interface ProfilAlanlari {
   adSoyad: string;
-  ogrenciNo: string;
   bolum: string;
   ePosta: string;
 }
@@ -98,7 +103,6 @@ function ProfilFormu({ profil, donusAdresi, onKaydedildi, onDegisti }: ProfilFor
   const { token, oturumSuresiDoldu } = useOturum();
   const [alanlar, setAlanlar] = useState<ProfilAlanlari>({
     adSoyad: profil.adSoyad ?? '',
-    ogrenciNo: profil.ogrenciNo ?? '',
     bolum: profil.bolum ?? '',
     ePosta: profil.ePosta ?? '',
   });
@@ -119,7 +123,6 @@ function ProfilFormu({ profil, donusAdresi, onKaydedildi, onDegisti }: ProfilFor
       const guncel = await profilGuncelle(
         {
           adSoyad: bosIseNull(alanlar.adSoyad),
-          ogrenciNo: bosIseNull(alanlar.ogrenciNo),
           bolum: bosIseNull(alanlar.bolum),
           ePosta: bosIseNull(alanlar.ePosta),
         },
@@ -131,7 +134,7 @@ function ProfilFormu({ profil, donusAdresi, onKaydedildi, onDegisti }: ProfilFor
         oturumSuresiDoldu();
         return;
       }
-      setHata(hataMetni(e)); // ör. 409 "Bu öğrenci numarası başka bir üyede kayıtlı"
+      setHata(hataMetni(e)); // ör. 422 (geçersiz e-posta) ya da ağ hatası
     } finally {
       setGonderiliyor(false);
     }
@@ -150,15 +153,9 @@ function ProfilFormu({ profil, donusAdresi, onKaydedildi, onDegisti }: ProfilFor
       </label>
       <label>
         Öğrenci numarası
-        <input
-          inputMode="numeric"
-          pattern="[0-9]*"
-          maxLength={20}
-          aria-describedby="ogrenci-no-ipucu"
-          value={alanlar.ogrenciNo}
-          onChange={(e) => alanDegistir('ogrenciNo', e.target.value)}
-        />
-        <span id="ogrenci-no-ipucu" className="alan-ipucu">Yalnız rakam</span>
+        {/* Değiştirilemez: kayıtta girilen okul numarası (readOnly: odaklanır, okunur, yazılmaz) */}
+        <input readOnly aria-describedby="ogrenci-no-ipucu" value={profil.ogrenciNo ?? ''} />
+        <span id="ogrenci-no-ipucu" className="alan-ipucu">Kayıtta girdiğin okul numarası, değiştirilemez</span>
       </label>
       <label>
         Bölüm

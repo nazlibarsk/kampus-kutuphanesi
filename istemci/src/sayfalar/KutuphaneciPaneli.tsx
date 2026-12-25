@@ -185,7 +185,8 @@ function OduncTablosu({ oduncler, bosMesaj, iadeSuruyor, onIade }: OduncTablosuP
               <td>{odunc.kitapBaslik}</td>
               <td>{odunc.barkod}</td>
               <td>
-                {odunc.kullaniciAdi} (no: {odunc.kullaniciId})
+                {/* Okul numarası (öğrencinin kullanıcı adı) + ödünç formuna yazılan üye numarası */}
+                {odunc.kullaniciAdi} (üye no: {odunc.kullaniciId})
               </td>
               <td>{tarihGoster(odunc.alisTarihi)}</td>
               <td>{tarihGoster(odunc.sonIadeTarihi)}</td>

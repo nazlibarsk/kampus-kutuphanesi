@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 import { useVeri } from '../hooks/useVeri.ts';
 import { useOturum } from '../hooks/useOturum.ts';
-import { profilEksikMi, useProfil } from '../hooks/useProfil.ts';
+import { gorunenAd, profilEksikMi, useProfil } from '../hooks/useProfil.ts';
 import { benimOdunclerimiGetir } from '../api/oduncler.ts';
 import { benimRezervasyonlarimiGetir, rezervasyonIptal } from '../api/rezervasyonlar.ts';
 import { ApiHatasi } from '../api/istemci.ts';
@@ -117,7 +117,8 @@ export function HesabimSayfasi() {
       {kullanici?.rol === 'uye' ? (
         <section className="hesap-ust oturum-lacivert desen-halka">
           <div className="hesap-ust-sol">
-            <h2>Merhaba, {kullanici.kullaniciAdi}</h2>
+            {/* Ad soyad; boşsa (ya da profil henüz okunmadıysa) okul numarası */}
+            <h2>Merhaba, {gorunenAd(profilDurumu, kullanici.kullaniciAdi)}</h2>
             <p>Ödünç alırken kütüphaneciye kartını göster.</p>
             <ul className="hesap-sayilar">
               <li>
@@ -134,10 +135,10 @@ export function HesabimSayfasi() {
               </li>
             </ul>
           </div>
-          {/* Kartta ad soyad; profil boşsa ya da henüz okunmadıysa kullanıcı adı */}
           <OgrenciKarti
-            ad={(profilDurumu.tur === 'hazir' && profilDurumu.profil.adSoyad) || kullanici.kullaniciAdi}
+            ad={gorunenAd(profilDurumu, kullanici.kullaniciAdi)}
             uyeNo={kullanici.id}
+            okulNo={kullanici.kullaniciAdi}
           />
         </section>
       ) : (
@@ -145,7 +146,7 @@ export function HesabimSayfasi() {
       )}
 
       {profilEksikMi(profilDurumu) && (
-        <ProfilUyarisi aciklama="Kitap ödünç alabilmek için Profilim'deki dört bilgiyi doldurman gerekiyor.">
+        <ProfilUyarisi aciklama="Kitap ödünç alabilmek için Profilim'deki üç bilgiyi doldurman gerekiyor.">
           <Link to="/profil" className="dolu-dugme">
             Bilgilerimi tamamla
           </Link>

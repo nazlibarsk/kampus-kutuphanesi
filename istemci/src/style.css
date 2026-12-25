@@ -914,6 +914,13 @@ button:disabled {
   color: var(--renk-gri); /* beyazda 5.50:1 */
 }
 
+/* Adın altında küçük satır: okul numarası (barkod üye numarasından üretilir, bu yalnız bilgi) */
+.ogrenci-karti-okul-no {
+  margin-top: 0.15rem;
+  font-size: 13px;
+  color: var(--renk-gri); /* beyazda 5.50:1 */
+}
+
 .barkod {
   display: block;
   width: 100%;
@@ -1703,6 +1710,12 @@ button.dolu-dugme:hover:not(:disabled) {
   font-size: 0.9rem;
   font-weight: normal;
   color: #52637A; /* beyazda 6.13:1 */
+}
+
+/* Değiştirilemeyen kutu (Profilim'deki okul numarası): gri zemin, düzenlenemeyeceği belli olsun */
+.panel-form input[readonly] {
+  background-color: #EEF1F5;
+  cursor: default;
 }
 
 .profil-formu-dugmeler {

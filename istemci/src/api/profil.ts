@@ -4,10 +4,10 @@
 import type { Profil } from '../tipler.ts';
 import { apiGet, apiPut } from './istemci.ts';
 
-// PUT gövdesi: dört alan birlikte gider; boş bırakılan null (sunucu siler).
+// PUT gövdesi: üç alan birlikte gider; boş bırakılan null (sunucu siler). Öğrenci numarası
+// gönderilmez: kayıttaki okul numarasıdır, sunucu gövdede gelse de yok sayar.
 export interface ProfilGirdisi {
   adSoyad: string | null;
-  ogrenciNo: string | null;
   bolum: string | null;
   ePosta: string | null;
 }
@@ -17,7 +17,7 @@ export function profilGetir(token: string | null, signal?: AbortSignal): Promise
   return apiGet<Profil>('/profil', { signal, token });
 }
 
-// PUT /profil → güncel profil. Tekrar eden öğrenci no 409, geçersiz değer 422.
+// PUT /profil → güncel profil. Geçersiz değer 422.
 export function profilGuncelle(girdi: ProfilGirdisi, token: string | null): Promise<Profil> {
   return apiPut<ProfilGirdisi, Profil>('/profil', girdi, { token });
 }

@@ -4,6 +4,7 @@ import { useOturum } from '../hooks/useOturum.ts';
 import { KayitSonrasiGirisHatasi } from '../context/OturumContext.tsx';
 import { ApiHatasi } from '../api/istemci.ts';
 import { guvenliHedef } from '../yonlendirme.ts';
+import { OKUL_NO_HATASI, OKUL_NO_IPUCU, okulNumarasiGecerliMi } from '../okulNumarasi.ts';
 import { Yukleniyor } from '../bilesenler/Yukleniyor.tsx';
 import { OturumKarti } from '../bilesenler/OturumKarti.tsx';
 
@@ -22,7 +23,7 @@ export function KayitSayfasi() {
   const geldigiYer = guvenliHedef((useLocation().state as { geldigiYer?: unknown } | null)?.geldigiYer);
   // Bu formla az önce kayıt olundu mu? (Önceden giriş yapmış biri /kayit'a gelirse kataloğa gider.)
   const [yeniKayit, setYeniKayit] = useState(false);
-  const [kullaniciAdi, setKullaniciAdi] = useState('');
+  const [okulNo, setOkulNo] = useState(''); // sunucuya kullaniciAdi olarak gider
   const [sifre, setSifre] = useState('');
   // Yalnız ön yüzde karşılaştırılır; sunucuya gönderilmez.
   const [sifreTekrar, setSifreTekrar] = useState('');
@@ -45,7 +46,11 @@ export function KayitSayfasi() {
     e.preventDefault();
     if (gonderiliyor) return; // çift gönderime karşı
     setHata(null);
-    // Şifreler farklıysa sunucuya istek gitmez.
+    // Numara kurala uymuyorsa ya da şifreler farklıysa sunucuya istek gitmez.
+    if (!okulNumarasiGecerliMi(okulNo)) {
+      setHata(OKUL_NO_HATASI);
+      return;
+    }
     if (sifre !== sifreTekrar) {
       setHata('Şifreler aynı değil.');
       return;
@@ -55,7 +60,7 @@ export function KayitSayfasi() {
     // hazır olsun diye istekten ÖNCE ayarlanır, hata olursa geri alınır (GirisSayfasi gibi).
     setYeniKayit(true);
     try {
-      await kayitOl(kullaniciAdi, sifre);
+      await kayitOl(okulNo, sifre); // okul numarası kullanıcı adı alanında gider (API aynı)
       // Başarılı: otomatik giriş yapıldı, yukarıdaki Navigate Profilim'e götürür.
     } catch (e) {
       setYeniKayit(false);
@@ -66,7 +71,7 @@ export function KayitSayfasi() {
           replace: true,
           state: {
             bilgi: 'Kaydınız oluşturuldu, lütfen giriş yapın.',
-            kullaniciAdi,
+            kullaniciAdi: okulNo,
             tur: 'uye',
             geldigiYer: geldigiYer ?? undefined,
           },
@@ -74,7 +79,7 @@ export function KayitSayfasi() {
         return;
       }
       if (e instanceof ApiHatasi && typeof e.detail === 'string') {
-        // 409 "Bu kullanıcı adı zaten kayıtlı", 422 "Şifre en fazla 72 bayt olabilir"
+        // 409 "Bu okul numarası zaten kayıtlı", 422 "Şifre en fazla 72 bayt olabilir"
         setHata(e.detail);
       } else if (e instanceof ApiHatasi) {
         setHata('Kayıt olurken bir hata oluştu. Lütfen tekrar deneyin.');
@@ -96,14 +101,21 @@ export function KayitSayfasi() {
       >
         <form className="oturum-form" onSubmit={submitEt}>
           <label>
-            Kullanıcı adı
+            Okul numarası
+            {/* type="number" değil: baştaki sıfırlar silinmesin. inputMode telefonda sayı klavyesini açar. */}
             <input
               type="text"
+              inputMode="numeric"
               autoComplete="username"
+              maxLength={12}
               required
-              value={kullaniciAdi}
-              onChange={(e) => setKullaniciAdi(e.target.value)}
+              aria-describedby="okul-no-ipucu"
+              value={okulNo}
+              onChange={(e) => setOkulNo(e.target.value)}
             />
+            <span id="okul-no-ipucu" className="alan-ipucu">
+              {OKUL_NO_IPUCU}
+            </span>
           </label>
           <label>
             Şifre

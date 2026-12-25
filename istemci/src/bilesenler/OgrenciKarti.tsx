@@ -4,14 +4,15 @@ import { Amblem } from './Amblem.tsx';
 import { KURUM_ADI, SITE_ADI } from '../site.ts';
 
 interface OgrenciKartiProps {
-  ad: string; // profildeki ad soyad; boşsa kullanıcı adı (çağıran seçer)
-  uyeNo: number; // = kullanıcı kimliği (token'daki sub)
+  ad: string; // profildeki ad soyad; boşsa okul numarası (çağıran seçer)
+  uyeNo: number; // = kullanıcı kimliği (token'daki sub); barkod bundan üretilir
+  okulNo: string; // = kullanıcı adı (öğrenci okul numarasıyla giriş yapar); küçük satır olarak
 }
 
 // Hesabım'daki dijital öğrenci kartı. Barkod giriş yapan üyenin numarasından üretilir
 // (6 haneye tamamlanır); kütüphaneci paneldeki "Üye numarası" kutusuna 000002 de
 // yazsa 2 de yazsa aynı üye bulunur.
-export function OgrenciKarti({ ad, uyeNo }: OgrenciKartiProps) {
+export function OgrenciKarti({ ad, uyeNo, okulNo }: OgrenciKartiProps) {
   const numara = uyeNumarasiMetni(uyeNo);
   return (
     <div className="ogrenci-karti">
@@ -30,6 +31,7 @@ export function OgrenciKarti({ ad, uyeNo }: OgrenciKartiProps) {
           <div>
             <span className="ogrenci-karti-etiket">Ad</span>
             <strong>{ad}</strong>
+            <span className="ogrenci-karti-okul-no">Okul no: {okulNo}</span>
           </div>
           <div className="ogrenci-karti-no">
             <span className="ogrenci-karti-etiket">Üye no</span>

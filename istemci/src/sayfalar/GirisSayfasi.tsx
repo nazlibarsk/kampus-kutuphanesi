@@ -3,6 +3,7 @@ import { Link, Navigate, useLocation } from 'react-router';
 import { useOturum } from '../hooks/useOturum.ts';
 import { useProfil } from '../hooks/useProfil.ts';
 import { guvenliHedef } from '../yonlendirme.ts';
+import { OKUL_NO_HATASI, okulNumarasiGecerliMi } from '../okulNumarasi.ts';
 import { ApiHatasi } from '../api/istemci.ts';
 import type { Rol } from '../tipler.ts';
 import { Yukleniyor } from '../bilesenler/Yukleniyor.tsx';
@@ -88,6 +89,11 @@ export function GirisSayfasi() {
     e.preventDefault();
     if (gonderiliyor || tur === null) return; // çift gönderime karşı
     setHata(null);
+    // Öğrenci girişi okul numarasıyla: kurala uymuyorsa sunucuya istek gitmez.
+    if (tur === 'uye' && !okulNumarasiGecerliMi(kullaniciAdi)) {
+      setHata(OKUL_NO_HATASI);
+      return;
+    }
     setGonderiliyor(true);
     // girisYap kullanici'yı doldurduğu anda sayfa yeniden çizilir; yeniGiris o
     // çizimde hazır olsun diye istekten ÖNCE ayarlanır, hata olursa geri alınır.
@@ -98,7 +104,7 @@ export function GirisSayfasi() {
     } catch (e) {
       setYeniGiris(false);
       if (e instanceof ApiHatasi && e.status === 401) {
-        setHata('Kullanıcı adı ya da şifre hatalı.');
+        setHata(tur === 'uye' ? 'Okul numarası ya da şifre hatalı.' : 'Kullanıcı adı ya da şifre hatalı.');
       } else if (e instanceof ApiHatasi) {
         setHata('Giriş yapılırken bir hata oluştu. Lütfen tekrar deneyin.');
       } else {
@@ -166,10 +172,14 @@ export function GirisSayfasi() {
           ‹ Giriş türünü değiştir
         </button>
         <form className="oturum-form" onSubmit={submitEt}>
+          {/* Öğrenci: okul numarası (type="number" değil, baştaki sıfırlar korunur; inputMode
+              telefonda sayı klavyesini açar). Personel: kullanıcı adı. Sunucuya ikisi de username. */}
           <label>
-            Kullanıcı adı
+            {tur === 'uye' ? 'Okul numarası' : 'Kullanıcı adı'}
             <input
               type="text"
+              inputMode={tur === 'uye' ? 'numeric' : undefined}
+              maxLength={tur === 'uye' ? 12 : undefined}
               autoComplete="username"
               required
               autoFocus

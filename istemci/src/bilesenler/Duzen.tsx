@@ -1,6 +1,6 @@
 import { Link, NavLink, Outlet, useNavigate } from 'react-router';
 import { useOturum } from '../hooks/useOturum.ts';
-import { profilEksikMi, useProfil } from '../hooks/useProfil.ts';
+import { gorunenAd, profilEksikMi, useProfil } from '../hooks/useProfil.ts';
 import { SITE_ADI } from '../site.ts';
 import { Amblem } from './Amblem.tsx';
 
@@ -15,6 +15,7 @@ export function Duzen() {
   const { kullanici, cikisYap } = useOturum();
   const { profilDurumu } = useProfil();
   const eksik = profilEksikMi(profilDurumu);
+  const uyeAdi = gorunenAd(profilDurumu, kullanici?.kullaniciAdi ?? '');
   const navigate = useNavigate();
 
   // Çıkışta katalog. Yönlendirme state'siz: sonra giriş yapan kişi
@@ -46,16 +47,16 @@ export function Duzen() {
           <div className="nav-oturum">
             {kullanici ? (
               <>
-                {/* Üyede kullanıcı adı Profilim'e giden yuvarlak düğme: baş harf dairesi,
-                    profil eksikse turuncu nokta (ekran okuyucu için yazısı da var).
-                    Kütüphanecinin profili yok: düz yazı kalır. */}
+                {/* Üyede ad (ad soyad; boşsa okul numarası) Profilim'e giden yuvarlak düğme:
+                    baş harf dairesi, profil eksikse turuncu nokta (ekran okuyucu için yazısı da var).
+                    Kütüphanecinin profili yok: kullanıcı adı düz yazı kalır. */}
                 {kullanici.rol === 'uye' ? (
                   <NavLink to="/profil" className="kullanici-dugmesi">
                     <span className="bas-harf" aria-hidden="true">
-                      {kullanici.kullaniciAdi.charAt(0).toLocaleUpperCase('tr-TR')}
+                      {uyeAdi.charAt(0).toLocaleUpperCase('tr-TR')}
                       {eksik && <span className="eksik-noktasi" />}
                     </span>
-                    <span className="kullanici-dugmesi-ad">{kullanici.kullaniciAdi}</span>
+                    <span className="kullanici-dugmesi-ad">{uyeAdi}</span>
                     {eksik && <span className="ekran-okuyucu">, bilgilerin eksik</span>}
                   </NavLink>
                 ) : (
