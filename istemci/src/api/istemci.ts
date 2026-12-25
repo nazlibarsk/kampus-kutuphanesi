@@ -16,7 +16,7 @@ export class ApiHatasi extends Error {
   detail: unknown;
 
   constructor(status: number, detail: unknown) {
-    super(`API hatası: ${status}`);
+    super('İşlem yapılamadı. Lütfen tekrar deneyin.');
     this.name = 'ApiHatasi';
     this.status = status;
     this.detail = detail;
@@ -56,8 +56,13 @@ export async function istekGonder(yol: string, ayarlar: RequestInit): Promise<Re
 export async function cevabiIsle<T>(response: Response): Promise<T> {
   if (!response.ok) {
     // response.ok false olsa da bu bir AĞ hatası DEĞİLDİR — sunucu bir
-    // cevap ÜRETMİŞTİR (401/403/404/409/422 vb.); gövdeyi hata detayı olarak okur.
-    const detail = await response.json().catch(() => null);
+    // cevap ÜRETMİŞTİR (401/403/404/409/422 vb.). FastAPI gövdesi {"detail": ...}
+    // biçimindedir; ApiHatasi'na gövdenin TAMAMI değil, içindeki detail konur.
+    // HTTPException'da detail Türkçe metindir; Pydantic 422'de bir listedir
+    // (çağıran kod typeof === 'string' ile daraltır, liste için sabit metin gösterir).
+    const govde: unknown = await response.json().catch(() => null);
+    const detail =
+      typeof govde === 'object' && govde !== null && 'detail' in govde ? govde.detail : govde;
     throw new ApiHatasi(response.status, detail);
   }
   if (response.status === 204) {

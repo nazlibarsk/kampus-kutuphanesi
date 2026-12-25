@@ -1,11 +1,31 @@
 // Sunucudaki app/rotalar/kitaplar.py rotalarına karşılık gelen ön yüz fonksiyonları.
 
-import type { Kitap } from '../tipler.ts';
+import type { Kitap, KitapDetay } from '../tipler.ts';
 import { apiGet } from './istemci.ts';
 
-// GET /kitaplar → Kitap[] (herkese açık). Sunucu varsayılan olarak
-// 1. sayfayı, 20 kitap döndürür. Kategori ve sayfa parametreleri
-// Adım 11'de URLSearchParams ile eklenecek.
-export function kitaplariGetir(signal?: AbortSignal): Promise<Kitap[]> {
-  return apiGet<Kitap[]>('/kitaplar', { signal });
+// Katalogda bir sayfadaki kitap sayısı. Dönen liste bundan kısaysa son sayfadır.
+export const SAYFA_BOYUTU = 20;
+
+export interface KatalogSorgusu {
+  kategori: string; // '' → tüm kategoriler
+  sayfa: number;
+}
+
+// GET /kitaplar?kategori=&sayfa=&boyut= → Kitap[] (herkese açık).
+// Sorgu dizesi URLSearchParams ile kurulur: "Bilgisayar & Yazılım" gibi
+// & içeren değerler elle birleştirmede bozulurdu (ödev §1.7 Adım 4).
+export function kitaplariGetir(
+  { kategori, sayfa }: KatalogSorgusu,
+  signal?: AbortSignal,
+): Promise<Kitap[]> {
+  const sorgu = new URLSearchParams({ sayfa: String(sayfa), boyut: String(SAYFA_BOYUTU) });
+  if (kategori) {
+    sorgu.set('kategori', kategori);
+  }
+  return apiGet<Kitap[]>(`/kitaplar?${sorgu.toString()}`, { signal });
+}
+
+// GET /kitaplar/{id} → kitap + nüshaları + rafta sayısı; yoksa ApiHatasi (404).
+export function kitapGetir(id: number, signal?: AbortSignal): Promise<KitapDetay> {
+  return apiGet<KitapDetay>(`/kitaplar/${id}`, { signal });
 }

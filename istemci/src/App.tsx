@@ -3,6 +3,7 @@ import { OturumProvider } from './context/OturumContext.tsx';
 import { Duzen } from './bilesenler/Duzen.tsx';
 import { KorumaliRota } from './bilesenler/KorumaliRota.tsx';
 import { KatalogSayfasi } from './sayfalar/KatalogSayfasi.tsx';
+import { KitapDetaySayfasi } from './sayfalar/KitapDetaySayfasi.tsx';
 import { GirisSayfasi } from './sayfalar/GirisSayfasi.tsx';
 import { KayitSayfasi } from './sayfalar/KayitSayfasi.tsx';
 import { HesabimSayfasi } from './sayfalar/HesabimSayfasi.tsx';
@@ -21,6 +22,7 @@ export function App() {
         <Routes>
           <Route element={<Duzen />}>
             <Route index element={<KatalogSayfasi />} />
+            <Route path="kitaplar/:id" element={<KitapDetaySayfasi />} />
             <Route path="giris" element={<GirisSayfasi />} />
             <Route path="kayit" element={<KayitSayfasi />} />
             <Route

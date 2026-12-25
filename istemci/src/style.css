@@ -158,3 +158,93 @@ button:focus {
   color: var(--renk-yesil);
   font-weight: bold;
 }
+
+/* Katalog (ders .etkinlik-listesi / .etkinlik-karti kalıbı); duyarlı ızgara Adım 14'te */
+.katalog-filtre {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.katalog-filtre select {
+  font: inherit;
+  padding: 0.35rem 0.5rem;
+  border: 1px solid var(--renk-gri);
+  border-radius: 0.25rem;
+}
+
+.kitap-listesi {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1rem;
+  margin: 1rem 0;
+}
+
+.kitap-karti {
+  border: 1px solid var(--renk-gri);
+  border-radius: 0.5rem;
+  padding: 1rem;
+  background-color: var(--renk-acikgri);
+}
+
+.kitap-karti h3 {
+  margin: 0 0 0.5rem;
+}
+
+.kitap-karti p {
+  margin: 0.25rem 0;
+}
+
+.kitap-karti a {
+  color: var(--renk-mavi);
+}
+
+.sayfalama {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin: 1rem 0;
+}
+
+/* Sayfalama ve rezervasyon düğmeleri (ders .oturum-form button kalıbı) */
+.sayfalama button,
+.bolum p > button {
+  font: inherit;
+  padding: 0.35rem 0.75rem;
+  border: none;
+  border-radius: 0.25rem;
+  background-color: var(--renk-mavi);
+  color: #FFFFFF;
+  cursor: pointer;
+}
+
+.sayfalama button:disabled,
+.bolum p > button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Kitap detayı: nüsha tablosu */
+.nusha-tablosu {
+  border-collapse: collapse;
+  margin: 1rem 0;
+  min-width: 280px;
+}
+
+.nusha-tablosu caption {
+  text-align: left;
+  font-weight: bold;
+  margin-bottom: 0.25rem;
+}
+
+.nusha-tablosu th,
+.nusha-tablosu td {
+  border: 1px solid var(--renk-gri);
+  padding: 0.4rem 0.75rem;
+  text-align: left;
+}
+
+.nusha-tablosu th {
+  background-color: var(--renk-acikmavi);
+}
