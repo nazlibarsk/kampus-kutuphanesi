@@ -1,11 +1,11 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Link, useLocation, useParams } from 'react-router';
 import { useVeri } from '../hooks/useVeri.ts';
 import { useOturum } from '../hooks/useOturum.ts';
 import { kitapGetir } from '../api/kitaplar.ts';
-import { rezervasyonYap } from '../api/rezervasyonlar.ts';
+import { benimRezervasyonlarimiGetir, rezervasyonYap } from '../api/rezervasyonlar.ts';
 import { ApiHatasi } from '../api/istemci.ts';
-import type { KitapDetay, NushaDurumu } from '../tipler.ts';
+import type { KitapDetay, NushaDurumu, Rezervasyon } from '../tipler.ts';
 import { Yukleniyor } from '../bilesenler/Yukleniyor.tsx';
 import { HataMesaji } from '../bilesenler/HataMesaji.tsx';
 import { KitapKapagi } from '../bilesenler/KitapKapagi.tsx';
@@ -57,7 +57,24 @@ function KitapDetayi({ id, katalogAdresi }: KitapDetayiProps) {
   const [gonderiliyor, setGonderiliyor] = useState(false);
   const [rezerveEdildi, setRezerveEdildi] = useState(false);
 
+  const [rezervasyonYenile, setRezervasyonYenile] = useState(0); // artınca rezervasyonlar yeniden çekilir
+
   const durum = useVeri<KitapDetay>((signal) => kitapGetir(id, signal), [id, yenile]);
+  // Durum kartı ("Sıradasın", "Sana ayrıldı") için yalnız üyede kendi rezervasyonları çekilir
+  // (var olan GET /rezervasyonlar/benim; ziyaretçi ve kütüphaneci için istek yok).
+  const uyeMi = kullanici?.rol === 'uye';
+  const rezervasyonlar = useVeri<Rezervasyon[]>(
+    async (signal) => {
+      if (!uyeMi) return [];
+      try {
+        return await benimRezervasyonlarimiGetir(token, signal);
+      } catch (e) {
+        if (e instanceof ApiHatasi && e.status === 401) oturumSuresiDoldu(); // ders §10.4.4
+        throw e;
+      }
+    },
+    [token, uyeMi, rezervasyonYenile],
+  );
 
   async function rezerveEt() {
     if (gonderiliyor) return; // çift gönderime karşı
@@ -67,6 +84,7 @@ function KitapDetayi({ id, katalogAdresi }: KitapDetayiProps) {
       await rezervasyonYap({ kitapId: id }, token);
       setMesaj({ tur: 'basari', metin: "Rezervasyon yapıldı (bekliyor). Hesabım'dan takip edebilirsiniz." });
       setRezerveEdildi(true);
+      setRezervasyonYenile((n) => n + 1); // durum kartı "Sıradasın" olur
     } catch (e) {
       if (e instanceof ApiHatasi && e.status === 401) {
         // Token süresi dolmuş (ders §10.4.4): çıkış; sayfa korumalı değil, ziyaretçi olarak kalır.
@@ -77,6 +95,7 @@ function KitapDetayi({ id, katalogAdresi }: KitapDetayiProps) {
         // sunucunun mesajı gösterilir ve kitap yeniden çekilir; mesaj ayrı state'te kalır.
         setMesaj({ tur: 'hata', metin: typeof e.detail === 'string' ? e.detail : 'Rezervasyon yapılamadı.' });
         setYenile((n) => n + 1);
+        setRezervasyonYenile((n) => n + 1);
       } else if (e instanceof ApiHatasi && typeof e.detail === 'string') {
         setMesaj({ tur: 'hata', metin: e.detail });
       } else {
@@ -87,40 +106,85 @@ function KitapDetayi({ id, katalogAdresi }: KitapDetayiProps) {
     }
   }
 
-  // Rezervasyon alanı: rafta nüsha varsa bilgi (kütüphaneciye değil: ödünç alan o değil);
-  // yoksa üyeye düğme, ziyaretçiye giriş bağlantısı (girişten sonra bu kitaba döner),
-  // kütüphaneciye düğme yok (sunucu 403).
-  function rezervasyonAlani(kitap: KitapDetay) {
-    if (kitap.raftaSayisi > 0) {
-      return kullanici?.rol === 'kutuphaneci' ? null : (
-        <p>Rafta nüsha var, kütüphaneden ödünç alabilirsiniz.</p>
+  // Durum kartı: ilk uyan gösterilir (hazır → bekliyor → rafta var → rafta yok).
+  // Kütüphaneciye öğrenci kartı ve rezervasyon düğmesi gösterilmez (sunucu da 403 verir).
+  function durumKarti(kitap: KitapDetay) {
+    const toplam = kitap.nushalar.length;
+    const rafta = kitap.raftaSayisi;
+    // Üyenin bu kitaptaki açık rezervasyonu. Liste yüklenemezse (401 dışı hata) yok sayılır:
+    // "Rezerve et" görünür, basınca sunucu gerekirse 409 "Zaten sıradasınız" der.
+    const benimkiler =
+      rezervasyonlar.tur === 'basarili' ? rezervasyonlar.veri.filter((r) => r.kitapId === kitap.id) : [];
+    const hazir = benimkiler.some((r) => r.durum === 'hazir');
+    const bekliyor = benimkiler.some((r) => r.durum === 'bekliyor');
+
+    if (uyeMi && rezervasyonlar.tur === 'yukleniyor') return <Yukleniyor />;
+
+    if (uyeMi && hazir) {
+      return (
+        <DurumKarti renk="yesil" baslik="Sana ayrıldı" aciklama="Kitap seni bekliyor. Öğrenci kartınla kütüphaneden al.">
+          <Link to="/hesabim" className="dolu-dugme">
+            Öğrenci kartını aç
+          </Link>
+        </DurumKarti>
       );
     }
+    if (uyeMi && bekliyor) {
+      return (
+        <DurumKarti
+          renk="lacivert"
+          baslik="Sıradasın"
+          aciklama="Kitap geri gelip sıra sana ulaşınca Hesabım'da “hazır” yazar."
+        >
+          <Link to="/hesabim" className="cerceveli-baglanti">
+            Hesabım'a git
+          </Link>
+        </DurumKarti>
+      );
+    }
+    if (rafta > 0) {
+      // Sayılar sunucudan: toplam nüsha ve rafta olanlar. Ödünç alma cümlesi ve öğrenci kartı
+      // yalnız üyeye (kütüphaneci ödünç almaz; ziyaretçinin kartı yok).
+      const sayilar = `${toplam} nüshanın ${rafta} tanesi rafta.`;
+      return (
+        <DurumKarti
+          renk="yesil"
+          baslik="Şu an rafta"
+          aciklama={kullanici?.rol === 'kutuphaneci' ? sayilar : `${sayilar} Kütüphaneye gidip ödünç alabilirsin.`}
+        >
+          {uyeMi && (
+            <Link to="/hesabim" className="cerceveli-baglanti">
+              Öğrenci kartını aç
+            </Link>
+          )}
+        </DurumKarti>
+      );
+    }
+    // Rafta yok (hiç nüsha olmayan kitap da burada: bugünkü gibi rezerve edilebilir, karar 5)
     if (kullanici === null) {
       return (
-        <p>
-          Rafta nüsha yok.{' '}
-          <Link to="/giris" state={{ geldigiYer: `/kitaplar/${id}` }}>
-            Rezervasyon için giriş yapın
+        <DurumKarti renk="kahve" baslik="Şu an rafta yok" aciklama="Sıraya girmek için önce giriş yapmalısın.">
+          {/* Girişten sonra bu kitaba dönülür (geldigiYer) */}
+          <Link to="/giris" state={{ geldigiYer: `/kitaplar/${id}` }} className="dolu-dugme">
+            Giriş yap
           </Link>
-        </p>
+        </DurumKarti>
       );
     }
-    if (kullanici.rol !== 'uye') {
-      return <p>Rafta nüsha yok.</p>;
+    if (!uyeMi) {
+      return <DurumKarti renk="kahve" baslik="Şu an rafta yok" aciklama="Bu kitabın rafta nüshası yok." />;
     }
     return (
-      <p>
-        Rafta nüsha yok.{' '}
-        <button type="button" onClick={rezerveEt} disabled={gonderiliyor || rezerveEdildi}>
+      <DurumKarti renk="kahve" baslik="Şu an rafta yok" aciklama="Rezerve edersen sıraya girersin.">
+        <button type="button" className="dolu-dugme" onClick={rezerveEt} disabled={gonderiliyor || rezerveEdildi}>
           {gonderiliyor ? 'Gönderiliyor…' : 'Rezerve et'}
         </button>
-      </p>
+      </DurumKarti>
     );
   }
 
   return (
-    <section className="bolum">
+    <section className="bolum odunc-detay">
       <Link to={katalogAdresi} className="geri-baglanti">
         ‹ Kataloğa dön
       </Link>
@@ -137,58 +201,88 @@ function KitapDetayi({ id, katalogAdresi }: KitapDetayiProps) {
       {durum.tur === 'yukleniyor' && <Yukleniyor />}
       {durum.tur === 'hata' && <HataMesaji mesaj={durum.mesaj} />}
       {durum.tur === 'basarili' && (
-        <>
-          {/* Solda kapak, sağda bilgiler; dar ekranda kapak üstte (flex-wrap) */}
-          <div className="kart kitap-bilgisi">
+        <div className="odunc-detay-izgara">
+          <div className="odunc-detay-kapak">
             <KitapKapagi kitap={durum.veri} />
-            <div className="kitap-bilgisi-metin">
-              <h2>{durum.veri.baslik}</h2>
-              <p>
-                {durum.veri.yazar} · {durum.veri.yayinYili} · {durum.veri.kategori}
-              </p>
-              <p>ISBN: {durum.veri.isbn}</p>
-              <p>
-                Rafta: {durum.veri.raftaSayisi} / {durum.veri.nushalar.length} nüsha
-              </p>
-              {rezervasyonAlani(durum.veri)}
-            </div>
           </div>
 
-          {/* Kütüphaneciye düğmeli nüsha tablosu yönetim kutusunda; diğerlerine düz tablo */}
-          {kullanici?.rol === 'kutuphaneci' ? (
-            <KitapYonetimi
-              kitap={durum.veri}
-              katalogAdresi={katalogAdresi}
-              onMesaj={setMesaj}
-              onDegisti={() => setYenile((n) => n + 1)}
-            />
-          ) : durum.veri.nushalar.length === 0 ? (
-            <p>Bu kitabın henüz nüshası yok.</p>
-          ) : (
-            <div className="tablo-kaydirma">
-              <table className="nusha-tablosu">
-                <caption>Nüshalar</caption>
-                <thead>
-                  <tr>
-                    <th scope="col">Barkod</th>
-                    <th scope="col">Durum</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {durum.veri.nushalar.map((nusha) => (
-                    <tr key={nusha.id}>
-                      <td>{nusha.barkod}</td>
-                      <td>
-                        <span className={`rozet rozet-${nusha.durum}`}>{DURUM_ETIKETI[nusha.durum]}</span>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </>
+          <div className="odunc-detay-icerik">
+            <h2>{durum.veri.baslik}</h2>
+            <p className="kitap-yazar">{durum.veri.yazar}</p>
+            <ul className="kitap-etiketleri">
+              <li>{durum.veri.kategori}</li>
+              <li>{durum.veri.yayinYili}</li>
+              <li>ISBN {durum.veri.isbn}</li>
+            </ul>
+
+            {durumKarti(durum.veri)}
+
+            {/* Kütüphaneciye bugünkü gibi yönetim kutusu (düğmeli nüsha tablosu içinde);
+                diğerlerine rezervasyon anlatımı + nüsha listesi */}
+            {kullanici?.rol === 'kutuphaneci' ? (
+              <KitapYonetimi
+                kitap={durum.veri}
+                katalogAdresi={katalogAdresi}
+                onMesaj={setMesaj}
+                onDegisti={() => setYenile((n) => n + 1)}
+              />
+            ) : (
+              <div className="odunc-islem-kartlari">
+                <section className="odunc-islem-karti">
+                  <h3>Rezervasyon nasıl işler?</h3>
+                  <ol className="adim-listesi">
+                    <li>Rezerve et, sıraya gir.</li>
+                    <li>Kitap geri gelince ilk sıradakine ayrılır.</li>
+                    <li>Hesabım'da “hazır” görünce kütüphaneden al.</li>
+                  </ol>
+                </section>
+
+                <section className="odunc-islem-karti">
+                  <div className="kart-baslik-satiri">
+                    <h3>Nüshalar</h3>
+                    <span className="satir-alt">
+                      Rafta {durum.veri.raftaSayisi} / {durum.veri.nushalar.length}
+                    </span>
+                  </div>
+                  {durum.veri.nushalar.length === 0 ? (
+                    <p>Bu kitabın henüz nüshası yok.</p>
+                  ) : (
+                    <ul className="nusha-listesi">
+                      {durum.veri.nushalar.map((nusha) => (
+                        <li key={nusha.id}>
+                          <span className="nusha-barkod">{nusha.barkod}</span>
+                          <span className={`rozet rozet-${nusha.durum}`}>{DURUM_ETIKETI[nusha.durum]}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </section>
+              </div>
+            )}
+          </div>
+        </div>
       )}
     </section>
+  );
+}
+
+interface DurumKartiProps {
+  renk: 'yesil' | 'lacivert' | 'kahve';
+  baslik: string;
+  aciklama: string;
+  children?: ReactNode; // sağdaki düğme (yoksa boş)
+}
+
+// Beyaz kart, solda 6px renkli kenar; durum yazısı + açıklama, sağda düğme.
+// Durum yalnız renkle değil, yazıyla da söylenir.
+function DurumKarti({ renk, baslik, aciklama, children }: DurumKartiProps) {
+  return (
+    <div className={`durum-karti durum-${renk}`}>
+      <div className="durum-karti-metin">
+        <p className="durum-karti-baslik">{baslik}</p>
+        <p className="satir-alt">{aciklama}</p>
+      </div>
+      {children}
+    </div>
   );
 }
