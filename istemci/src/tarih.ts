@@ -26,6 +26,13 @@ export function gunFarki(iso: string): number {
   return Math.round((hedefGun - bugunGun) / 86_400_000); // bir gün = 86 400 000 ms
 }
 
+// İki tarih arasındaki TAKVİM GÜNÜ farkı (bitiş − başlangıç). İkisi de gunFarki ile
+// bugüne göre ölçülür; bugün iki tarafta da aynı olduğu için farkta kaybolur.
+// Hesabım'daki okuma geçmişi kullanır ("10 gün sende kaldı", "3 gün geç verdin").
+export function gunAraligi(baslangicIso: string, bitisIso: string): number {
+  return gunFarki(bitisIso) - gunFarki(baslangicIso);
+}
+
 // Aktif ödüncün durum yazısı (Hesabım kartı ve ödünç ekranı). Gün farkı takvim gününe
 // göre; gecikme kararı yine ödevin gecikmisMi tanımıyla verilir: aynı gün saati
 // geçtiyse "Süresi bugün doldu". tur, rengi seçmek içindir (yazı her zaman var).

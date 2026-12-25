@@ -5,7 +5,7 @@ import { useOturum } from '../hooks/useOturum.ts';
 import { benimOdunclerimiGetir } from '../api/oduncler.ts';
 import { benimRezervasyonlarimiGetir, rezervasyonIptal } from '../api/rezervasyonlar.ts';
 import { ApiHatasi } from '../api/istemci.ts';
-import { gecikmisMi, oduncDurumu, tarihGoster } from '../tarih.ts';
+import { gecikmisMi, gunAraligi, oduncDurumu, tarihGoster } from '../tarih.ts';
 import type { Odunc, Rezervasyon, RezervasyonDurumu } from '../tipler.ts';
 import { Yukleniyor } from '../bilesenler/Yukleniyor.tsx';
 import { HataMesaji } from '../bilesenler/HataMesaji.tsx';
@@ -13,6 +13,7 @@ import { KitapKapagi } from '../bilesenler/KitapKapagi.tsx';
 import { OgrenciKarti } from '../bilesenler/OgrenciKarti.tsx';
 
 const ODUNC_LIMITI = 3; // sunucudaki kural (Z5): en çok 3 aktif ödünç
+const GECMIS_ILK = 5; // okuma geçmişinde ilk görünen satır sayısı; fazlası "Hepsini göster" ile
 
 const REZERVASYON_ETIKETI: Record<RezervasyonDurumu, string> = {
   bekliyor: 'Bekliyor',
@@ -39,6 +40,7 @@ export function HesabimSayfasi() {
   const [rezervasyonYenile, setRezervasyonYenile] = useState(0); // artınca liste yeniden çekilir
   const [mesaj, setMesaj] = useState<Mesaj | null>(null); // yeniden çekmede kaybolmaz
   const [iptalSuruyor, setIptalSuruyor] = useState(false);
+  const [hepsiAcik, setHepsiAcik] = useState(false); // okuma geçmişinin tamamı görünsün mü
 
   async function oturumluCagri<T>(cagri: Promise<T>): Promise<T> {
     try {
@@ -95,7 +97,14 @@ export function HesabimSayfasi() {
           .filter((odunc) => odunc.durum === 'aktif')
           .sort((a, b) => a.sonIadeTarihi.localeCompare(b.sonIadeTarihi))
       : null;
-  const gecmis = oduncler.tur === 'basarili' ? oduncler.veri.filter((odunc) => odunc.durum === 'iade_edildi') : null;
+  // Okuma geçmişi: en son iade edilen üstte (ISO metinler alfabetik sırayla tarih sırasıdır).
+  // filter yeni dizi döndürür; sort state'teki diziyi değiştirmez.
+  const gecmis =
+    oduncler.tur === 'basarili'
+      ? oduncler.veri
+          .filter((odunc) => odunc.durum === 'iade_edildi')
+          .sort((a, b) => (b.iadeTarihi ?? '').localeCompare(a.iadeTarihi ?? ''))
+      : null;
   const siradakiSayisi =
     rezervasyonlar.tur === 'basarili' ? rezervasyonlar.veri.filter(aktifRezervasyonMu).length : null;
 
@@ -197,30 +206,70 @@ export function HesabimSayfasi() {
       </section>
 
       <section className="hesap-bolumu">
-        <h3>Geri verdiklerin</h3>
+        <div className="kart-baslik-satiri">
+          <h3>Okuma geçmişin</h3>
+          {gecmis && <span className="satir-alt">{gecmis.length} kitap</span>}
+        </div>
         {oduncler.tur === 'yukleniyor' && <Yukleniyor />}
         {oduncler.tur === 'hata' && <HataMesaji mesaj={oduncler.mesaj} />}
         {gecmis &&
           (gecmis.length === 0 ? (
-            <p>Henüz iade ettiğiniz bir ödünç yok.</p>
+            <p>Henüz geri verdiğin kitap yok.</p>
           ) : (
-            // Sunucu sırası: en yeni üstte
-            <ul className="satir-listesi">
-              {gecmis.map((odunc) => (
-                <li key={odunc.id} className="liste-satiri">
-                  <div className="kapak-30">
-                    <KitapKapagi kitap={{ id: odunc.kitapId, baslik: odunc.kitapBaslik }} yazisiz />
-                  </div>
-                  <span className="satir-metin">{odunc.kitapBaslik}</span>
-                  <span className="satir-tarih">
-                    {tarihGoster(odunc.alisTarihi)} – {odunc.iadeTarihi ? tarihGoster(odunc.iadeTarihi) : '—'}
-                  </span>
-                </li>
-              ))}
-            </ul>
+            <>
+              <ul className="satir-listesi">
+                {(hepsiAcik ? gecmis : gecmis.slice(0, GECMIS_ILK)).map((odunc) => (
+                  <GecmisSatiri key={odunc.id} odunc={odunc} />
+                ))}
+              </ul>
+              {!hepsiAcik && gecmis.length > GECMIS_ILK && (
+                <p className="hepsini-goster">
+                  <button type="button" className="ikincil-dugme" onClick={() => setHepsiAcik(true)}>
+                    Hepsini göster
+                  </button>
+                </p>
+              )}
+            </>
           ))}
       </section>
     </section>
+  );
+}
+
+interface GecmisSatiriProps {
+  odunc: Odunc;
+}
+
+// Okuma geçmişinde bir satır (rezervasyon satırlarıyla aynı düzen): 44px kapak, kitap adı
+// (detaya bağlantı), alış/iade tarihi ve kaç gün kaldığı; sağda zamanında/geç etiketi.
+// Günler takvim günüyle (gunAraligi → gunFarki). Geç mi kararı: iade GÜNÜ son iade gününden sonra mı.
+function GecmisSatiri({ odunc }: GecmisSatiriProps) {
+  // iade_edildi ödünçte sunucu iade tarihini her zaman doldurur; yine de yoksa alış tarihi kullanılır.
+  const iadeTarihi = odunc.iadeTarihi ?? odunc.alisTarihi;
+  const kaldigiGun = gunAraligi(odunc.alisTarihi, iadeTarihi);
+  const gecGun = gunAraligi(odunc.sonIadeTarihi, iadeTarihi);
+  return (
+    <li className="liste-satiri">
+      <div className="kapak-44">
+        <KitapKapagi kitap={{ id: odunc.kitapId, baslik: odunc.kitapBaslik }} yazisiz />
+      </div>
+      <div className="satir-metin">
+        <Link to={`/kitaplar/${odunc.kitapId}`} className="satir-baslik">
+          {odunc.kitapBaslik}
+        </Link>
+        <span className="satir-alt">
+          Alış {tarihGoster(odunc.alisTarihi)} · İade {tarihGoster(iadeTarihi)} ·{' '}
+          <strong>{kaldigiGun === 0 ? 'aynı gün verdin' : `${kaldigiGun} gün sende kaldı`}</strong>
+        </span>
+      </div>
+      <div className="gecmis-etiket">
+        {gecGun > 0 ? (
+          <span className="rozet rozet-gecikmis">{gecGun} gün geç verdin</span>
+        ) : (
+          <span className="rozet rozet-suresinde">Zamanında verdin</span>
+        )}
+      </div>
+    </li>
   );
 }
 

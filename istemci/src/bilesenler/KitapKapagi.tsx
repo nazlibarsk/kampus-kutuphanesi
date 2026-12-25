@@ -2,7 +2,7 @@ interface KitapKapagiProps {
   // Katalog ve detayda Kitap nesnesinin kendisi verilir; Hesabım'da ödünç/rezervasyon
   // kaydından kitapId + başlık (yazar yok, kapakta yalnız başlık görünür).
   kitap: { id: number; baslik: string; yazar?: string };
-  yazisiz?: boolean; // küçük kapaklar (44px, 30px): yazı yok, yalnız renk ve desen
+  yazisiz?: boolean; // küçük kapaklar (44px): yazı yok, yalnız renk ve desen
 }
 
 const UZUN_KELIME = 11; // bundan uzun kelime varsa başlık yazısı küçülür

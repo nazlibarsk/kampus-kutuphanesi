@@ -961,18 +961,13 @@ button:disabled {
   flex: 0 0 44px;
 }
 
-.kapak-30 {
-  flex: 0 0 30px;
-}
-
-.kapak-44 .kitap-kapagi,
-.kapak-30 .kitap-kapagi {
+.kapak-44 .kitap-kapagi {
   padding: 0;
   border-radius: 2px 4px 4px 2px;
   box-shadow: inset 3px 0 0 rgba(0, 0, 0, 0.18);
 }
 
-/* Rezervasyon ve geri verilenler: tek beyaz kutuda satırlar */
+/* Rezervasyonlar ve okuma geçmişi: tek beyaz kutuda satırlar */
 .satir-listesi {
   list-style: none;
   margin: 0;
@@ -1008,8 +1003,7 @@ button:disabled {
   font-size: 1.05rem;
 }
 
-.satir-alt,
-.satir-tarih {
+.satir-alt {
   color: #52637A; /* beyazda 6.13:1 */
 }
 
@@ -1021,6 +1015,18 @@ button:disabled {
   min-width: 6.5rem;
   display: flex;
   justify-content: flex-end;
+}
+
+/* Okuma geçmişi: telefonda etiket kendi satırında, kitap adının hizasında
+   (44px kapak + 1rem boşluk); geniş ekranda aynı satırda sağda (medya sorgusu aşağıda). */
+.gecmis-etiket {
+  flex: 1 0 100%;
+  padding-left: calc(44px + 1rem);
+}
+
+.hepsini-goster {
+  margin: 1rem 0 0;
+  text-align: center;
 }
 
 /* "İptal et": beyaz zemin, mavi kenar ve yazı (5.47:1) */
@@ -1483,6 +1489,11 @@ button.dolu-dugme:hover:not(:disabled) {
 
   .odunc-kartlari {
     grid-template-columns: 1fr 1fr;
+  }
+
+  .gecmis-etiket {
+    flex: 0 0 auto;
+    padding-left: 0;
   }
 
   .odunc-detay-izgara {
