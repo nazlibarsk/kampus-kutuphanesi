@@ -1,5 +1,6 @@
 import { BrowserRouter, Route, Routes } from 'react-router';
 import { OturumProvider } from './context/OturumContext.tsx';
+import { ProfilProvider } from './context/ProfilContext.tsx';
 import { Duzen } from './bilesenler/Duzen.tsx';
 import { KorumaliRota } from './bilesenler/KorumaliRota.tsx';
 import { KatalogSayfasi } from './sayfalar/KatalogSayfasi.tsx';
@@ -9,6 +10,7 @@ import { GirisSayfasi } from './sayfalar/GirisSayfasi.tsx';
 import { KayitSayfasi } from './sayfalar/KayitSayfasi.tsx';
 import { HesabimSayfasi } from './sayfalar/HesabimSayfasi.tsx';
 import { OduncDetaySayfasi } from './sayfalar/OduncDetaySayfasi.tsx';
+import { ProfilSayfasi } from './sayfalar/ProfilSayfasi.tsx';
 import { KutuphaneciPaneli } from './sayfalar/KutuphaneciPaneli.tsx';
 import { BulunamadiSayfasi } from './sayfalar/BulunamadiSayfasi.tsx';
 
@@ -21,6 +23,8 @@ export function App() {
   return (
     <BrowserRouter useTransitions={false}>
       <OturumProvider>
+        {/* ProfilProvider oturumu kullanır, bu yüzden OturumProvider'ın içinde */}
+        <ProfilProvider>
         <Routes>
           <Route element={<Duzen />}>
             <Route index element={<KatalogSayfasi />} />
@@ -45,6 +49,14 @@ export function App() {
               }
             />
             <Route
+              path="profil"
+              element={
+                <KorumaliRota rolGerekli="uye">
+                  <ProfilSayfasi />
+                </KorumaliRota>
+              }
+            />
+            <Route
               path="kutuphaneci"
               element={
                 <KorumaliRota rolGerekli="kutuphaneci">
@@ -55,6 +67,7 @@ export function App() {
             <Route path="*" element={<BulunamadiSayfasi />} />
           </Route>
         </Routes>
+        </ProfilProvider>
       </OturumProvider>
     </BrowserRouter>
   );

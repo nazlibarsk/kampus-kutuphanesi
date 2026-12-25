@@ -1,0 +1,17 @@
+import { useContext } from 'react';
+import { ProfilContext } from '../context/ProfilContext.tsx';
+
+// useOturum gibi: ProfilProvider DIŞINDA çağrılırsa açık bir hata fırlatır.
+export function useProfil() {
+  const baglam = useContext(ProfilContext);
+  if (!baglam) {
+    throw new Error('useProfil() yalnızca ProfilProvider içinde kullanılabilir.');
+  }
+  return baglam;
+}
+
+// Menüdeki nokta ve uyarılar için: profil okundu ve eksik mi? (Yüklenirken ya da
+// okunamadıysa false: belirsiz durumda uyarı gösterilmez.)
+export function profilEksikMi(durum: ReturnType<typeof useProfil>['profilDurumu']): boolean {
+  return durum.tur === 'hazir' && !durum.profil.tamam;
+}

@@ -1,8 +1,9 @@
 import { useState, type FormEvent } from 'react';
-import { Link, Navigate, useNavigate } from 'react-router';
+import { Link, Navigate, useLocation, useNavigate } from 'react-router';
 import { useOturum } from '../hooks/useOturum.ts';
 import { KayitSonrasiGirisHatasi } from '../context/OturumContext.tsx';
 import { ApiHatasi } from '../api/istemci.ts';
+import { guvenliHedef } from '../yonlendirme.ts';
 import { Yukleniyor } from '../bilesenler/Yukleniyor.tsx';
 import { OturumKarti } from '../bilesenler/OturumKarti.tsx';
 
@@ -11,11 +12,16 @@ const KAYIT_MADDELERI = [
   'Aynı anda en fazla 3 kitap ödünç al',
   'Her kitap 14 gün sende kalsın',
   'Rafta olmayan kitap için sıraya gir',
+  'Kayıttan sonra bilgilerini tamamla',
 ];
 
 export function KayitSayfasi() {
   const { kullanici, yukleniyor, kayitOl } = useOturum();
   const navigate = useNavigate();
+  // Kitap sayfası → giriş → kayıt yolundan gelindiyse o kitap (yalnız site içi adres).
+  const geldigiYer = guvenliHedef((useLocation().state as { geldigiYer?: unknown } | null)?.geldigiYer);
+  // Bu formla az önce kayıt olundu mu? (Önceden giriş yapmış biri /kayit'a gelirse kataloğa gider.)
+  const [yeniKayit, setYeniKayit] = useState(false);
   const [kullaniciAdi, setKullaniciAdi] = useState('');
   const [sifre, setSifre] = useState('');
   // Yalnız ön yüzde karşılaştırılır; sunucuya gönderilmez.
@@ -26,9 +32,13 @@ export function KayitSayfasi() {
   if (yukleniyor) {
     return <Yukleniyor />;
   }
-  // Giriş yapılmışsa (önceden ya da kayıt + otomatik girişle) kataloğa git.
   if (kullanici) {
-    return <Navigate to="/" replace />;
+    // Kayıt + otomatik giriş: yeni hesabın profili her zaman boştur, doğrudan Profilim açılır.
+    // Kaydedince ya da "Şimdilik geç" deyince geldiği kitaba, yoksa kataloğa döner.
+    if (yeniKayit) {
+      return <Navigate to="/profil" replace state={{ ilkGiris: true, geldigiYer: geldigiYer ?? undefined }} />;
+    }
+    return <Navigate to="/" replace />; // önceden giriş yapılmış
   }
 
   async function submitEt(e: FormEvent<HTMLFormElement>) {
@@ -41,16 +51,25 @@ export function KayitSayfasi() {
       return;
     }
     setGonderiliyor(true);
+    // kayitOl kullanici'yı doldurduğu anda sayfa yeniden çizilir; yeniKayit o çizimde
+    // hazır olsun diye istekten ÖNCE ayarlanır, hata olursa geri alınır (GirisSayfasi gibi).
+    setYeniKayit(true);
     try {
       await kayitOl(kullaniciAdi, sifre);
-      // Başarılı: otomatik giriş yapıldı, yukarıdaki Navigate kataloğa götürür.
+      // Başarılı: otomatik giriş yapıldı, yukarıdaki Navigate Profilim'e götürür.
     } catch (e) {
+      setYeniKayit(false);
       if (e instanceof KayitSonrasiGirisHatasi) {
         // Kayıt OLDU, yalnız otomatik giriş olmadı: giriş sayfasına bilgiyle git.
         // tur: 'uye' → giriş sayfası seçim ekranını atlayıp öğrenci formunu açar.
         navigate('/giris', {
           replace: true,
-          state: { bilgi: 'Kaydınız oluşturuldu, lütfen giriş yapın.', kullaniciAdi, tur: 'uye' },
+          state: {
+            bilgi: 'Kaydınız oluşturuldu, lütfen giriş yapın.',
+            kullaniciAdi,
+            tur: 'uye',
+            geldigiYer: geldigiYer ?? undefined,
+          },
         });
         return;
       }
@@ -114,7 +133,7 @@ export function KayitSayfasi() {
         <p className="oturum-alt">
           Zaten hesabınız var mı?{' '}
           {/* Kayıt sayfasından gelen öğrencidir: giriş sayfası doğrudan öğrenci formunu açar */}
-          <Link to="/giris" state={{ tur: 'uye' }}>
+          <Link to="/giris" state={{ tur: 'uye', geldigiYer: geldigiYer ?? undefined }}>
             Giriş yapın
           </Link>
         </p>

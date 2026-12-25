@@ -1,6 +1,8 @@
 import { useState, type FormEvent } from 'react';
 import { Link, Navigate, useLocation } from 'react-router';
 import { useOturum } from '../hooks/useOturum.ts';
+import { useProfil } from '../hooks/useProfil.ts';
+import { guvenliHedef } from '../yonlendirme.ts';
 import { ApiHatasi } from '../api/istemci.ts';
 import type { Rol } from '../tipler.ts';
 import { Yukleniyor } from '../bilesenler/Yukleniyor.tsx';
@@ -9,7 +11,7 @@ import { Amblem } from '../bilesenler/Amblem.tsx';
 import { SITE_ADI, SITE_SLOGANI } from '../site.ts';
 
 // Bu sayfaya yönlendirenlerin bıraktığı bilgi (useLocation().state):
-// KorumaliRota / KitapDetay → geldigiYer; KayitSayfasi → bilgi + kullaniciAdi + tur.
+// KorumaliRota / KitapDetay → geldigiYer; KayitSayfasi → bilgi + kullaniciAdi + tur (+ geldigiYer).
 interface GirisDurumu {
   geldigiYer?: unknown;
   bilgi?: unknown;
@@ -33,18 +35,13 @@ const GIRIS_TURLERI: Record<Rol, { baslik: string; aciklama: string; renk: Oturu
   },
 };
 
-// Yalnız uygulama içi yol kabul edilir ('/' ile başlar, '//' ile başlamaz);
-// aksi halde null. Böylece başka bir siteye yönlendirme yapılamaz.
-function guvenliHedef(yer: unknown): string | null {
-  return typeof yer === 'string' && yer.startsWith('/') && !yer.startsWith('//') ? yer : null;
-}
-
 // '/giris': önce giriş türü seçilir, sonra form çıkar. Seçilen tür bileşenin
 // state'inde tutulur; adres ve location.state değişmez, geldigiYer kaybolmaz.
 export function GirisSayfasi() {
   const konum = useLocation();
   const durum = (konum.state ?? {}) as GirisDurumu;
   const { kullanici, yukleniyor, girisYap, sureDoldu } = useOturum();
+  const { profilDurumu } = useProfil();
   // Kayıttan gelen kişi seçim ekranını görmeden öğrenci formuna gelir.
   const [tur, setTur] = useState<Rol | null>(durum.tur === 'uye' ? 'uye' : null);
   const [kullaniciAdi, setKullaniciAdi] = useState(
@@ -63,6 +60,24 @@ export function GirisSayfasi() {
   // Giriş yapılmışsa hedefe git: geldiği sayfa; yoksa yeni giriş yapan personel
   // Kütüphaneci Paneli'ne, diğerleri kataloğa. Yönlendirme yalnız burada yapılır.
   if (kullanici) {
+    // Bu formla yeni giriş yapan ÜYENİN profili eksikse önce Profilim (her girişte; sayfa
+    // yenileme ve gezinme bu sayfadan geçmez, yönlendirme olmaz). Profil okunurken beklenir;
+    // okunamazsa giriş engellenmez, aşağıdaki normal hedefe gidilir. Geldiği sayfa Profilim'e
+    // taşınır: kaydedince ya da "Şimdilik geç" deyince oraya döner.
+    if (yeniGiris && kullanici.rol === 'uye') {
+      if (profilDurumu.tur === 'yukleniyor') {
+        return <Yukleniyor />;
+      }
+      if (profilDurumu.tur === 'hazir' && !profilDurumu.profil.tamam) {
+        return (
+          <Navigate
+            to="/profil"
+            replace
+            state={{ ilkGiris: true, geldigiYer: guvenliHedef(durum.geldigiYer) ?? undefined }}
+          />
+        );
+      }
+    }
     const hedef =
       guvenliHedef(durum.geldigiYer) ??
       (yeniGiris && kullanici.rol === 'kutuphaneci' ? '/kutuphaneci' : '/');
@@ -100,6 +115,9 @@ export function GirisSayfasi() {
     setHata(null);
   }
 
+  // Kayıt bağlantıları geldiği sayfayı (ör. bir kitap) taşır: kayıttan sonra Profilim oraya döner.
+  const kayitDurumu = { geldigiYer: guvenliHedef(durum.geldigiYer) ?? undefined };
+
   // Her iki ekranın üstünde: süre doldu ve kayıt bilgisi mesajları
   const mesajlar = (
     <>
@@ -130,7 +148,10 @@ export function GirisSayfasi() {
           ))}
         </div>
         <p className="giris-secim-alt">
-          Hesabınız yok mu? <Link to="/kayit">Öğrenci kaydı oluşturun</Link>
+          Hesabınız yok mu?{' '}
+          <Link to="/kayit" state={kayitDurumu}>
+            Öğrenci kaydı oluşturun
+          </Link>
         </p>
       </section>
     );
@@ -173,7 +194,10 @@ export function GirisSayfasi() {
         </form>
         {tur === 'uye' ? (
           <p className="oturum-alt">
-            Hesabınız yok mu? <Link to="/kayit">Kayıt olun</Link>
+            Hesabınız yok mu?{' '}
+            <Link to="/kayit" state={kayitDurumu}>
+              Kayıt olun
+            </Link>
           </p>
         ) : (
           <p className="oturum-alt">Personel hesapları kütüphane tarafından açılır.</p>

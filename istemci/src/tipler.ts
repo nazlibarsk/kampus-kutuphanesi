@@ -66,6 +66,16 @@ export interface Rezervasyon {
 }
 
 // Oturumdaki kullanıcı: id ve rol token'dan (sub, rol), kullaniciAdi giriş formundan.
+// GET/PUT /profil: yalnız giriş yapan üyenin kendi bilgileri. Boş alan null.
+// tamam: dördü de dolu mu (değilse kütüphaneci ödünç veremez, sunucu 409).
+export interface Profil {
+  adSoyad: string | null;
+  ogrenciNo: string | null;
+  bolum: string | null;
+  ePosta: string | null;
+  tamam: boolean;
+}
+
 export interface OturumKullanicisi {
   id: number; // üye numarası
   kullaniciAdi: string;

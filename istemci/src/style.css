@@ -129,6 +129,62 @@ textarea:focus-visible {
   color: var(--renk-gri);
 }
 
+/* Üyede kullanıcı adı: Profilim'e giden yuvarlak kenarlı düğme (en az 44px yükseklik).
+   .nav-oturum a'nın alt çizgisi burada tam kenarlıkla değişir. */
+.nav-oturum .kullanici-dugmesi {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  max-width: 100%;
+  padding: 0.25rem 0.9rem 0.25rem 0.3rem;
+  border: 1px solid var(--renk-mavi);
+  border-radius: 999px;
+  background-color: var(--renk-acikmavi);
+  color: var(--renk-lacivert); /* 11.34:1 */
+}
+
+.nav-oturum .kullanici-dugmesi:hover {
+  border-color: var(--renk-mavi);
+  background-color: var(--renk-kart);
+}
+
+/* Baş harf dairesi (beyaz/lacivert 8.66:1) */
+.bas-harf {
+  position: relative;
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background-color: #1F4E79;
+  color: #FFFFFF;
+  font-size: 0.95rem;
+}
+
+/* Profil eksik: turuncu nokta, beyaz halkalı (halkaya 4.5:1, düğme zeminine 3.91:1;
+   yazısız işaret için eşik 3:1). Ekran okuyucu "bilgilerin eksik" metnini okur. */
+.eksik-noktasi {
+  position: absolute;
+  top: -2px;
+  right: -3px;
+  width: 12px;
+  height: 12px;
+  border: 2px solid #FFFFFF;
+  border-radius: 50%;
+  background-color: #C2570C;
+}
+
+/* Uzun kullanıcı adı dar ekranda menüyü taşırmaz: "…" ile kısalır */
+.kullanici-dugmesi-ad {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 12rem;
+}
+
 .nav-oturum button {
   font: inherit;
   padding: 0.3rem 0.75rem;
@@ -1608,4 +1664,72 @@ button.dolu-dugme:hover:not(:disabled) {
 
 .benzer-kitaplar {
   margin-top: 2.5rem;
+}
+
+/* ---------- Profilim (/profil) ---------- */
+
+.profil-uyarisi .durum-karti-baslik {
+  font-size: 1.3rem;
+}
+
+/* Telefonda alt alta; geniş ekranda solda form, sağda öğrenci kartı */
+.profil-izgara {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem 2.5rem;
+  align-items: start;
+}
+
+.profil-formu-karti {
+  padding: 1.5rem;
+  border: 1px solid var(--renk-acikgri);
+  border-radius: 12px;
+}
+
+/* Telefonda tek sütun, geniş ekranda iki sütun; hata ve düğmeler tam satır */
+.panel-form.profil-formu {
+  max-width: none;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.1rem 1.25rem;
+}
+
+.profil-formu .hata,
+.profil-formu-dugmeler {
+  grid-column: 1 / -1;
+}
+
+.alan-ipucu {
+  font-size: 0.9rem;
+  font-weight: normal;
+  color: #52637A; /* beyazda 6.13:1 */
+}
+
+.profil-formu-dugmeler {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.5rem;
+}
+
+.profil-kart-alani h3 {
+  margin: 0 0 0.75rem;
+}
+
+.profil-kart-alani .satir-alt {
+  margin: 0.9rem 0 0;
+}
+
+@media (min-width: 768px) {
+  .profil-izgara {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 380px);
+  }
+
+  .profil-formu-karti {
+    padding: 1.75rem;
+  }
+
+  .panel-form.profil-formu {
+    grid-template-columns: 1fr 1fr;
+  }
 }

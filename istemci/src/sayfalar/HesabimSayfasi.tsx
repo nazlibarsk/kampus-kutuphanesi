@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 import { useVeri } from '../hooks/useVeri.ts';
 import { useOturum } from '../hooks/useOturum.ts';
+import { profilEksikMi, useProfil } from '../hooks/useProfil.ts';
 import { benimOdunclerimiGetir } from '../api/oduncler.ts';
 import { benimRezervasyonlarimiGetir, rezervasyonIptal } from '../api/rezervasyonlar.ts';
 import { ApiHatasi } from '../api/istemci.ts';
@@ -11,6 +12,7 @@ import { Yukleniyor } from '../bilesenler/Yukleniyor.tsx';
 import { HataMesaji } from '../bilesenler/HataMesaji.tsx';
 import { KitapKapagi } from '../bilesenler/KitapKapagi.tsx';
 import { OgrenciKarti } from '../bilesenler/OgrenciKarti.tsx';
+import { ProfilUyarisi } from '../bilesenler/ProfilUyarisi.tsx';
 
 const ODUNC_LIMITI = 3; // sunucudaki kural (Z5): en çok 3 aktif ödünç
 const GECMIS_ILK = 5; // okuma geçmişinde ilk görünen satır sayısı; fazlası "Hepsini göster" ile
@@ -37,6 +39,7 @@ interface Mesaj {
 // /giris'e yönlendirir ve orada "Oturumunuzun süresi doldu" yazar (ders §10.4.4).
 export function HesabimSayfasi() {
   const { kullanici, token, oturumSuresiDoldu } = useOturum();
+  const { profilDurumu } = useProfil();
   const [rezervasyonYenile, setRezervasyonYenile] = useState(0); // artınca liste yeniden çekilir
   const [mesaj, setMesaj] = useState<Mesaj | null>(null); // yeniden çekmede kaybolmaz
   const [iptalSuruyor, setIptalSuruyor] = useState(false);
@@ -131,10 +134,22 @@ export function HesabimSayfasi() {
               </li>
             </ul>
           </div>
-          <OgrenciKarti kullaniciAdi={kullanici.kullaniciAdi} uyeNo={kullanici.id} />
+          {/* Kartta ad soyad; profil boşsa ya da henüz okunmadıysa kullanıcı adı */}
+          <OgrenciKarti
+            ad={(profilDurumu.tur === 'hazir' && profilDurumu.profil.adSoyad) || kullanici.kullaniciAdi}
+            uyeNo={kullanici.id}
+          />
         </section>
       ) : (
         <h2>Hesabım</h2>
+      )}
+
+      {profilEksikMi(profilDurumu) && (
+        <ProfilUyarisi aciklama="Kitap ödünç alabilmek için Profilim'deki dört bilgiyi doldurman gerekiyor.">
+          <Link to="/profil" className="dolu-dugme">
+            Bilgilerimi tamamla
+          </Link>
+        </ProfilUyarisi>
       )}
 
       <section className="hesap-bolumu">

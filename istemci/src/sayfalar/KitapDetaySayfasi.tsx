@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { Link, useLocation, useParams } from 'react-router';
 import { useVeri } from '../hooks/useVeri.ts';
 import { useOturum } from '../hooks/useOturum.ts';
+import { profilEksikMi, useProfil } from '../hooks/useProfil.ts';
 import { kitapGetir } from '../api/kitaplar.ts';
 import { benimRezervasyonlarimiGetir, rezervasyonYap } from '../api/rezervasyonlar.ts';
 import { ApiHatasi } from '../api/istemci.ts';
@@ -30,7 +31,11 @@ function katalogaDonusAdresi(state: unknown): string {
 export function KitapDetaySayfasi() {
   const { id: idMetni } = useParams();
   const id = Number(idMetni);
-  const katalogAdresi = katalogaDonusAdresi(useLocation().state);
+  const konumDurumu = useLocation().state;
+  const katalogAdresi = katalogaDonusAdresi(konumDurumu);
+  // Profilim'den dönünce gelen bilgi ("Bilgilerin kaydedildi."); düz metin olarak gösterilir.
+  const bilgi = (konumDurumu as { bilgi?: unknown } | null)?.bilgi;
+  const ilkMesaj: Mesaj | null = typeof bilgi === 'string' ? { tur: 'basari', metin: bilgi } : null;
 
   if (!Number.isInteger(id) || id <= 0) {
     return (
@@ -42,18 +47,20 @@ export function KitapDetaySayfasi() {
       </section>
     );
   }
-  return <KitapDetayi key={id} id={id} katalogAdresi={katalogAdresi} />;
+  return <KitapDetayi key={id} id={id} katalogAdresi={katalogAdresi} ilkMesaj={ilkMesaj} />;
 }
 
 interface KitapDetayiProps {
   id: number;
   katalogAdresi: string;
+  ilkMesaj: Mesaj | null; // sayfa açılırken gösterilecek mesaj (Profilim'den dönüş)
 }
 
-function KitapDetayi({ id, katalogAdresi }: KitapDetayiProps) {
+function KitapDetayi({ id, katalogAdresi, ilkMesaj }: KitapDetayiProps) {
   const { kullanici, token, oturumSuresiDoldu } = useOturum();
+  const { profilDurumu } = useProfil();
   const [yenile, setYenile] = useState(0); // artınca kitap yeniden çekilir
-  const [mesaj, setMesaj] = useState<Mesaj | null>(null);
+  const [mesaj, setMesaj] = useState<Mesaj | null>(ilkMesaj); // ilk değer yalnız kurulurken kullanılır
   const [gonderiliyor, setGonderiliyor] = useState(false);
   const [rezerveEdildi, setRezerveEdildi] = useState(false);
 
@@ -118,7 +125,11 @@ function KitapDetayi({ id, katalogAdresi }: KitapDetayiProps) {
     const hazir = benimkiler.some((r) => r.durum === 'hazir');
     const bekliyor = benimkiler.some((r) => r.durum === 'bekliyor');
 
-    if (uyeMi && rezervasyonlar.tur === 'yukleniyor') return <Yukleniyor />;
+    // Üyede rezervasyonlar ya da profil okunurken bekler: yanlış düğme bir an görünüp kaybolmasın.
+    if (uyeMi && (rezervasyonlar.tur === 'yukleniyor' || profilDurumu.tur === 'yukleniyor')) return <Yukleniyor />;
+    // Profili eksik üye yalnız gezer: ödünç/rezervasyon yerine Profilim'e yönlendirilir (sunucu da 409 verir).
+    // Okunamazsa (hata) eksik sayılmaz; sunucunun 409'u yedek.
+    const profilEksik = uyeMi && profilEksikMi(profilDurumu);
 
     if (uyeMi && hazir) {
       return (
@@ -138,6 +149,20 @@ function KitapDetayi({ id, katalogAdresi }: KitapDetayiProps) {
         >
           <Link to="/hesabim" className="cerceveli-baglanti">
             Hesabım'a git
+          </Link>
+        </DurumKarti>
+      );
+    }
+    if (profilEksik) {
+      // Başlık rafta durumunu yine söyler. Profilim kaydedince ya da "Şimdilik geç" deyince bu kitaba döner.
+      return (
+        <DurumKarti
+          renk={rafta > 0 ? 'yesil' : 'kahve'}
+          baslik={rafta > 0 ? 'Şu an rafta' : 'Şu an rafta yok'}
+          aciklama="Kitap almak ya da rezerve etmek için önce bilgilerini tamamla."
+        >
+          <Link to="/profil" state={{ geldigiYer: `/kitaplar/${id}` }} className="dolu-dugme">
+            Bilgilerimi tamamla
           </Link>
         </DurumKarti>
       );

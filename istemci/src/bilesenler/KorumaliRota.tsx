@@ -1,11 +1,12 @@
 import type { ReactNode } from 'react';
 import { Navigate, useLocation } from 'react-router';
 import { useOturum } from '../hooks/useOturum.ts';
+import type { Rol } from '../tipler.ts';
 import { Yukleniyor } from './Yukleniyor.tsx';
 
 interface KorumaliRotaProps {
   children: ReactNode;
-  rolGerekli?: 'kutuphaneci';
+  rolGerekli?: Rol;
 }
 
 // Yedekten geri yükleme sürerken bekletir (yoksa yenilenen sayfa yanlışlıkla
@@ -30,7 +31,9 @@ export function KorumaliRota({ children, rolGerekli }: KorumaliRotaProps) {
   if (rolGerekli && kullanici.rol !== rolGerekli) {
     return (
       <p className="sayfa-hata" role="alert">
-        Bu sayfayı görüntülemek için kütüphaneci yetkisine sahip olmalısınız.
+        {rolGerekli === 'kutuphaneci'
+          ? 'Bu sayfayı görüntülemek için kütüphaneci yetkisine sahip olmalısınız.'
+          : 'Bu sayfa yalnız öğrenciler içindir.'}
       </p>
     );
   }
