@@ -5,6 +5,7 @@ import { useOturum } from '../hooks/useOturum.ts';
 import { iadeAl, odunclerGetir } from '../api/oduncler.ts';
 import { ApiHatasi, hataMetni } from '../api/istemci.ts';
 import { oduncDurumu, tarihGoster } from '../tarih.ts';
+import { oduncAramayaUyar } from '../arama.ts';
 import type { Odunc } from '../tipler.ts';
 import { Yukleniyor } from '../bilesenler/Yukleniyor.tsx';
 import { HataMesaji } from '../bilesenler/HataMesaji.tsx';
@@ -161,6 +162,8 @@ function OduncIadeSekmesi({ gecikmisler, tumOduncler, onDegisti }: OduncIadeSekm
   const [sonuc, setSonuc] = useState<IslemSonucu | null>(null); // yeniden çekmede kaybolmaz
   const [iadeSuruyor, setIadeSuruyor] = useState(false);
   const [yalnizGecikenler, setYalnizGecikenler] = useState(false);
+  const [arama, setArama] = useState(''); // iade alınınca ve liste yenilenince silinmez
+  const aramaKutusu = useRef<HTMLInputElement>(null);
 
   // Listedeki "İade al" düğmesi (geri alınamaz: onay sorulur)
   async function satirdanIadeAl(odunc: Odunc) {
@@ -195,6 +198,22 @@ function OduncIadeSekmesi({ gecikmisler, tumOduncler, onDegisti }: OduncIadeSekm
   // "Yalnız gecikenler" işaretliyse sunucunun gecikmiş listesi, değilse aktif ödünçler
   const liste = yalnizGecikenler ? gecikmisler : tumOduncler;
 
+  // Arama yalnız bu listeyi süzer (şeritteki sayılar süzülmemiş listelerden gelir).
+  // Aktifler, en çok geciken üstte (son iade tarihi en eski olan önce), sonra arama.
+  const aramaVar = arama.trim() !== '';
+  const gorunenler =
+    liste.tur === 'basarili'
+      ? liste.veri
+          .filter((odunc) => odunc.durum === 'aktif')
+          .filter((odunc) => oduncAramayaUyar(odunc, arama))
+          .sort((a, b) => a.sonIadeTarihi.localeCompare(b.sonIadeTarihi))
+      : [];
+
+  function aramayiTemizle() {
+    setArama('');
+    aramaKutusu.current?.focus();
+  }
+
   return (
     <>
       <div className="panel-izgara">
@@ -222,19 +241,44 @@ function OduncIadeSekmesi({ gecikmisler, tumOduncler, onDegisti }: OduncIadeSekm
             Yalnız gecikenler
           </label>
         </div>
+        <div className="panel-arama">
+          <label htmlFor="odunc-arama">Ödünçlerde ara</label>
+          <input
+            id="odunc-arama"
+            ref={aramaKutusu}
+            type="search"
+            autoComplete="off"
+            aria-describedby="odunc-arama-ipucu"
+            value={arama}
+            onChange={(e) => setArama(e.target.value)}
+          />
+          <span id="odunc-arama-ipucu" className="alan-ipucu">
+            Kitap adı, barkod, öğrenci numarası ya da üye no
+          </span>
+          {/* Hep yerinde duran canlı bölge: içerik değişince ekran okuyucu "2 sonuç" der.
+              Yalnız arama yazılıyken ve liste yüklüyken dolu. */}
+          <p className="panel-arama-sonuc" role="status">
+            {aramaVar && liste.tur === 'basarili' ? `${gorunenler.length} sonuç` : ''}
+          </p>
+        </div>
         {liste.tur === 'yukleniyor' && <Yukleniyor />}
         {liste.tur === 'hata' && <HataMesaji mesaj={liste.mesaj} />}
-        {liste.tur === 'basarili' && (
-          <OduncListesi
-            // En çok geciken üstte: son iade tarihi en eski olan önce
-            oduncler={liste.veri
-              .filter((odunc) => odunc.durum === 'aktif')
-              .sort((a, b) => a.sonIadeTarihi.localeCompare(b.sonIadeTarihi))}
-            bosMesaj={yalnizGecikenler ? 'Geciken kitap yok.' : 'Ödünçte kitap yok.'}
-            iadeSuruyor={iadeSuruyor}
-            onIade={satirdanIadeAl}
-          />
-        )}
+        {liste.tur === 'basarili' &&
+          (aramaVar && gorunenler.length === 0 ? (
+            <div className="panel-bos">
+              <p>Aramana uyan ödünç yok.</p>
+              <button type="button" className="ikincil-dugme" onClick={aramayiTemizle}>
+                Aramayı temizle
+              </button>
+            </div>
+          ) : (
+            <OduncListesi
+              oduncler={gorunenler}
+              bosMesaj={yalnizGecikenler ? 'Geciken kitap yok.' : 'Ödünçte kitap yok.'}
+              iadeSuruyor={iadeSuruyor}
+              onIade={satirdanIadeAl}
+            />
+          ))}
       </section>
     </>
   );

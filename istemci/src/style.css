@@ -2069,6 +2069,40 @@ button.dolu-dugme:hover:not(:disabled) {
   margin: 0;
 }
 
+/* "Ödünçlerde ara": tam genişlikte kutu, altında ipucu ve sonuç sayısı */
+.panel-arama {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  margin-bottom: 0.75rem;
+}
+
+.panel-arama label {
+  font-weight: 600;
+}
+
+.panel-arama input {
+  width: 100%;
+  min-height: 44px;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--renk-gri); /* beyazda 5.50:1 (çizgi için eşik 3:1) */
+  border-radius: var(--kose);
+  background-color: var(--renk-kart);
+  color: var(--renk-lacivert);
+  font: inherit;
+}
+
+.panel-arama-sonuc {
+  margin: 0;
+  min-height: 1.5em; /* boşken de yer tutsun, liste yukarı aşağı zıplamasın */
+  font-weight: 600;
+  color: var(--renk-lacivert);
+}
+
+.panel-bos .ikincil-dugme {
+  margin-top: 0.25rem;
+}
+
 .onay-kutusu {
   display: inline-flex;
   align-items: center;

@@ -14,7 +14,7 @@ interface IadeFormuProps {
 // İade al formu (ödev Z8). Kütüphaneci kitabın barkodunu yazar (ya da okutur; okuyucunun
 // gönderdiği Enter tek kutulu formu gönderir):
 // 1) barkodla nüsha bulunur, 2) güncel ödünç listesinde o nüshanın AKTİF ödüncü aranır,
-// 3) onaydan sonra POST /oduncler/{id}/iade gönderilir.
+// 3) onay sorulmadan POST /oduncler/{id}/iade gönderilir.
 export function IadeFormu({ onBasla, onSonuc, onDegisti }: IadeFormuProps) {
   const { token, oturumSuresiDoldu } = useOturum();
   const [barkod, setBarkod] = useState('');
@@ -34,9 +34,7 @@ export function IadeFormu({ onBasla, onSonuc, onDegisti }: IadeFormuProps) {
         onSonuc({ tur: 'hata', metin: 'Bu nüshanın aktif ödüncü yok.' });
         return;
       }
-      if (!window.confirm(`${odunc.kitapBaslik} (${odunc.barkod}), ${odunc.kullaniciAdi}: iade alınsın mı?`)) {
-        return;
-      }
+      // Onay sorulmaz (kullanıcının isteği): kitap elde, barkod okutuldu; listedeki "İade al" onay sorar.
       await iadeAl(odunc.id, token);
       onSonuc({
         tur: 'basari',
