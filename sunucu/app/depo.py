@@ -15,6 +15,7 @@ from sqlalchemy.orm import Session
 from app.modeller import (
     Kitap,
     KitapDetay,
+    KitapListeOgesi,
     KitapOlustur,
     Nusha,
     NushaGuncelle,
@@ -45,13 +46,38 @@ class Depo:
 
     def kitap_listele(
         self, sayfa: int = 1, boyut: int = 20, kategori: str | None = None
-    ) -> list[Kitap]:
+    ) -> list[KitapListeOgesi]:
         stmt = select(KitapDB).order_by(KitapDB.id)
         if kategori is not None:
             stmt = stmt.where(KitapDB.kategori == kategori)
         stmt = stmt.limit(boyut).offset((sayfa - 1) * boyut)
         kitaplar_db = self.db.execute(stmt).scalars().all()
-        return [Kitap.model_validate(k, from_attributes=True) for k in kitaplar_db]
+
+        # Bu sayfadaki kitapların nüsha sayıları tek sorguda: (kitap_id, durum) başına adet.
+        kimlikler = [k.id for k in kitaplar_db]
+        sayim_stmt = (
+            select(NushaDB.kitap_id, NushaDB.durum, func.count())
+            .where(NushaDB.kitap_id.in_(kimlikler))
+            .group_by(NushaDB.kitap_id, NushaDB.durum)
+        )
+        toplam: dict[int, int] = {}
+        rafta: dict[int, int] = {}
+        for kitap_id, durum, adet in self.db.execute(sayim_stmt).all():
+            toplam[kitap_id] = toplam.get(kitap_id, 0) + adet
+            if durum == "rafta":
+                rafta[kitap_id] = adet
+
+        sonuc = []
+        for k in kitaplar_db:
+            kitap = Kitap.model_validate(k, from_attributes=True)
+            sonuc.append(
+                KitapListeOgesi(
+                    **kitap.model_dump(),
+                    nusha_sayisi=toplam.get(k.id, 0),
+                    rafta_sayisi=rafta.get(k.id, 0),
+                )
+            )
+        return sonuc
 
     def kitap_detay_getir(self, kitap_id: int) -> KitapDetay | None:
         """Kitap + nüshaları + rafta sayısı. `raftaSayisi` ORM'de olmadığı için

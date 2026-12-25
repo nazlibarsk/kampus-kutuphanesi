@@ -93,6 +93,42 @@ def test_kitap_detay_nushalar_ve_rafta_sayisi(client, kutuphaneci_token):
     assert detay["raftaSayisi"] == 1
 
 
+def test_katalog_listesinde_nusha_ve_rafta_sayisi(
+    client, kutuphaneci_token, test_db_session_fabrikasi
+):
+    """Liste her kitapta toplam nüsha ve rafta sayısını döndürür (kayıp ve ödünçteki rafta sayılmaz)."""
+    kitap = _kitap_ekle(client, kutuphaneci_token, isbn="1")
+    _nusha_ekle(client, kutuphaneci_token, kitap["id"], "B1")
+    kayip = _nusha_ekle(client, kutuphaneci_token, kitap["id"], "B2")
+    oduncte = _nusha_ekle(client, kutuphaneci_token, kitap["id"], "B3")
+    client.patch(
+        f"/nushalar/{kayip['id']}", json={"durum": "kayip"}, headers=_baslik(kutuphaneci_token)
+    )
+    son_iade = (datetime.now() + timedelta(days=14)).isoformat()
+    _aktif_odunc_ekle(test_db_session_fabrikasi, oduncte["id"], 2, son_iade)
+    _kitap_ekle(client, kutuphaneci_token, isbn="2")  # hiç nüshası yok
+
+    liste = client.get("/kitaplar").json()
+    assert [(k["isbn"], k["nushaSayisi"], k["raftaSayisi"]) for k in liste] == [
+        ("1", 3, 1),
+        ("2", 0, 0),
+    ]
+
+
+def test_nusha_sayilari_kategori_ve_sayfayla_dogru(client, kutuphaneci_token):
+    """Sayım yalnız dönen sayfadaki kitaplara göre yapılır; filtre sayıları karıştırmaz."""
+    roman = _kitap_ekle(client, kutuphaneci_token, isbn="1", kategori="Roman")
+    bilim = _kitap_ekle(client, kutuphaneci_token, isbn="2", kategori="Bilim")
+    _nusha_ekle(client, kutuphaneci_token, roman["id"], "R1")
+    _nusha_ekle(client, kutuphaneci_token, bilim["id"], "S1")
+    _nusha_ekle(client, kutuphaneci_token, bilim["id"], "S2")
+
+    bilimler = client.get("/kitaplar", params={"kategori": "Bilim"}).json()
+    assert [(k["isbn"], k["nushaSayisi"], k["raftaSayisi"]) for k in bilimler] == [("2", 2, 2)]
+    sayfa2 = client.get("/kitaplar", params={"sayfa": 2, "boyut": 1}).json()
+    assert [(k["isbn"], k["nushaSayisi"]) for k in sayfa2] == [("2", 2)]
+
+
 def test_olmayan_kitap_404(client, kutuphaneci_token):
     baslik = _baslik(kutuphaneci_token)
     assert client.get("/kitaplar/999").status_code == 404

@@ -4,21 +4,22 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 
 from app.bagimliliklar import get_current_kutuphaneci, get_depo
 from app.depo import Depo
-from app.modeller import Kitap, KitapDetay, KitapOlustur, Nusha, NushaOlustur
+from app.modeller import Kitap, KitapDetay, KitapListeOgesi, KitapOlustur, Nusha, NushaOlustur
 from app.orm_modeller import KullaniciDB
 
 router = APIRouter(prefix="/kitaplar", tags=["kitaplar"])
 
 
-@router.get("", response_model=list[Kitap])
+@router.get("", response_model=list[KitapListeOgesi])
 def kitap_liste(
     kategori: str | None = None,
     sayfa: int = Query(1, ge=1),
     boyut: int = Query(20, ge=1, le=100),
     depo: Depo = Depends(get_depo),
-) -> list[Kitap]:
+) -> list[KitapListeOgesi]:
     """Katalog: herkese açık. `boyut` en çok 100 (çok büyük istekleri engeller).
-    Ön yüz, dönen liste `boyut`'tan kısaysa son sayfada olduğunu anlar."""
+    Ön yüz, dönen liste `boyut`'tan kısaysa son sayfada olduğunu anlar.
+    Her kitapta yalnız okunur `nushaSayisi` ve `raftaSayisi` (kütüphaneci paneli)."""
     return depo.kitap_listele(sayfa=sayfa, boyut=boyut, kategori=kategori)
 
 

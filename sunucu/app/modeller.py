@@ -201,6 +201,15 @@ class NushaGuncelle(KamelModel):
     durum: Literal["rafta", "kayip"]
 
 
+class KitapListeOgesi(Kitap):
+    """`GET /kitaplar` listesindeki kitap: yalnız okunur nüsha sayıları eklenir
+    (kütüphaneci panelindeki kitap satırı "Rafta 2 / 3" göstersin diye; kayıp nüshalar
+    toplamda sayılır, rafta değildir)."""
+
+    nusha_sayisi: int
+    rafta_sayisi: int
+
+
 class KitapDetay(Kitap):
     """`GET /kitaplar/{kitap_id}` cevabı: kitap + nüshaları + rafta sayısı."""
 
