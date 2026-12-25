@@ -49,6 +49,186 @@ KITAPLAR = [
     ("Kendi Gök Kubbemiz", "Yahya Kemal Beyatlı", 1961, "Şiir"),
 ]
 
+# Kitap tanıtımları (isteğe bağlı `ozet` alanı). Paragraflar boş satırla ayrılır;
+# ön yüz paragrafları bu boş satırlardan böler. Metinler özgündür, sonu söylemez.
+OZETLER = {
+    "Tutunamayanlar": (
+        "Turgut Özben, arkadaşı Selim Işık'ın ölümünden sonra onun ardında bıraktığı yazıların "
+        "peşine düşer. Bu iz sürme, düzenli hayatından adım adım uzaklaşan Turgut'un kendisiyle "
+        "yüzleşmesine dönüşür.\n\n"
+        "Roman günlükler, mektuplar, şiirler ve iç konuşmalarla parçalı bir yapı kurar. Kalabalığa "
+        "uymayan, \"tutunamayan\" insanların yalnızlığını hem acı hem de bol mizahla anlatır.\n\n"
+        "Türk edebiyatında modern romanın dönüm noktalarından biri sayılır."
+    ),
+    "Kürk Mantolu Madonna": (
+        "Ankara'da bir şirkette çalışan sessiz Raif Efendi'nin hayatı, bir defterle bambaşka bir yüzünü "
+        "gösterir. Defterde gençliğinde Berlin'de geçirdiği yıllar ve orada tanıdığı bir kadınla "
+        "yaşadıkları anlatılır.\n\n"
+        "Bir sergide gördüğü kürk mantolu kadın portresi, içine kapanık Raif'in hayatındaki en "
+        "derin bağın başlangıcı olur. Roman, sevgiyi, yalnızlığı ve insanın içini başkasına açabilmesinin "
+        "zorluğunu yalın bir dille işler."
+    ),
+    "İnce Memed": (
+        "Toros dağlarının eteğindeki bir köyde büyüyen Memed, köyün ağası Abdi Ağa'nın zulmü altında "
+        "ezilen yoksul bir çocuktur. Baskıya daha fazla dayanamayınca dağa çıkar ve eşkıya olur.\n\n"
+        "Roman, Çukurova'nın toprağını, insanını ve doğasını canlı betimlemelerle anlatır. Haksızlığa "
+        "karşı başkaldırı, adalet arayışı ve halkın umudu kitabın temel konularıdır.\n\n"
+        "Dört ciltlik dizinin ilk kitabıdır ve pek çok dile çevrilmiştir."
+    ),
+    "Saatleri Ayarlama Enstitüsü": (
+        "Hayri İrdal, saatlere meraklı ama hayatta pek bir şey başaramamış bir adamdır. Halit Ayarcı "
+        "adlı girişken biriyle tanışınca ikisi, şehirdeki saatleri ayarlamak için bir enstitü kurar.\n\n"
+        "Kitap, bürokrasiyi, gösteriş merakını ve eskiyle yeni arasında bocalayan bir toplumu ince "
+        "bir alayla anlatır. Komik olaylar, zaman ve değişim üzerine ciddi soruları gizler."
+    ),
+    "Huzur": (
+        "İkinci Dünya Savaşı'nın arifesinde İstanbul'da geçen roman, genç Mümtaz ile Nuran'ın aşkını "
+        "anlatır. Boğaz'ın semtleri, eski musiki ve şiir bu aşkın arka planını oluşturur.\n\n"
+        "Kitap dört bölümde farklı karakterlerin bakışına yer verir. Bireysel mutluluk ile toplumun "
+        "geçirdiği değişim arasındaki gerilim, Tanpınar'ın şiirli diliyle işlenir."
+    ),
+    "Aylak Adam": (
+        "C., İstanbul sokaklarında amaçsızca dolaşan, çevresindeki insanlara yabancılaşmış genç bir "
+        "adamdır. Hayatını anlamlı kılacak, adını \"O\" diye andığı kadını aramaktadır.\n\n"
+        "Roman, kalabalık şehirde yalnız kalan bireyin iç dünyasını sade ve kısa cümlelerle anlatır. "
+        "Türk edebiyatında modern bireyi ele alan ilk örneklerden biri kabul edilir."
+    ),
+    "Çalıkuşu": (
+        "Feride, İstanbul'da büyümüş, yerinde duramayan neşeli bir genç kızdır. Kırgın bir şekilde "
+        "evinden ayrılır ve Anadolu'da öğretmenlik yapmaya karar verir.\n\n"
+        "Kasabadan kasabaya giden Feride, farklı insanlarla tanışır ve hayatın zorluklarıyla "
+        "karşılaşır. Roman, bir genç kadının kendi ayakları üzerinde durma çabasını ve dönemin "
+        "Anadolu'sunu anlatır."
+    ),
+    "Suç ve Ceza": (
+        "Petersburg'da yoksulluk içinde yaşayan eski öğrenci Raskolnikov, \"olağanüstü\" insanların "
+        "kuralları çiğneme hakkı olduğuna kendini inandırır. Bu düşünceyle tefeci bir kadını öldürür.\n\n"
+        "Roman, cinayetten sonra Raskolnikov'un yaşadığı vicdan azabını, korkuyu ve iç çatışmayı "
+        "izler. Polis müfettişi Porfiri ile aralarındaki gerilim kitabın en akılda kalan bölümlerindendir.\n\n"
+        "Ahlak, suçluluk ve insanın kendini aklama çabası üzerine bir klasiktir."
+    ),
+    "Sefiller": (
+        "Bir somun ekmek çaldığı için yıllarca hapis yatan Jean Valjean, serbest kalınca yeni bir "
+        "hayat kurmaya çalışır. Ancak geçmişi ve onu bırakmayan müfettiş Javert peşini bırakmaz.\n\n"
+        "Roman, 19. yüzyıl Fransa'sında yoksulluğu, adaletsizliği ve merhameti geniş bir karakter "
+        "kadrosuyla anlatır. Fantine ve küçük Cosette'in hikâyeleri Valjean'ınkiyle iç içe geçer."
+    ),
+    "Zamanın Kısa Tarihi": (
+        "Evren nasıl başladı, zamanın bir başlangıcı var mı, kara delikler neyi gizler? Stephen "
+        "Hawking bu soruları matematik bilmeyen okur için açıklar.\n\n"
+        "Kitap; büyük patlama, görelilik, kuantum kuramı ve kara delikler gibi konuları formül "
+        "kullanmadan anlatır. Yayımlandığında çok satan bir popüler bilim kitabı olmuştur."
+    ),
+    "Kozmos": (
+        "Carl Sagan, evrenin büyüklüğünü ve insanın bu evrendeki yerini meraklı bir okur için anlatır. "
+        "Kitap, aynı adlı televizyon dizisiyle birlikte hazırlanmıştır.\n\n"
+        "Yıldızların oluşumundan gezegenlere, yaşamın kökeninden bilim tarihindeki önemli kişilere kadar "
+        "geniş bir yolculuk sunar. Bilimsel düşüncenin değerini sade ve heyecanlı bir dille savunur."
+    ),
+    "Gen Bencildir": (
+        "Richard Dawkins, evrime bireyin ya da türün değil, genlerin gözünden bakmayı önerir. Canlılar, "
+        "bu bakışa göre genlerin kendilerini kopyalamak için kullandığı taşıyıcılardır.\n\n"
+        "Kitap, bencil genlerin nasıl olup da iş birliği ve özveri gibi davranışlar ortaya "
+        "çıkarabildiğini örneklerle açıklar. \"Mem\" kavramı da ilk kez bu kitapta ortaya atılmıştır."
+    ),
+    "Türlerin Kökeni": (
+        "Charles Darwin, türlerin değişmez olmadığını, zaman içinde doğal seçilimle değiştiğini öne "
+        "sürer. Bu kitap, biyolojinin temel kuramlarından birini geniş bir kitleye tanıtmıştır.\n\n"
+        "Darwin, evcil hayvanlardan, fosillerden ve canlıların coğrafi dağılımından topladığı "
+        "gözlemlerle kuramını destekler. Yayımlandığı dönemde büyük tartışmalara yol açmıştır."
+    ),
+    "Evrenin Zarafeti": (
+        "Brian Greene, fizikteki en büyük sorunlardan birini anlatır: görelilik ile kuantum kuramını "
+        "nasıl bir araya getirebiliriz? Kitap, bu soruya aday bir yanıt olan sicim kuramını tanıtır.\n\n"
+        "Ek boyutlar ve titreşen sicimler gibi zor fikirler günlük hayattan benzetmelerle açıklanır. "
+        "Formül bilmeyen okur için yazılmıştır."
+    ),
+    "Nutuk": (
+        "Mustafa Kemal Atatürk'ün 1927'de Cumhuriyet Halk Fırkası kurultayında okuduğu uzun konuşmadır. "
+        "1919'da Samsun'a çıkıştan başlayarak Kurtuluş Savaşı'nı ve Cumhuriyet'in kuruluşunu anlatır.\n\n"
+        "Konuşma, olayları belgelerle destekler; kitabın ekinde telgraflar ve yazışmalar yer alır. "
+        "Dönemin siyasi tartışmalarını Atatürk'ün bakış açısından aktarır."
+    ),
+    "Osmanlı İmparatorluğu Klasik Çağ": (
+        "Halil İnalcık, Osmanlı Devleti'nin kuruluşundan 1600'lere kadar süren dönemini anlatır. "
+        "Kitap, devletin nasıl büyüdüğünü ve nasıl yönetildiğini açık bir dille özetler.\n\n"
+        "Siyasi olayların yanında toprak düzeni, ekonomi, din ve kültür hayatı da ele alınır. "
+        "Osmanlı tarihine giriş için sık önerilen temel eserlerdendir."
+    ),
+    "Tüfek, Mikrop ve Çelik": (
+        "Neden bazı toplumlar diğerlerini fethetti de tersi olmadı? Jared Diamond, bu soruyu ırk ya da "
+        "zekâ farkıyla değil, coğrafya ve çevre koşullarıyla yanıtlamaya çalışır.\n\n"
+        "Tarımın başladığı yerler, evcilleştirilebilen hayvanlar ve salgın hastalıklar kitabın ana "
+        "konularıdır. Tarih, biyoloji ve coğrafyayı birleştiren geniş bir anlatı sunar."
+    ),
+    "Sapiens": (
+        "Yuval Noah Harari, Homo sapiens'in sıradan bir canlıdan dünyaya hâkim bir türe nasıl "
+        "dönüştüğünü anlatır. Kitap, insanlık tarihini birkaç büyük dönüm noktası üzerinden özetler.\n\n"
+        "Bilişsel devrim, tarım devrimi ve bilimsel devrim kitabın ana bölümleridir. Para, din ve "
+        "devlet gibi insanların ortak inandığı kavramların toplumları nasıl bir arada tuttuğu sorgulanır."
+    ),
+    "Bizans Devleti Tarihi": (
+        "Georg Ostrogorsky, Bizans İmparatorluğu'nun yüzyıllar süren tarihini baştan sona ele alır. "
+        "Kitap, Bizans tarihi alanında uzun süre temel kaynak olarak kullanılmıştır.\n\n"
+        "Siyasi olayların yanında devlet yönetimi, ordu ve toprak düzenindeki değişimler de anlatılır. "
+        "Akademik bir eserdir; konuya ilgi duyan okur için ayrıntılı bir başvuru kitabıdır."
+    ),
+    "Temiz Kod": (
+        "Robert C. Martin, çalışan kod ile okunabilir kod arasındaki farkı anlatır. Kitap, yazılımcılara "
+        "başkalarının kolayca anlayıp değiştirebileceği kod yazmayı öğretmeyi amaçlar.\n\n"
+        "Anlamlı isimler, kısa fonksiyonlar, yorumlar, hata yönetimi ve testler üzerine somut "
+        "öneriler verir. Kötü kodun nasıl iyileştirileceği örnekler üzerinden gösterilir."
+    ),
+    "Pragmatik Programcı": (
+        "Andrew Hunt ve David Thomas, iyi bir yazılımcı olmanın yalnız dil bilgisiyle değil, "
+        "alışkanlıklarla ilgili olduğunu anlatır. Kitap, kısa bölümler hâlinde pratik öğütler sunar.\n\n"
+        "Tekrardan kaçınma, küçük adımlarla ilerleme, araçlarını iyi tanıma ve işinin sorumluluğunu "
+        "alma gibi konular işlenir. Deneyim düzeyi ne olursa olsun yazılımcılara hitap eder."
+    ),
+    "Algoritmalara Giriş": (
+        "Algoritmalar ve veri yapıları üzerine kapsamlı bir ders kitabıdır. Sıralama, arama, çizgeler "
+        "ve dinamik programlama gibi temel konuları sistemli biçimde anlatır.\n\n"
+        "Her algoritma sözde kodla verilir ve çalışma süresi matematiksel olarak incelenir. "
+        "Üniversitelerde ders kitabı ve başvuru kaynağı olarak yaygın biçimde kullanılır."
+    ),
+    "Bilgisayar Ağları": (
+        "Andrew S. Tanenbaum, bilgisayarların birbirleriyle nasıl haberleştiğini katman katman anlatır. "
+        "Kitap, ağ derslerinde yaygın olarak okutulan bir ders kitabıdır.\n\n"
+        "Fiziksel bağlantıdan uygulama katmanına kadar her katmanın görevi ve kullanılan protokoller "
+        "örneklerle açıklanır. İnternetin işleyişini anlamak isteyenler için sağlam bir temel sunar."
+    ),
+    "Tasarım Kalıpları": (
+        "Nesne yönelimli yazılımda sık karşılaşılan sorunlara tekrar kullanılabilir çözümler sunan "
+        "bir kitaptır. Yazarlar, deneyimli tasarımcıların kullandığı 23 kalıbı adlandırıp tanımlar.\n\n"
+        "Kalıplar oluşturucu, yapısal ve davranışsal olmak üzere üç gruba ayrılır. Her kalıbın amacı, "
+        "yapısı ve ne zaman kullanılacağı örneklerle anlatılır."
+    ),
+    "Memleketimden İnsan Manzaraları": (
+        "Nazım Hikmet'in uzun destansı şiiridir. Farklı yerlerden ve farklı hayatlardan insanların "
+        "hikâyeleri, bir yolculuk boyunca birbirine eklenerek anlatılır.\n\n"
+        "Şiir; işçiler, köylüler, askerler ve mahkûmlar gibi sıradan insanların gözünden bir dönemin "
+        "Türkiye'sini resmeder. Şair, eseri hapiste yazmış; kitap ölümünden sonra yayımlanmıştır."
+    ),
+    "Otuz Beş Yaş": (
+        "Cahit Sıtkı Tarancı'nın şiir kitabıdır ve adını en bilinen şiirinden alır. Şiirlerde geçip "
+        "giden zaman, yaşlanma ve ölüm duygusu öne çıkar.\n\n"
+        "Şair, ölçülü ve kafiyeli bir şiiri sade bir dille yazar. Hayata duyulan sevgi ile ölüm "
+        "düşüncesi arasındaki gerilim, şiirlerin ortak havasını oluşturur."
+    ),
+    "Garip": (
+        "Orhan Veli Kanık, Melih Cevdet Anday ve Oktay Rifat'ın şiirlerini bir araya getiren kitaptır. "
+        "Türk şiirinde ölçüyü, kafiyeyi ve süslü dili bırakan yeni bir anlayışın başlangıcı sayılır.\n\n"
+        "Kitabın önsözü, şiirin günlük konuşma diliyle ve sıradan insanın hayatıyla yazılması "
+        "gerektiğini savunur. Bu akım, kitabın adıyla Garip akımı olarak anılır."
+    ),
+    "Kendi Gök Kubbemiz": (
+        "Yahya Kemal Beyatlı'nın şiirlerinin şairin ölümünden sonra toplandığı kitaptır. Şiirlerde "
+        "İstanbul, tarih ve geçmişin hatırası ön plandadır.\n\n"
+        "Şair, aruz ölçüsünü Türkçenin doğal söyleyişine uyduran bir dil kullanır. Eski ile yeniyi "
+        "bağlama çabası, şiirlerin ortak düşüncesidir."
+    ),
+}
+
 # Bazı kitapların nüsha sayısı bilerek sabit; diğerleri 1-3 arası.
 # Tutunamayanlar ve Sapiens tek nüshalı: nüsha ödünçte olunca rafta nüsha kalmaz.
 NUSHA_SAYISI = {"Tutunamayanlar": 1, "Sapiens": 1, "Huzur": 2}
@@ -82,7 +262,7 @@ def tohum_verisi_ekle(db: Session) -> None:
     for sira, (baslik, yazar, yil, kategori) in enumerate(KITAPLAR, start=1):
         adet = NUSHA_SAYISI.get(baslik, sira % 3 + 1)
         kitap = KitapDB(baslik=baslik, yazar=yazar, isbn=f"978-000-000-{sira:03d}",
-                        yayin_yili=yil, kategori=kategori)
+                        yayin_yili=yil, kategori=kategori, ozet=OZETLER.get(baslik))
         kitap.nushalar = [NushaDB(barkod=f"B{sira:03d}-{no}", durum="rafta")
                           for no in range(1, adet + 1)]
         db.add(kitap)

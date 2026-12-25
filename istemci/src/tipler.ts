@@ -18,6 +18,7 @@ export interface Kitap {
   isbn: string;
   yayinYili: number;
   kategori: string;
+  ozet: string | null; // isteğe bağlı tanıtım; paragraflar boş satırla ayrılır
 }
 
 export type NushaDurumu = 'rafta' | 'oduncte' | 'kayip';

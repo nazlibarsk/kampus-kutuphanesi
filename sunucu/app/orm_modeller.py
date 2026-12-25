@@ -44,6 +44,7 @@ class KitapDB(Base):
     isbn: Mapped[str] = mapped_column(unique=True)
     yayin_yili: Mapped[int]
     kategori: Mapped[str]
+    ozet: Mapped[str | None]  # isteğe bağlı tanıtım metni; boş olabilir (NULL)
 
     # Kitap silinince nüshaları ve rezervasyonları da silinir.
     # (Aktif ödüncü olan kitabın silinmesini rota 409 ile engeller.)

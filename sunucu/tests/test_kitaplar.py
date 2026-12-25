@@ -274,3 +274,43 @@ def test_patch_oduncte_gonderilince_422(client, kutuphaneci_token):
         f"/nushalar/{nusha['id']}", json={"durum": "oduncte"}, headers=_baslik(kutuphaneci_token)
     )
     assert cevap.status_code == 422
+
+
+# --- İsteğe bağlı özet alanı ---
+
+
+def test_ozetle_kitap_ekle_201_detayda_doner(client, kutuphaneci_token):
+    ozet = "Birinci paragraf.\n\nİkinci paragraf."
+    kitap = _kitap_ekle(client, kutuphaneci_token, ozet=ozet)
+    assert kitap["ozet"] == ozet
+    detay = client.get(f"/kitaplar/{kitap['id']}")
+    assert detay.status_code == 200
+    assert detay.json()["ozet"] == ozet
+
+
+def test_ozetsiz_kitap_ekle_201_ozet_none(client, kutuphaneci_token):
+    kitap = _kitap_ekle(client, kutuphaneci_token)  # KITAP'ta ozet yok
+    assert kitap["ozet"] is None
+    assert client.get(f"/kitaplar/{kitap['id']}").json()["ozet"] is None
+
+
+def test_ozet_guncelle_200(client, kutuphaneci_token):
+    kitap = _kitap_ekle(client, kutuphaneci_token, ozet="Eski özet.")
+    cevap = client.put(
+        f"/kitaplar/{kitap['id']}",
+        json={**KITAP, "ozet": "Yeni özet."},
+        headers=_baslik(kutuphaneci_token),
+    )
+    assert cevap.status_code == 200
+    assert cevap.json()["ozet"] == "Yeni özet."
+    assert client.get(f"/kitaplar/{kitap['id']}").json()["ozet"] == "Yeni özet."
+
+
+def test_ozet_2000_karakteri_asinca_422(client, kutuphaneci_token):
+    baslik = _baslik(kutuphaneci_token)
+    # Tam 2000 karakter kabul edilir, 2001 reddedilir (ekleme ve güncelleme).
+    kitap = _kitap_ekle(client, kutuphaneci_token, ozet="a" * 2000)
+    cevap = client.post("/kitaplar", json={**KITAP, "isbn": "978-0002", "ozet": "a" * 2001}, headers=baslik)
+    assert cevap.status_code == 422
+    put = client.put(f"/kitaplar/{kitap['id']}", json={**KITAP, "ozet": "a" * 2001}, headers=baslik)
+    assert put.status_code == 422

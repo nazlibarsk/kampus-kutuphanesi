@@ -145,6 +145,7 @@ export function KitapYonetimi({ kitap, katalogAdresi, onMesaj, onDegisti }: Kita
               isbn: kitap.isbn,
               yayinYili: String(kitap.yayinYili),
               kategori: kitap.kategori,
+              ozet: kitap.ozet ?? '',
             }}
             dugmeMetni="Değişiklikleri kaydet"
             onKaydet={kitabiKaydet}

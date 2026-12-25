@@ -13,6 +13,7 @@ export interface KitapOlusturGirdisi {
   isbn: string;
   yayinYili: number;
   kategori: string;
+  ozet: string | null; // boş bırakılırsa null (PUT tam değiştirir: null özeti siler)
 }
 
 export interface KatalogSorgusu {

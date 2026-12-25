@@ -59,6 +59,8 @@ class KitapOlustur(KamelModel):
     isbn: str = Field(min_length=1)
     yayin_yili: int = Field(gt=0)
     kategori: str = Field(min_length=1)
+    # İsteğe bağlı kısa tanıtım (ödev §1.4'te "önerilen" alanlara ek). Boş olabilir.
+    ozet: str | None = Field(default=None, max_length=2000)
 
 
 class Kitap(KitapOlustur):

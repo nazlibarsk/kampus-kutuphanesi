@@ -4,6 +4,7 @@ import { Duzen } from './bilesenler/Duzen.tsx';
 import { KorumaliRota } from './bilesenler/KorumaliRota.tsx';
 import { KatalogSayfasi } from './sayfalar/KatalogSayfasi.tsx';
 import { KitapDetaySayfasi } from './sayfalar/KitapDetaySayfasi.tsx';
+import { KitapHakkindaSayfasi } from './sayfalar/KitapHakkindaSayfasi.tsx';
 import { GirisSayfasi } from './sayfalar/GirisSayfasi.tsx';
 import { KayitSayfasi } from './sayfalar/KayitSayfasi.tsx';
 import { HesabimSayfasi } from './sayfalar/HesabimSayfasi.tsx';
@@ -24,6 +25,7 @@ export function App() {
           <Route element={<Duzen />}>
             <Route index element={<KatalogSayfasi />} />
             <Route path="kitaplar/:id" element={<KitapDetaySayfasi />} />
+            <Route path="kitaplar/:id/hakkinda" element={<KitapHakkindaSayfasi />} />
             <Route path="giris" element={<GirisSayfasi />} />
             <Route path="kayit" element={<KayitSayfasi />} />
             <Route

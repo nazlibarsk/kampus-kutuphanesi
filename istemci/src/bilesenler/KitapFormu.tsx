@@ -12,7 +12,11 @@ export interface KitapFormAlanlari {
   isbn: string;
   yayinYili: string;
   kategori: string;
+  ozet: string; // boşsa sunucuya null gider
 }
+
+// Sunucudaki sınırla aynı (KitapOlustur.ozet max_length=2000)
+const OZET_SINIRI = 2000;
 
 export const BOS_KITAP_FORMU: KitapFormAlanlari = {
   baslik: '',
@@ -20,6 +24,7 @@ export const BOS_KITAP_FORMU: KitapFormAlanlari = {
   isbn: '',
   yayinYili: '',
   kategori: '',
+  ozet: '',
 };
 
 interface KitapFormuProps {
@@ -59,6 +64,7 @@ export function KitapFormu({ baslangic, dugmeMetni, onKaydet }: KitapFormuProps)
         isbn: alanlar.isbn.trim(),
         yayinYili: Number(alanlar.yayinYili),
         kategori: alanlar.kategori,
+        ozet: alanlar.ozet.trim() === '' ? null : alanlar.ozet.trim(),
       });
       setAlanlar(baslangic);
     } catch (e) {
@@ -110,6 +116,19 @@ export function KitapFormu({ baslangic, dugmeMetni, onKaydet }: KitapFormuProps)
             </option>
           ))}
         </select>
+      </label>
+      <label className="ozet-alani">
+        Özet (isteğe bağlı)
+        <textarea
+          rows={6}
+          maxLength={OZET_SINIRI}
+          value={alanlar.ozet}
+          onChange={(e) => alanDegistir('ozet', e.target.value)}
+          aria-describedby="ozet-kalan"
+        />
+        <span id="ozet-kalan" className="ozet-kalan">
+          {OZET_SINIRI - alanlar.ozet.length} karakter kaldı. Paragrafları boş satırla ayırın.
+        </span>
       </label>
       {hata && <p className="hata" role="alert">{hata}</p>}
       <button type="submit" disabled={gonderiliyor}>

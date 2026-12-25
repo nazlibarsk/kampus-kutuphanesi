@@ -215,6 +215,21 @@ function KitapDetayi({ id, katalogAdresi }: KitapDetayiProps) {
               <li>ISBN {durum.veri.isbn}</li>
             </ul>
 
+            {/* Özetin ilk iki satırı (CSS line-clamp, sonu …) ve "Kitap hakkında" ekranına bağlantı.
+                Özeti olmayan kitapta ikisi de yok. Metin düz yazı olarak basılır (HTML değil). */}
+            {durum.veri.ozet?.trim() && (
+              <div className="kitap-ozet-ozeti">
+                <p className="kitap-ozet-kisa">{durum.veri.ozet}</p>
+                <Link
+                  to={`/kitaplar/${id}/hakkinda`}
+                  state={{ katalogAdresi }}
+                  className="cerceveli-baglanti daha-fazla"
+                >
+                  Daha fazlası ›
+                </Link>
+              </div>
+            )}
+
             {durumKarti(durum.veri)}
 
             {/* Kütüphaneciye bugünkü gibi yönetim kutusu (düğmeli nüsha tablosu içinde);

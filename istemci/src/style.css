@@ -1,4 +1,4 @@
-/* Kampüs Kütüphanesi stilleri — düz CSS (Flexbox, Grid), paket yok.
+/* Kitapüs (Kampüs Kütüphanesi) stilleri — düz CSS (Flexbox, Grid), paket yok.
    Görünüm: açık gri sayfa zemini + beyaz kartlar (Adım 14, B seçeneği).
    Mobil-önce (ders Hafta02 §2.4.3): temel kurallar dar ekran içindir;
    @media (min-width: 768px) yalnız geniş ekranda ek kurallar getirir.
@@ -48,7 +48,8 @@ a {
 a:focus-visible,
 button:focus-visible,
 input:focus-visible,
-select:focus-visible {
+select:focus-visible,
+textarea:focus-visible {
   outline: 3px solid var(--renk-kehribar);
   outline-offset: 2px;
 }
@@ -73,9 +74,23 @@ select:focus-visible {
 }
 
 .duzen-baslik {
-  font-size: 1.25rem;
+  font-size: 1.4rem;
   margin: 0;
   flex-basis: 100%; /* dar ekranda site adı tek başına ilk satırda */
+}
+
+/* Amblem + "Kitapüs": kataloğa giden bağlantı */
+.marka {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  color: var(--renk-lacivert);
+  text-decoration: none;
+}
+
+.amblem {
+  display: block;
+  flex: none;
 }
 
 .duzen-nav {
@@ -217,7 +232,8 @@ select:focus-visible {
 
 .oturum-form input,
 .panel-form input,
-.panel-form select {
+.panel-form select,
+.panel-form textarea {
   font: inherit;
   font-weight: normal;
   padding: 0.5rem;
@@ -254,6 +270,10 @@ select:focus-visible {
   max-width: 760px;
   margin: 2.5rem auto;
   text-align: center;
+}
+
+.giris-secim .amblem {
+  margin: 0 auto 1rem;
 }
 
 .giris-secim h2 {
@@ -477,6 +497,11 @@ button:disabled {
 
 /* Kategori düğmeleri: yuvarlak, en az 44px yüksek (parmakla dokunmaya uygun).
    Seçili olan aria-pressed="true": koyu lacivert zemin, beyaz yazı (13.75:1). */
+.sayfa-slogani {
+  margin: -0.5rem 0 1.25rem;
+  color: #52637A; /* zeminde 5.66:1 */
+}
+
 .kategori-dugmeleri {
   display: flex;
   flex-wrap: wrap;
@@ -572,14 +597,20 @@ button:disabled {
   font-weight: 700;
   font-size: 17px;
   line-height: 22px;
-  overflow-wrap: anywhere; /* uzun kelime kapaktan taşmaz */
-  hyphens: auto;
+  /* Kelime ortadan bölünmez (tire yok). Uzun kelimede yazı küçülür (.kapak-baslik-uzun);
+     break-word yalnız o da sığmazsa son çare olarak devreye girer. */
+  overflow-wrap: break-word;
   /* Çok uzun başlık en çok 5 satır; fazlası "…" ile kesilir */
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 5;
   line-clamp: 5;
   overflow: hidden;
+}
+
+.kapak-baslik-uzun {
+  font-size: 13px; /* telefondaki katalog kapağı (~150px) */
+  line-height: 17px;
 }
 
 .kapak-yazar {
@@ -623,33 +654,6 @@ button:disabled {
   }
 }
 
-/* Detay sayfası: solda yaklaşık 180px kapak, sağda bilgiler.
-   Dar ekranda yer yetmezse bilgiler kapağın altına geçer (flex-wrap). */
-.kitap-bilgisi {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  gap: 1.5rem;
-}
-
-.kitap-bilgisi .kitap-kapagi {
-  flex: 0 0 180px;
-  padding: 22px 16px 18px 24px;
-}
-
-.kitap-bilgisi .kapak-baslik {
-  font-size: 21px;
-  line-height: 27px;
-}
-
-.kitap-bilgisi-metin {
-  flex: 1 1 16rem;
-}
-
-.kitap-bilgisi-metin h2 {
-  margin-top: 0;
-}
-
 .sayfalama {
   display: flex;
   align-items: center;
@@ -677,34 +681,28 @@ button:disabled {
   border: 1px solid var(--renk-acikgri);
 }
 
-.nusha-tablosu,
 .liste-tablosu {
   border-collapse: collapse;
   min-width: 280px;
 }
 
-.nusha-tablosu,
 .liste-tablosu {
   width: 100%;
 }
 
-.nusha-tablosu caption,
 .liste-tablosu caption {
   text-align: left;
   font-weight: 600;
   padding: 0.5rem 0.75rem;
 }
 
-.nusha-tablosu th,
 .liste-tablosu th,
-.nusha-tablosu td,
 .liste-tablosu td {
   border-bottom: 1px solid var(--renk-acikgri);
   padding: 0.5rem 0.75rem;
   text-align: left;
 }
 
-.nusha-tablosu th,
 .liste-tablosu th {
   background-color: var(--renk-acikmavi);
 }
@@ -796,12 +794,36 @@ button:disabled {
 .ogrenci-karti-serit {
   display: flex;
   justify-content: space-between;
+  align-items: center;
   gap: 0.5rem;
   padding: 0.6rem 1.25rem;
   background-color: #FFC95C;
   color: #2E2200;
   font-size: 14px;
   font-weight: 700;
+}
+
+/* Şeritte solda amblem + "Kitapüs", altında küçük kurum adı */
+.serit-marka {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.serit-marka-ad {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+}
+
+.serit-ad {
+  font-size: 16px;
+}
+
+.serit-kurum {
+  font-size: 12px;
+  font-weight: 600;
 }
 
 .ogrenci-karti-govde {
@@ -930,6 +952,11 @@ button:disabled {
   line-clamp: 4;
 }
 
+.kapak-104 .kapak-baslik-uzun {
+  font-size: 10px;
+  line-height: 13px;
+}
+
 .kapak-44 {
   flex: 0 0 44px;
 }
@@ -1009,6 +1036,324 @@ button:disabled {
   background-color: var(--renk-acikmavi);
 }
 
+/* Hesabım kartının tamamı bağlantı (ödünç ekranına) */
+a.odunc-karti {
+  color: var(--renk-lacivert);
+  text-decoration: none;
+}
+
+a.odunc-karti:hover {
+  border-color: var(--renk-mavi);
+}
+
+a.odunc-karti:hover h4 {
+  text-decoration: underline;
+}
+
+/* ---------- Ödünç ekranı (/hesabim/oduncler/:id, E5 süre uzatma) ---------- */
+
+/* Telefonda kapak üstte (180px, ortada), geniş ekranda solda 240px */
+.odunc-detay-izgara {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.75rem;
+}
+
+.odunc-detay-kapak {
+  width: 180px;
+  justify-self: center;
+}
+
+.odunc-detay-kapak .kitap-kapagi {
+  padding: 22px 16px 18px 24px;
+}
+
+.odunc-detay-kapak .kapak-baslik {
+  font-size: 21px;
+  line-height: 27px;
+}
+
+.odunc-detay-kapak .kapak-baslik-uzun {
+  font-size: 16px;
+  line-height: 21px;
+}
+
+.odunc-detay-icerik {
+  min-width: 0;
+}
+
+.bolum .odunc-detay-icerik h2 {
+  font-size: 34px;
+  line-height: 1.2;
+  margin: 0 0 0.3rem;
+  overflow-wrap: anywhere;
+}
+
+.odunc-sure {
+  margin: 1.25rem 0;
+  padding: 1.25rem 1.5rem;
+  background-color: var(--renk-kart);
+  border: 1px solid var(--renk-acikgri);
+  border-radius: 12px;
+}
+
+/* Durum yazısı (beyazda: yeşil 6.48, turuncu 7.81, bordo 10.20) */
+.odunc-sure-yazi {
+  margin: 0 0 0.75rem;
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.odunc-sure-kalan { color: var(--renk-yesil); }
+.odunc-sure-songun { color: #7A4512; }
+.odunc-sure-gecikmis { color: var(--renk-bordo); }
+
+/* Geçen süre çubuğu; gecikince dolu ve bordo */
+.sure-cubugu {
+  height: 12px;
+  border-radius: 999px;
+  background-color: #DDE5EE;
+  overflow: hidden;
+}
+
+.sure-cubugu span {
+  display: block;
+  height: 100%;
+  background-color: #1E6B5A;
+}
+
+.sure-cubugu-gecikmis span {
+  background-color: var(--renk-bordo);
+}
+
+.odunc-sure-tarihler {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+  margin-top: 0.75rem;
+}
+
+/* İki işlem kartı: telefonda alt alta, geniş ekranda yan yana */
+.odunc-islem-kartlari {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.25rem;
+}
+
+.odunc-islem-karti {
+  display: flex;
+  flex-direction: column;
+  padding: 1.25rem;
+  background-color: var(--renk-kart);
+  border: 1px solid var(--renk-acikgri);
+  border-radius: 12px;
+}
+
+.odunc-islem-karti h3 {
+  margin: 0 0 0.4rem;
+  font-size: 1.15rem;
+}
+
+.odunc-islem-karti p {
+  margin: 0 0 0.75rem;
+}
+
+/* "Süreyi uzat": kartın altına yaslanır, tam genişlik (beyaz/#1F4E79 8.66:1) */
+.uzat-dugmesi {
+  margin-top: auto;
+  padding: 0.7rem 1rem;
+  border: 1px solid #1F4E79;
+  background-color: #1F4E79;
+  color: #FFFFFF;
+  font-weight: 700;
+}
+
+/* Nüsha barkodu: ince kenarlı beyaz kutu */
+.barkod-kutusu {
+  margin: 0 0 0.75rem;
+  padding: 0.75rem 1rem 0.5rem;
+  background-color: #FFFFFF;
+  border: 1px solid var(--renk-acikgri);
+  border-radius: 8px;
+}
+
+.barkod-kutusu .barkod {
+  max-width: 280px;
+  margin: 0 auto;
+}
+
+.odunc-islem-karti .barkod-kutusu .barkod-numara {
+  margin: 0.3rem 0 0;
+}
+
+/* "Kitap sayfasını aç": çerçeveli, düğme görünümlü bağlantı (mavi/beyaz 5.47:1) */
+.cerceveli-baglanti {
+  margin-top: auto;
+  display: block;
+  padding: 0.65rem 1rem;
+  border: 1px solid var(--renk-mavi);
+  border-radius: var(--kose);
+  text-align: center;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.cerceveli-baglanti:hover {
+  background-color: var(--renk-acikmavi);
+}
+
+/* ---------- Kitap detayı (/kitaplar/:id; ödünç ekranının düzeni ve sınıfları) ---------- */
+
+.kitap-yazar {
+  margin: 0 0 0.75rem;
+  font-size: 1.15rem;
+  color: #52637A; /* zeminde 5.66:1 */
+}
+
+/* Tür, yıl, ISBN: küçük açık mavi etiketler (yazı 7.24:1) */
+.kitap-etiketleri {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.kitap-etiketleri li {
+  padding: 0.2rem 0.8rem;
+  border-radius: 999px;
+  background-color: #E3ECF5;
+  color: #1F4E7A;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+/* Durum kartı: solda 6px renkli kenar; durum yazısı da aynı renkte
+   (beyazda: yeşil 8.21, lacivert 8.66, kahve 7.17) */
+.durum-yesil { --durum-renk: #1B5A33; }
+.durum-lacivert { --durum-renk: #1F4E79; }
+.durum-kahve { --durum-renk: #7A4E14; }
+
+.durum-karti {
+  display: flex;
+  flex-wrap: wrap; /* dar ekranda düğme alt satıra geçer */
+  align-items: center;
+  gap: 1rem 1.5rem;
+  margin: 1.25rem 0;
+  padding: 1.25rem 1.5rem;
+  background-color: var(--renk-kart);
+  border: 1px solid var(--renk-acikgri);
+  border-left: 6px solid var(--durum-renk);
+  border-radius: 12px;
+}
+
+.durum-karti-metin {
+  flex: 1 1 16rem;
+  min-width: 0;
+}
+
+.durum-karti-baslik {
+  margin: 0 0 0.25rem;
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--durum-renk);
+}
+
+.durum-karti-metin .satir-alt {
+  margin: 0;
+}
+
+.durum-karti .cerceveli-baglanti {
+  margin-top: 0;
+}
+
+/* Dolu ana düğme (bağlantı ya da düğme): "Rezerve et", "Giriş yap", "Öğrenci kartını aç" */
+.dolu-dugme {
+  display: inline-block;
+  padding: 0.65rem 1.5rem;
+  border: 1px solid #1F4E79;
+  border-radius: var(--kose);
+  background-color: #1F4E79;
+  color: #FFFFFF; /* 8.66:1 */
+  font-weight: 700;
+  text-align: center;
+  text-decoration: none;
+}
+
+a.dolu-dugme:hover,
+button.dolu-dugme:hover:not(:disabled) {
+  background-color: #163A5C;
+}
+
+/* "Rezervasyon nasıl işler?": numaralı adımlar (yuvarlak rakamlar CSS sayacıyla) */
+.adim-listesi {
+  list-style: none;
+  margin: 0.5rem 0 0;
+  padding: 0;
+  counter-reset: adim;
+}
+
+.adim-listesi li {
+  counter-increment: adim;
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  margin: 0 0 0.75rem;
+}
+
+.adim-listesi li::before {
+  content: counter(adim);
+  flex: 0 0 2rem;
+  height: 2rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background-color: #E3ECF5;
+  color: #1F4E7A;
+  font-weight: 700;
+}
+
+/* "Nüshalar" başlığı + sağda "Rafta 0 / 1" */
+.kart-baslik-satiri {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.25rem 1rem;
+  margin-bottom: 0.75rem;
+}
+
+.kart-baslik-satiri h3 {
+  margin: 0;
+}
+
+.nusha-listesi {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.nusha-listesi li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.6rem 0.85rem;
+  margin-bottom: 0.4rem;
+  border-radius: 8px;
+  background-color: var(--renk-zemin);
+}
+
+.nusha-barkod {
+  font-family: Consolas, "Courier New", monospace;
+  font-weight: 700;
+}
+
 /* ---------- Durum rozetleri ----------
    Yazı her zaman var (Rafta, Gecikmiş ...); renk yalnız yardımcı. */
 .rozet {
@@ -1084,14 +1429,25 @@ button:disabled {
   justify-self: start;
 }
 
+/* Özet alanı formda her zaman tam satır; kalan karakter sayısı altında, gri */
+.kitap-formu .ozet-alani {
+  grid-column: 1 / -1;
+}
+
+.panel-form textarea {
+  resize: vertical;
+}
+
+.ozet-kalan {
+  font-size: 0.9rem;
+  font-weight: normal;
+  color: #52637A; /* zeminde 5.66:1 */
+}
+
 /* Kitap detayı: "Kataloğa dön" ile kitap kartı arasında boşluk */
 .geri-baglanti {
   display: inline-block;
   margin-bottom: 1rem;
-}
-
-.kitap-bilgisi p {
-  margin: 0.4rem 0;
 }
 
 /* Yan yana düğmeler (Kitabı düzenle / Kitabı sil; Kayıp yap / Sil) */
@@ -1129,6 +1485,20 @@ button:disabled {
     grid-template-columns: 1fr 1fr;
   }
 
+  .odunc-detay-izgara {
+    grid-template-columns: 240px minmax(0, 1fr);
+    gap: 3rem;
+  }
+
+  .odunc-detay-kapak {
+    width: auto;
+    justify-self: stretch;
+  }
+
+  .odunc-islem-kartlari {
+    grid-template-columns: 1fr 1fr;
+  }
+
   .oturum-karti {
     grid-template-columns: minmax(0, 4fr) minmax(0, 5fr);
   }
@@ -1156,9 +1526,75 @@ button:disabled {
     line-height: 27px;
   }
 
+  .kitap-listesi .kapak-baslik-uzun {
+    font-size: 16px;
+    line-height: 21px;
+  }
+
   .panel-form.kitap-formu {
     grid-template-columns: 1fr 1fr;
     column-gap: 1rem;
     max-width: 720px;
   }
+}
+
+/* ---------- Kitap özeti (detayda kısa hâli, /kitaplar/:id/hakkinda'da tamamı) ---------- */
+
+/* Detayda özetin ilk iki satırı; taşan kısım "…" ile biter (line-clamp) */
+.kitap-ozet-ozeti {
+  margin: 1rem 0 1.5rem;
+}
+
+.kitap-ozet-kisa {
+  margin: 0 0 0.75rem;
+  font-size: 17px;
+  line-height: 1.5;
+  max-width: 68ch;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+}
+
+.cerceveli-baglanti.daha-fazla {
+  display: inline-block;
+  margin-top: 0;
+}
+
+/* Kapağın altındaki künye: Yıl / Tür / ISBN */
+.kitap-kunye {
+  margin: 1.25rem 0 0;
+}
+
+.kitap-kunye div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.5rem 0;
+  border-bottom: 1px solid var(--renk-acikgri);
+}
+
+.kitap-kunye dt {
+  color: #52637A; /* zeminde 5.66:1 */
+}
+
+.kitap-kunye dd {
+  margin: 0;
+  font-weight: 600;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+/* Özetin tamamı: okunaklı satır uzunluğu; paragraf içindeki tek satır sonları da korunur */
+.kitap-ozet-tam p {
+  margin: 0 0 1.1rem;
+  font-size: 18px;
+  line-height: 30px;
+  max-width: 68ch;
+  white-space: pre-line;
+}
+
+.benzer-kitaplar {
+  margin-top: 2.5rem;
 }
