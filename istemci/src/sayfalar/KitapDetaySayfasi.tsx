@@ -52,7 +52,7 @@ interface KitapDetayiProps {
 }
 
 function KitapDetayi({ id, katalogAdresi }: KitapDetayiProps) {
-  const { kullanici, token, cikisYap } = useOturum();
+  const { kullanici, token, oturumSuresiDoldu } = useOturum();
   const [yenile, setYenile] = useState(0); // artınca kitap yeniden çekilir
   const [mesaj, setMesaj] = useState<Mesaj | null>(null);
   const [gonderiliyor, setGonderiliyor] = useState(false);
@@ -71,7 +71,7 @@ function KitapDetayi({ id, katalogAdresi }: KitapDetayiProps) {
     } catch (e) {
       if (e instanceof ApiHatasi && e.status === 401) {
         // Token süresi dolmuş (ders §10.4.4): çıkış; sayfa korumalı değil, ziyaretçi olarak kalır.
-        cikisYap();
+        oturumSuresiDoldu();
         setMesaj({ tur: 'hata', metin: 'Oturumunuzun süresi doldu, lütfen tekrar giriş yapın.' });
       } else if (e instanceof ApiHatasi && e.status === 409) {
         // "Zaten sıradasınız" ya da "rafta nüsha var" (kitap o arada iade edilmiş olabilir):
@@ -141,23 +141,25 @@ function KitapDetayi({ id, katalogAdresi }: KitapDetayiProps) {
           {durum.veri.nushalar.length === 0 ? (
             <p>Bu kitabın henüz nüshası yok.</p>
           ) : (
-            <table className="nusha-tablosu">
-              <caption>Nüshalar</caption>
-              <thead>
-                <tr>
-                  <th scope="col">Barkod</th>
-                  <th scope="col">Durum</th>
-                </tr>
-              </thead>
-              <tbody>
-                {durum.veri.nushalar.map((nusha) => (
-                  <tr key={nusha.id}>
-                    <td>{nusha.barkod}</td>
-                    <td>{DURUM_ETIKETI[nusha.durum]}</td>
+            <div className="tablo-kaydirma">
+              <table className="nusha-tablosu">
+                <caption>Nüshalar</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Barkod</th>
+                    <th scope="col">Durum</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {durum.veri.nushalar.map((nusha) => (
+                    <tr key={nusha.id}>
+                      <td>{nusha.barkod}</td>
+                      <td>{DURUM_ETIKETI[nusha.durum]}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           )}
         </>
       )}

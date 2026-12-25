@@ -226,25 +226,70 @@ button:focus {
 }
 
 /* Kitap detayı: nüsha tablosu */
-.nusha-tablosu {
+.nusha-tablosu,
+.liste-tablosu {
   border-collapse: collapse;
   margin: 1rem 0;
   min-width: 280px;
 }
 
-.nusha-tablosu caption {
+.nusha-tablosu caption,
+.liste-tablosu caption {
   text-align: left;
   font-weight: bold;
   margin-bottom: 0.25rem;
 }
 
 .nusha-tablosu th,
-.nusha-tablosu td {
+.liste-tablosu th,
+.nusha-tablosu td,
+.liste-tablosu td {
   border: 1px solid var(--renk-gri);
   padding: 0.4rem 0.75rem;
   text-align: left;
 }
 
-.nusha-tablosu th {
+.nusha-tablosu th,
+.liste-tablosu th {
   background-color: var(--renk-acikmavi);
+}
+
+/* Tablo dar ekranda kendi içinde yana kayar; sayfanın tamamı kaymaz */
+.tablo-kaydirma {
+  overflow-x: auto;
+  max-width: 100%;
+}
+
+.liste-tablosu {
+  width: 100%;
+}
+
+.liste-tablosu td,
+.liste-tablosu th {
+  white-space: nowrap;
+}
+
+/* Gecikmiş ödünç: renk + "Gecikmiş" yazısı (renk tek başına işaret değil) */
+.liste-tablosu tr.gecikmis td {
+  background-color: #FBEAEC;
+  color: var(--renk-bordo);
+}
+
+.liste-tablosu button {
+  font: inherit;
+  padding: 0.25rem 0.6rem;
+  border: none;
+  border-radius: 0.25rem;
+  background-color: var(--renk-bordo);
+  color: #FFFFFF;
+  cursor: pointer;
+}
+
+.liste-tablosu button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.liste-tablosu a {
+  color: var(--renk-mavi);
 }

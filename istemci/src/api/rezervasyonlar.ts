@@ -1,7 +1,7 @@
 // Sunucudaki app/rotalar/rezervasyonlar.py rotalarına karşılık gelen ön yüz fonksiyonları.
 
 import type { Rezervasyon } from '../tipler.ts';
-import { apiPost } from './istemci.ts';
+import { apiDelete, apiGet, apiPost } from './istemci.ts';
 
 export interface RezervasyonOlusturGirdisi {
   kitapId: number;
@@ -15,4 +15,18 @@ export function rezervasyonYap(
   token: string | null,
 ): Promise<Rezervasyon> {
   return apiPost<RezervasyonOlusturGirdisi, Rezervasyon>('/rezervasyonlar', girdi, { token });
+}
+
+// GET /rezervasyonlar/benim → kendi rezervasyonları (tüm durumlar), en yeni üstte.
+export function benimRezervasyonlarimiGetir(
+  token: string | null,
+  signal?: AbortSignal,
+): Promise<Rezervasyon[]> {
+  return apiGet<Rezervasyon[]>('/rezervasyonlar/benim', { signal, token });
+}
+
+// DELETE /rezervasyonlar/{id} → 204. Kayıt silinmez, durumu 'iptal' olur.
+// 403: başkasının; 404: yok; 409: "Bu rezervasyon zaten kapanmış".
+export function rezervasyonIptal(id: number, token: string | null): Promise<void> {
+  return apiDelete(`/rezervasyonlar/${id}`, { token });
 }

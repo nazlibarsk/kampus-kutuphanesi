@@ -21,7 +21,7 @@ function guvenliHedef(yer: unknown): string {
 export function GirisSayfasi() {
   const konum = useLocation();
   const durum = (konum.state ?? {}) as GirisDurumu;
-  const { kullanici, yukleniyor, girisYap } = useOturum();
+  const { kullanici, yukleniyor, girisYap, sureDoldu } = useOturum();
   const [kullaniciAdi, setKullaniciAdi] = useState(
     typeof durum.kullaniciAdi === 'string' ? durum.kullaniciAdi : '',
   );
@@ -63,6 +63,7 @@ export function GirisSayfasi() {
   return (
     <section className="bolum">
       <h2>Giriş Yap</h2>
+      {sureDoldu && <p className="sayfa-hata">Oturumunuzun süresi doldu, lütfen tekrar giriş yapın.</p>}
       {typeof durum.bilgi === 'string' && <p className="bilgi">{durum.bilgi}</p>}
       <form className="oturum-form" onSubmit={submitEt}>
         <label>

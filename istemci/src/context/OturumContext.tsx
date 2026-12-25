@@ -11,6 +11,9 @@ export interface OturumBaglami {
   girisYap: (kullaniciAdi: string, sifre: string) => Promise<void>;
   kayitOl: (kullaniciAdi: string, sifre: string) => Promise<void>;
   cikisYap: () => void;
+  // Sunucu 401 dediğinde (token süresi doldu): çıkış + giriş sayfasında bilgi mesajı.
+  oturumSuresiDoldu: () => void;
+  sureDoldu: boolean;
 }
 
 export const OturumContext = createContext<OturumBaglami | null>(null);
@@ -57,6 +60,7 @@ export function OturumProvider({ children }: OturumProviderProps) {
   const [kullanici, setKullanici] = useState<OturumKullanicisi | null>(null);
   const [token, setToken] = useState<string | null>(null);
   const [yukleniyor, setYukleniyor] = useState(true);
+  const [sureDoldu, setSureDoldu] = useState(false);
 
   // İlk açılışta yedekten geri yükle. Kayıt eksik, bozuk ya da süresi
   // dolmuşsa yedek silinir ve kullanıcı çıkış yapmış sayılır.
@@ -70,6 +74,8 @@ export function OturumProvider({ children }: OturumProviderProps) {
     } else {
       localStorage.removeItem(TOKEN_ANAHTARI);
       localStorage.removeItem(KULLANICI_ADI_ANAHTARI);
+      // Token bozuk değil ama süresi geçmişse giriş sayfası bunu söylesin.
+      if (bilgi && suresiDolmus(bilgi.exp)) setSureDoldu(true);
     }
     setYukleniyor(false);
   }, []);
@@ -84,6 +90,7 @@ export function OturumProvider({ children }: OturumProviderProps) {
     setKullanici({ id: bilgi.id, kullaniciAdi, rol: bilgi.rol });
     localStorage.setItem(TOKEN_ANAHTARI, cevap.accessToken);
     localStorage.setItem(KULLANICI_ADI_ANAHTARI, kullaniciAdi);
+    setSureDoldu(false);
   }
 
   // Kayıttan sonra otomatik giriş (ders kodundaki gibi).
@@ -96,14 +103,34 @@ export function OturumProvider({ children }: OturumProviderProps) {
     }
   }
 
-  function cikisYap() {
+  function oturumuTemizle() {
     setToken(null);
     setKullanici(null);
     localStorage.removeItem(TOKEN_ANAHTARI);
     localStorage.removeItem(KULLANICI_ADI_ANAHTARI);
   }
 
-  const deger: OturumBaglami = { kullanici, token, yukleniyor, girisYap, kayitOl, cikisYap };
+  // "Çıkış Yap" düğmesi: süre mesajı gösterilmez.
+  function cikisYap() {
+    oturumuTemizle();
+    setSureDoldu(false);
+  }
+
+  function oturumSuresiDoldu() {
+    oturumuTemizle();
+    setSureDoldu(true);
+  }
+
+  const deger: OturumBaglami = {
+    kullanici,
+    token,
+    yukleniyor,
+    girisYap,
+    kayitOl,
+    cikisYap,
+    oturumSuresiDoldu,
+    sureDoldu,
+  };
 
   return <OturumContext.Provider value={deger}>{children}</OturumContext.Provider>;
 }
