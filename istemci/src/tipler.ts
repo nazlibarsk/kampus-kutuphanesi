@@ -67,13 +67,27 @@ export interface Rezervasyon {
 
 // Oturumdaki kullanıcı: id ve rol token'dan (sub, rol), kullaniciAdi giriş formundan.
 // GET/PUT /profil: yalnız giriş yapan üyenin kendi bilgileri. Boş alan null.
-// tamam: dördü de dolu mu (değilse kütüphaneci ödünç veremez, sunucu 409).
+// tamam: hepsi dolu mu (değilse kütüphaneci ödünç veremez, sunucu 409).
 export interface Profil {
   adSoyad: string | null;
   ogrenciNo: string | null;
+  fakulte: string | null;
   bolum: string | null;
+  sinif: string | null;
   ePosta: string | null;
   tamam: boolean;
+}
+
+// GET /secenekler (girişsiz): Profilim'deki seçim kutularının listeleri. Liste sunucuda
+// tek yerde (app/akademik.py); ön yüz kopyasını tutmaz.
+export interface Fakulte {
+  ad: string;
+  bolumler: string[];
+}
+
+export interface ProfilSecenekleri {
+  fakulteler: Fakulte[];
+  siniflar: string[];
 }
 
 export interface OturumKullanicisi {

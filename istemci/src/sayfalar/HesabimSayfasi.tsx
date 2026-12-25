@@ -139,6 +139,7 @@ export function HesabimSayfasi() {
             ad={gorunenAd(profilDurumu, kullanici.kullaniciAdi)}
             uyeNo={kullanici.id}
             okulNo={kullanici.kullaniciAdi}
+            bolum={profilDurumu.tur === 'hazir' ? profilDurumu.profil.bolum : null}
           />
         </section>
       ) : (
@@ -146,7 +147,7 @@ export function HesabimSayfasi() {
       )}
 
       {profilEksikMi(profilDurumu) && (
-        <ProfilUyarisi aciklama="Kitap ödünç alabilmek için Profilim'deki üç bilgiyi doldurman gerekiyor.">
+        <ProfilUyarisi aciklama="Kitap ödünç alabilmek için Profilim'deki bilgileri doldurman gerekiyor.">
           <Link to="/profil" className="dolu-dugme">
             Bilgilerimi tamamla
           </Link>

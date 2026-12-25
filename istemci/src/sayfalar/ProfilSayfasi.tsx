@@ -2,9 +2,11 @@ import { useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { useOturum } from '../hooks/useOturum.ts';
 import { gorunenAd, profilEksikMi, useProfil } from '../hooks/useProfil.ts';
+import { useVeri } from '../hooks/useVeri.ts';
 import { profilGuncelle, sifreDegistir } from '../api/profil.ts';
+import { seceneklerGetir } from '../api/secenekler.ts';
 import { ApiHatasi, hataMetni } from '../api/istemci.ts';
-import type { Profil } from '../tipler.ts';
+import type { Profil, ProfilSecenekleri } from '../tipler.ts';
 import { guvenliHedef } from '../yonlendirme.ts';
 import { Yukleniyor } from '../bilesenler/Yukleniyor.tsx';
 import { HataMesaji } from '../bilesenler/HataMesaji.tsx';
@@ -19,8 +21,8 @@ interface ProfilSayfasiDurumu {
   geldigiYer?: unknown;
 }
 
-// '/profil' (yalnız üye; KorumaliRota). Solda form (üç bilgi + değiştirilemeyen öğrenci numarası)
-// ve altında şifre değiştirme, sağda öğrenci kartı.
+// '/profil' (yalnız üye; KorumaliRota). Solda "Bilgilerin" kartı (ad soyad, değiştirilemeyen öğrenci
+// numarası, fakülte/bölüm/sınıf seçimleri, e-posta) ve altında "Şifreni değiştir" kartı, sağda öğrenci kartı.
 // Girişten, kayıttan ya da kitap sayfasından yönlendirilen üye profili tamamlayınca (ya da
 // "Şimdilik geç") geldiği sayfaya, yoksa kataloğa döner. Menüden açılınca kaydedince sayfada kalır.
 export function ProfilSayfasi() {
@@ -33,6 +35,8 @@ export function ProfilSayfasi() {
   const geriDonulecek = durum.ilkGiris === true || geldigiYer !== null; // menüden açılınca false
   const donusAdresi = geldigiYer ?? '/';
   const [kaydedildi, setKaydedildi] = useState(false);
+  // Fakülte, bölüm ve sınıf listeleri sunucudan (girişsiz uç nokta); bir kez çekilir.
+  const secenekler = useVeri<ProfilSecenekleri>((signal) => seceneklerGetir(signal), []);
 
   function kaydedilince(profil: Profil) {
     profilGuncellendi(profil); // menüdeki nokta ve uyarı hemen kalkar
@@ -49,7 +53,7 @@ export function ProfilSayfasi() {
       <h2>Profilim</h2>
       {kaydedildi && <p className="bilgi" role="status">Bilgilerin kaydedildi.</p>}
       {profilEksikMi(profilDurumu) && (
-        <ProfilUyarisi aciklama="Kitap ödünç alabilmek için aşağıdaki üç bilgiyi doldurman gerekiyor." />
+        <ProfilUyarisi aciklama="Kitap ödünç alabilmek için aşağıdaki bilgileri doldurman gerekiyor." />
       )}
 
       {profilDurumu.tur === 'yukleniyor' && <Yukleniyor />}
@@ -58,26 +62,35 @@ export function ProfilSayfasi() {
         <div className="profil-izgara">
           <div className="profil-sol">
             <div className="kart profil-formu-karti">
-              <ProfilFormu
-                profil={profilDurumu.profil}
-                donusAdresi={profilDurumu.profil.tamam ? null : donusAdresi}
-                onKaydedildi={kaydedilince}
-                onDegisti={() => setKaydedildi(false)}
-              />
+              <h3>Bilgilerin</h3>
+              {secenekler.tur === 'yukleniyor' && <Yukleniyor />}
+              {secenekler.tur === 'hata' && (
+                <HataMesaji mesaj="Fakülte ve bölüm listesi yüklenemedi. Lütfen sayfayı yenileyin." />
+              )}
+              {secenekler.tur === 'basarili' && (
+                <ProfilFormu
+                  profil={profilDurumu.profil}
+                  secenekler={secenekler.veri}
+                  donusAdresi={profilDurumu.profil.tamam ? null : donusAdresi}
+                  onKaydedildi={kaydedilince}
+                  onDegisti={() => setKaydedildi(false)}
+                />
+              )}
             </div>
             <div className="kart profil-formu-karti">
-              <h3>Şifre değiştir</h3>
+              <h3>Şifreni değiştir</h3>
               <SifreDegistirFormu />
             </div>
           </div>
           <aside className="profil-kart-alani">
             <h3>Öğrenci kartın</h3>
+            {/* Kart kayıtlı profili gösterir (kaydedilmemiş form değil) */}
             <OgrenciKarti
               ad={gorunenAd(profilDurumu, kullanici.kullaniciAdi)}
               uyeNo={kullanici.id}
               okulNo={kullanici.kullaniciAdi}
+              bolum={profilDurumu.profil.bolum}
             />
-            <p className="satir-alt">Kartında öğrenci numaran yerine adın soyadın görünür.</p>
           </aside>
         </div>
       )}
@@ -86,10 +99,13 @@ export function ProfilSayfasi() {
 }
 
 // Form alanları metin olarak tutulur; sunucuya giderken boş (ya da yalnız boşluk) olan null olur.
+// Seçim kutularında boş seçenek ('') "Fakülte seç" gibi seçilmemiş demektir.
 // Öğrenci numarası burada yok: kayıtta girilir, yalnız gösterilir.
 interface ProfilAlanlari {
   adSoyad: string;
+  fakulte: string;
   bolum: string;
+  sinif: string;
   ePosta: string;
 }
 
@@ -98,25 +114,49 @@ function bosIseNull(deger: string): string | null {
   return temiz === '' ? null : temiz;
 }
 
+// Kayıtlı değer listede yoksa (liste sonradan değiştiyse) seçeneklere eklenir; yoksa seçim kutusu
+// başka bir şey gösterirdi. Kaydedilirse sunucu 422 döner, üye listeden yeni bir değer seçer.
+function listeyeEkle(liste: string[], deger: string): string[] {
+  return deger !== '' && !liste.includes(deger) ? [...liste, deger] : liste;
+}
+
 interface ProfilFormuProps {
   profil: Profil;
+  secenekler: ProfilSecenekleri;
   donusAdresi: string | null; // profil eksikse "Şimdilik geç" bağlantısının hedefi; tamamsa null (bağlantı yok)
   onKaydedildi: (profil: Profil) => void;
   onDegisti: () => void; // yazmaya başlayınca eski "kaydedildi" mesajı kalksın
 }
 
-function ProfilFormu({ profil, donusAdresi, onKaydedildi, onDegisti }: ProfilFormuProps) {
+function ProfilFormu({ profil, secenekler, donusAdresi, onKaydedildi, onDegisti }: ProfilFormuProps) {
   const { token, oturumSuresiDoldu } = useOturum();
   const [alanlar, setAlanlar] = useState<ProfilAlanlari>({
     adSoyad: profil.adSoyad ?? '',
+    fakulte: profil.fakulte ?? '',
     bolum: profil.bolum ?? '',
+    sinif: profil.sinif ?? '',
     ePosta: profil.ePosta ?? '',
   });
   const [gonderiliyor, setGonderiliyor] = useState(false);
   const [hata, setHata] = useState<string | null>(null);
 
+  // Seçilen fakültenin bölümleri; fakülte seçilmediyse boş (bölüm kutusu kapalı).
+  const fakulteAdlari = listeyeEkle(
+    secenekler.fakulteler.map((f) => f.ad),
+    alanlar.fakulte,
+  );
+  const secilenFakulte = secenekler.fakulteler.find((f) => f.ad === alanlar.fakulte);
+  const bolumler = alanlar.fakulte === '' ? [] : listeyeEkle(secilenFakulte?.bolumler ?? [], alanlar.bolum);
+  const siniflar = listeyeEkle(secenekler.siniflar, alanlar.sinif);
+
   function alanDegistir(alan: keyof ProfilAlanlari, deger: string) {
     setAlanlar({ ...alanlar, [alan]: deger }); // yeni nesne, state yerinde değişmez
+    onDegisti();
+  }
+
+  // Fakülte değişince eski bölüm o fakülteye ait olmayabilir: bölüm "Bölüm seç"e döner.
+  function fakulteDegistir(fakulte: string) {
+    setAlanlar({ ...alanlar, fakulte, bolum: '' });
     onDegisti();
   }
 
@@ -129,7 +169,9 @@ function ProfilFormu({ profil, donusAdresi, onKaydedildi, onDegisti }: ProfilFor
       const guncel = await profilGuncelle(
         {
           adSoyad: bosIseNull(alanlar.adSoyad),
+          fakulte: bosIseNull(alanlar.fakulte),
           bolum: bosIseNull(alanlar.bolum),
+          sinif: bosIseNull(alanlar.sinif),
           ePosta: bosIseNull(alanlar.ePosta),
         },
         token,
@@ -140,7 +182,7 @@ function ProfilFormu({ profil, donusAdresi, onKaydedildi, onDegisti }: ProfilFor
         oturumSuresiDoldu();
         return;
       }
-      setHata(hataMetni(e)); // ör. 422 (geçersiz e-posta) ya da ağ hatası
+      setHata(hataMetni(e)); // ör. 422 (geçersiz e-posta, listede olmayan seçenek) ya da ağ hatası
     } finally {
       setGonderiliyor(false);
     }
@@ -161,11 +203,49 @@ function ProfilFormu({ profil, donusAdresi, onKaydedildi, onDegisti }: ProfilFor
         Öğrenci numarası
         {/* Değiştirilemez: kayıtta girilen öğrenci numarası (readOnly: odaklanır, okunur, yazılmaz) */}
         <input readOnly aria-describedby="ogrenci-no-ipucu" value={profil.ogrenciNo ?? ''} />
-        <span id="ogrenci-no-ipucu" className="alan-ipucu">Kayıtta girdiğin numara, değiştirilemez</span>
+        <span id="ogrenci-no-ipucu" className="alan-ipucu">Kayıtta girdin, değiştirilemez</span>
+      </label>
+      <label>
+        Fakülte
+        <select value={alanlar.fakulte} onChange={(e) => fakulteDegistir(e.target.value)}>
+          <option value="">Fakülte seç</option>
+          {fakulteAdlari.map((ad) => (
+            <option key={ad} value={ad}>
+              {ad}
+            </option>
+          ))}
+        </select>
       </label>
       <label>
         Bölüm
-        <input maxLength={100} value={alanlar.bolum} onChange={(e) => alanDegistir('bolum', e.target.value)} />
+        {/* Fakülte seçilmeden kapalı: bölüm listesi fakülteye bağlı */}
+        <select
+          value={alanlar.bolum}
+          disabled={alanlar.fakulte === ''}
+          aria-describedby="bolum-ipucu"
+          onChange={(e) => alanDegistir('bolum', e.target.value)}
+        >
+          <option value="">Bölüm seç</option>
+          {bolumler.map((ad) => (
+            <option key={ad} value={ad}>
+              {ad}
+            </option>
+          ))}
+        </select>
+        <span id="bolum-ipucu" className="alan-ipucu">
+          {alanlar.fakulte === '' ? 'Önce fakülteni seç' : 'Seçtiğin fakültenin bölümleri'}
+        </span>
+      </label>
+      <label>
+        Sınıf
+        <select value={alanlar.sinif} onChange={(e) => alanDegistir('sinif', e.target.value)}>
+          <option value="">Sınıf seç</option>
+          {siniflar.map((ad) => (
+            <option key={ad} value={ad}>
+              {ad}
+            </option>
+          ))}
+        </select>
       </label>
       <label>
         E-posta
@@ -234,7 +314,7 @@ function SifreDegistirFormu() {
   }
 
   return (
-    <form className="panel-form" onSubmit={gonder}>
+    <form className="panel-form sifre-formu" onSubmit={gonder}>
       <label>
         Mevcut şifre
         <input
@@ -267,7 +347,7 @@ function SifreDegistirFormu() {
       </label>
       {hata && <p className="hata" role="alert">{hata}</p>}
       {basari && <p className="basari" role="status">{basari}</p>}
-      <button type="submit" disabled={gonderiliyor}>
+      <button type="submit" className="ikincil-dugme" disabled={gonderiliyor}>
         {gonderiliyor ? 'Değiştiriliyor…' : 'Şifreyi değiştir'}
       </button>
     </form>

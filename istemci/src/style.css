@@ -944,6 +944,14 @@ button:disabled {
   color: var(--renk-gri); /* beyazda 5.50:1 */
 }
 
+/* Bölüm: uzun ad ("Rehberlik ve Psikolojik Danışmanlık") kartı taşırmasın, alt satıra geçsin */
+.ogrenci-karti-bolum {
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--renk-gri); /* beyazda 5.50:1 */
+  overflow-wrap: anywhere;
+}
+
 .barkod {
   display: block;
   width: 100%;
@@ -1776,6 +1784,36 @@ button.dolu-dugme:hover:not(:disabled) {
   cursor: default;
 }
 
+/* Kapalı seçim kutusu (fakülte seçilmeden "Bölüm"): gri zemin, yazı aynı lacivert (11.53:1) */
+.panel-form select:disabled {
+  background-color: #EEF1F5;
+  cursor: not-allowed;
+}
+
+/* "Şifreni değiştir": dar ekranda alt alta, geniş ekranda üç kutu yan yana; düğme ikincil */
+.panel-form.sifre-formu {
+  max-width: none;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem 1.25rem;
+}
+
+.sifre-formu .hata,
+.sifre-formu .basari,
+.sifre-formu button {
+  grid-column: 1 / -1;
+  justify-self: start;
+}
+
+.panel-form.sifre-formu button.ikincil-dugme {
+  background-color: var(--renk-kart);
+  color: var(--renk-mavi); /* beyazda 5.47:1 */
+}
+
+.panel-form.sifre-formu button.ikincil-dugme:hover:not(:disabled) {
+  background-color: var(--renk-acikmavi);
+}
+
 .profil-formu-dugmeler {
   display: flex;
   flex-wrap: wrap;
@@ -1802,5 +1840,9 @@ button.dolu-dugme:hover:not(:disabled) {
 
   .panel-form.profil-formu {
     grid-template-columns: 1fr 1fr;
+  }
+
+  .panel-form.sifre-formu {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
