@@ -23,6 +23,7 @@ from app.orm_modeller import KullaniciDB  # noqa: E402
 from app.veritabani import (  # noqa: E402
     Base,
     get_db,
+    sqlite_arama_fonksiyonu_ekle,
     sqlite_yabanci_anahtar_ac,
     sqlite_yazma_kilidi_uygula,
 )
@@ -34,7 +35,7 @@ def test_db_session_fabrikasi():
 
     `StaticPool` + `check_same_thread=False`: test içindeki tüm Session'lar aynı
     bağlantıyı paylaşır (yoksa her bağlantı kendi boş veritabanını görürdü).
-    Yazma kilidi ve yabancı anahtar ayarları gerçek engine'dekiyle AYNI fonksiyonlarla uygulanır.
+    Yazma kilidi, yabancı anahtar ve arama fonksiyonu gerçek engine'dekiyle AYNI fonksiyonlarla uygulanır.
     """
     engine = create_engine(
         "sqlite:///:memory:",
@@ -43,6 +44,7 @@ def test_db_session_fabrikasi():
     )
     sqlite_yazma_kilidi_uygula(engine)
     sqlite_yabanci_anahtar_ac(engine)
+    sqlite_arama_fonksiyonu_ekle(engine)
     Base.metadata.create_all(engine)
     yield sessionmaker(bind=engine)
     Base.metadata.drop_all(engine)

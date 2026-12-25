@@ -13,14 +13,17 @@ router = APIRouter(prefix="/kitaplar", tags=["kitaplar"])
 @router.get("", response_model=list[KitapListeOgesi])
 def kitap_liste(
     kategori: str | None = None,
+    q: str | None = Query(None, max_length=100),
     sayfa: int = Query(1, ge=1),
     boyut: int = Query(20, ge=1, le=100),
     depo: Depo = Depends(get_depo),
 ) -> list[KitapListeOgesi]:
     """Katalog: herkese açık. `boyut` en çok 100 (çok büyük istekleri engeller).
     Ön yüz, dönen liste `boyut`'tan kısaysa son sayfada olduğunu anlar.
+    `q` (ek puan E4): başlık ya da yazarda geçen kitaplar, kategori ve sayfalamayla birlikte;
+    büyük/küçük harf ve Türkçe harfler fark etmez ("kurk" → Kürk). En çok 100 karakter (422).
     Her kitapta yalnız okunur `nushaSayisi` ve `raftaSayisi` (kütüphaneci paneli)."""
-    return depo.kitap_listele(sayfa=sayfa, boyut=boyut, kategori=kategori)
+    return depo.kitap_listele(sayfa=sayfa, boyut=boyut, kategori=kategori, q=q)
 
 
 @router.get("/{kitap_id}", response_model=KitapDetay)

@@ -8,7 +8,7 @@ Kayıt değiştiren metotlar hata durumunda burada HTTPException fırlatır
 from datetime import datetime, timedelta
 
 from fastapi import HTTPException
-from sqlalchemy import func, select
+from sqlalchemy import String, func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -28,6 +28,7 @@ from app.modeller import (
     RezervasyonOlustur,
     SifreDegistir,
 )
+from app.arama import sade_metin
 from app.guvenlik import sifre_cok_uzun_mu, sifre_dogrula, sifre_ozetle
 from app.orm_modeller import KitapDB, KullaniciDB, NushaDB, OduncDB, RezervasyonDB
 
@@ -45,11 +46,29 @@ class Depo:
     # -- Kitap ---------------------------------------------------------------
 
     def kitap_listele(
-        self, sayfa: int = 1, boyut: int = 20, kategori: str | None = None
+        self,
+        sayfa: int = 1,
+        boyut: int = 20,
+        kategori: str | None = None,
+        q: str | None = None,
     ) -> list[KitapListeOgesi]:
         stmt = select(KitapDB).order_by(KitapDB.id)
         if kategori is not None:
             stmt = stmt.where(KitapDB.kategori == kategori)
+        # E4 metin araması: başındaki/sonundaki boşluk silinir, boş q bütün listeyi getirir.
+        # Ödevin istediği baslik/yazar .contains() (SQL LIKE) + Türkçe harf için sade metin
+        # (SQLite'taki sade() fonksiyonu, veritabani.py). autoescape=True: yazılan % ve _ joker
+        # değil düz karakter sayılır. Değerler parametre olarak gider (SQL'e metin birleştirilmez).
+        aranan = q.strip() if q else ""
+        if aranan:
+            sade_kitap = func.sade(KitapDB.baslik + " " + KitapDB.yazar, type_=String)
+            stmt = stmt.where(
+                or_(
+                    KitapDB.baslik.contains(aranan, autoescape=True),
+                    KitapDB.yazar.contains(aranan, autoescape=True),
+                    sade_kitap.contains(sade_metin(aranan), autoescape=True),
+                )
+            )
         stmt = stmt.limit(boyut).offset((sayfa - 1) * boyut)
         kitaplar_db = self.db.execute(stmt).scalars().all()
 

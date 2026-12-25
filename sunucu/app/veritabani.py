@@ -10,6 +10,7 @@ from sqlalchemy import create_engine, event
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
+from app.arama import sade_metin
 from app.ayarlar import get_ayarlar
 
 
@@ -46,11 +47,28 @@ def sqlite_yabanci_anahtar_ac(engine_nesnesi: Engine) -> None:
         dbapi_baglanti.execute("PRAGMA foreign_keys = ON")
 
 
+def sqlite_arama_fonksiyonu_ekle(engine_nesnesi: Engine) -> None:
+    """Her yeni bağlantıda SQLite'a `sade(metin)` fonksiyonunu tanıtır (Python'daki
+    `sade_metin`). Katalog araması (E4) sorguda `func.sade(baslik + ' ' + yazar)`
+    kullanır: Türkçe harfler ve büyük/küçük harf fark etmez ("kurk" → "Kürk").
+
+    Ders kodunda yoktur (bilinçli ek): SQLite'ın LIKE'ı büyük/küçük harfi yalnız İngilizce
+    harflerde eşit sayar. Sade metin saklanmaz, her aramada o anki başlık ve yazardan
+    hesaplanır; böylece eşitlenecek bir kopya yoktur. Gerçek ve test engine'i bu
+    fonksiyonu birlikte çağırır. `deterministic=True`: aynı girdiye hep aynı sonuç.
+    """
+
+    @event.listens_for(engine_nesnesi, "connect")
+    def _sade_fonksiyonunu_tanit(dbapi_baglanti, _kayit):
+        dbapi_baglanti.create_function("sade", 1, sade_metin, deterministic=True)
+
+
 # Dosya yolu ayarlardan okunur (varsayılan kutuphane.db; testlerde ":memory:").
 # echo=True yapılırsa çalışan her SQL cümlesi konsola yazılır.
 engine = create_engine(f"sqlite:///{get_ayarlar().veritabani_yolu}", echo=False)
 sqlite_yazma_kilidi_uygula(engine)
 sqlite_yabanci_anahtar_ac(engine)
+sqlite_arama_fonksiyonu_ekle(engine)
 
 
 class Base(DeclarativeBase):
