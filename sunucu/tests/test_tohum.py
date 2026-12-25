@@ -43,7 +43,7 @@ def test_tohum_verisi_kurallarla_tutarli(test_db_session_fabrikasi):
         roller = set(db.execute(select(KullaniciDB.rol)).scalars().all())
         assert roller == {"kutuphaneci", "uye"}
 
-        # Öğrenciler okul numarasıyla giriş yapar: kullanıcı adı 6 rakam, 0 ile başlamaz,
+        # Öğrenciler öğrenci numarasıyla giriş yapar: kullanıcı adı 6 rakam, 0 ile başlamaz,
         # öğrenci no ile aynı
         for uye in db.execute(select(KullaniciDB).where(KullaniciDB.rol == "uye")).scalars():
             assert uye.kullanici_adi.isdigit() and len(uye.kullanici_adi) == 6

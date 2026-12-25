@@ -25,7 +25,9 @@ from app.modeller import (
     ProfilGuncelle,
     Rezervasyon,
     RezervasyonOlustur,
+    SifreDegistir,
 )
+from app.guvenlik import sifre_cok_uzun_mu, sifre_dogrula, sifre_ozetle
 from app.orm_modeller import KitapDB, KullaniciDB, NushaDB, OduncDB, RezervasyonDB
 
 ODUNC_SURESI_GUN = 14  # Z3
@@ -177,13 +179,25 @@ class Depo:
 
     def profil_guncelle(self, kullanici: KullaniciDB, veri: ProfilGuncelle) -> Profil:
         """Üç alanı birlikte yazar (boş olan None). Gövdedeki `ogrenci_no` yok
-        sayılır: okul numarası kayıtta yazılır ve değiştirilemez."""
+        sayılır: öğrenci numarası kayıtta yazılır ve değiştirilemez."""
         kullanici.ad_soyad = veri.ad_soyad
         kullanici.bolum = veri.bolum
         kullanici.e_posta = veri.e_posta
         self.db.commit()
         self.db.refresh(kullanici)
         return self._profil_cevabi(kullanici)
+
+    def sifre_degistir(self, kullanici: KullaniciDB, veri: SifreDegistir) -> None:
+        """Üye kendi şifresini değiştirir. Yeni şifrenin kuralı kayıttakiyle aynı
+        (72 bayttan uzun → 422). Mevcut şifre yanlışsa 400: istek anlaşıldı ama
+        verilen bilgi yanlış. 401 değil, çünkü token geçerli; 401 ön yüzde
+        "oturum süresi doldu" çıkışı yapardı."""
+        if sifre_cok_uzun_mu(veri.yeni_sifre):
+            raise HTTPException(status_code=422, detail="Şifre en fazla 72 bayt olabilir")
+        if not sifre_dogrula(veri.mevcut_sifre, kullanici.sifre_ozeti):
+            raise HTTPException(status_code=400, detail="Mevcut şifre hatalı")
+        kullanici.sifre_ozeti = sifre_ozetle(veri.yeni_sifre)
+        self.db.commit()
 
     # -- Ödünç ---------------------------------------------------------------
 

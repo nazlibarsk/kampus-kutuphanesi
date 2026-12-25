@@ -1,10 +1,10 @@
 """Profil uç noktaları ve "profili eksik üyeye ödünç verilmez" kuralı için testler.
 
-Öğrenci numarası kayıttaki okul numarasıdır; üye yalnız üç bilgiyi (ad soyad, bölüm,
+Öğrenci numarası kayıtta girilen numaradır; üye yalnız üç bilgiyi (ad soyad, bölüm,
 e-posta) yazar. PUT gövdesindeki `ogrenciNo` yok sayılır.
 """
 
-NUMARA = "260010"  # _yeni_uye'nin okul numarası
+NUMARA = "260010"  # _yeni_uye'nin öğrenci numarası
 
 PROFIL = {
     "adSoyad": "Deniz Yılmaz",
@@ -23,7 +23,7 @@ def _baslik(token):
 
 
 def _yeni_uye(client, numara=NUMARA):
-    """Kayıt uç noktasıyla profili eksik bir üye açar (yalnız okul numarası dolu); (id, token) döner."""
+    """Kayıt uç noktasıyla profili eksik bir üye açar (yalnız öğrenci numarası dolu); (id, token) döner."""
     kayit = client.post("/auth/kayit", json={"kullaniciAdi": numara, "sifre": "gizli-sifre-1"})
     assert kayit.status_code == 201
     token = client.post(

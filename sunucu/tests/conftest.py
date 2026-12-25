@@ -76,14 +76,14 @@ def _tohum_kullanicilar(test_db_session_fabrikasi):
     try:
         simdi = datetime.now().isoformat()
         kutuphaneci = KullaniciDB(
-            kullanici_adi="kutuphaneci",
+            kullanici_adi="kutuphaneci@example.com",  # personel e-postayla giriş yapar (tohumla aynı)
             sifre_ozeti=sifre_ozetle("kutuphaneci123"),
             rol="kutuphaneci",
             olusturma_zamani=simdi,
         )
         # Üyelerin profili dolu: ödünç testleri profil kuralına takılmasın
         # (profilsiz üye test_profil.py'de kayıt uç noktasıyla açılır).
-        # Öğrencinin kullanıcı adı okul numarasıdır (tohumla aynı); ogrenci_no da odur.
+        # Öğrencinin kullanıcı adı öğrenci numarasıdır (tohumla aynı); ogrenci_no da odur.
         uye1 = KullaniciDB(
             kullanici_adi="260001",
             sifre_ozeti=sifre_ozetle("uye123"),

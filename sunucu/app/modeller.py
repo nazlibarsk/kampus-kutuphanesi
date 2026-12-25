@@ -25,7 +25,7 @@ Rol = Literal["uye", "kutuphaneci"]
 class KullaniciKayit(KamelModel):
     """`POST /auth/kayit` gövdesi. Rol alanı YOK: kayıt olan herkes `uye` olur.
 
-    Öğrenci okul numarasıyla kaydolur: `kullaniciAdi` tam 6 rakamdır ve 0 ile
+    Öğrenci, öğrenci numarasıyla kaydolur: `kullaniciAdi` tam 6 rakamdır ve 0 ile
     başlamaz. Uymazsa 422. Kütüphaneci hesabı tohumla açılır, bu kurala tabi
     değildir; giriş (`/auth/token`) bu desene bakmaz.
     """
@@ -35,7 +35,7 @@ class KullaniciKayit(KamelModel):
         json_schema_extra={"examples": [{"kullaniciAdi": "260003", "sifre": "gizli-sifre-1"}]}
     )
 
-    # Okul numarası. 0 ile başlamaz: kartta sıfırla doldurulan üye numarasıyla
+    # Öğrenci numarası. 0 ile başlamaz: kartta sıfırla doldurulan üye numarasıyla
     # (ör. 000002) karışmasın.
     kullanici_adi: str = Field(pattern=r"^[1-9][0-9]{5}$")
     sifre: str = Field(min_length=1)
@@ -50,10 +50,35 @@ class Kullanici(KamelModel):
     olusturma_zamani: str
 
 
+class GeciciSifreIstegi(KamelModel):
+    """`POST /auth/gecici-sifre` gövdesi (yalnız kütüphaneci): şifresi yenilenecek öğrencinin numarası.
+
+    Desen YOK: personel hesabının adı gelirse 422 değil 404 döner (yalnız üye hesabı yenilenir).
+    """
+
+    ogrenci_no: str = Field(min_length=1)
+
+
+class GeciciSifre(KamelModel):
+    """`POST /auth/gecici-sifre` cevabı. Geçici şifre YALNIZ bu cevapta, bir kez görünür;
+    veritabanında yalnız bcrypt özeti durur."""
+
+    ogrenci_no: str
+    gecici_sifre: str
+
+
+class SifreDegistir(KamelModel):
+    """`PUT /profil/sifre` gövdesi. Yeni şifrenin kuralı kayıttakiyle aynı (boş değil, en çok 72 bayt).
+    "Yeni şifre (tekrar)" yalnız ön yüzde karşılaştırılır, sunucuya gönderilmez."""
+
+    mevcut_sifre: str = Field(min_length=1)
+    yeni_sifre: str = Field(min_length=1)
+
+
 class ProfilGuncelle(KamelModel):
     """`PUT /profil` gövdesi: üç alan yazılır (ad soyad, bölüm, e-posta), her biri boş olabilir.
 
-    `ogrenciNo` gövdede kalabilir ama YOK SAYILIR: okul numarası kayıtta yazılır
+    `ogrenciNo` gövdede kalabilir ama YOK SAYILIR: öğrenci numarası kayıtta yazılır
     ve değiştirilemez. Yalnız boşluktan oluşan metin de boş sayılır (None).
     Kısıtlar boşluklar temizlendikten SONRA denetlenir; geçersiz değer 422 döner.
     """
@@ -81,7 +106,7 @@ class Profil(KamelModel):
     ogrenci_no: str | None = None
     bolum: str | None = None
     e_posta: str | None = None
-    tamam: bool  # dört alan da dolu mu (okul numarası kayıttan gelir; üçünü üye doldurur)
+    tamam: bool  # dört alan da dolu mu (öğrenci numarası kayıttan gelir; üçünü üye doldurur)
 
 
 class Token(BaseModel):

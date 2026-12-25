@@ -81,7 +81,7 @@ def test_odunc_ver_201_nusha_oduncte_14_gun(client, kutuphaneci_token, _tohum_ku
     # Ekran alanları ilişkilerden doğru doluyor:
     assert odunc["kitapBaslik"] == "Kürk Mantolu Madonna"
     assert odunc["barkod"] == "B-777"
-    assert odunc["kullaniciAdi"] == "260001"  # uye1'in okul numarası
+    assert odunc["kullaniciAdi"] == "260001"  # uye1'in öğrenci numarası
     # 14 gün (Z3):
     alis = datetime.fromisoformat(odunc["alisTarihi"])
     son = datetime.fromisoformat(odunc["sonIadeTarihi"])

@@ -1,6 +1,6 @@
 """Kayıt ve giriş rotaları için testler.
 
-Öğrenci okul numarasıyla kaydolur: `kullaniciAdi` tam 6 rakam, 0 ile başlamaz.
+Öğrenci, öğrenci numarasıyla kaydolur: `kullaniciAdi` tam 6 rakam, 0 ile başlamaz.
 """
 
 from app.guvenlik import token_dogrula
@@ -34,7 +34,7 @@ def test_kayit_tekrar_okul_numarasi_409(client):
 
     ikinci = client.post("/auth/kayit", json=veri)
     assert ikinci.status_code == 409
-    assert ikinci.json()["detail"] == "Bu okul numarası zaten kayıtlı"
+    assert ikinci.json()["detail"] == "Bu öğrenci numarası zaten kayıtlı"
 
 
 def test_kayit_bos_alan_422(client):
@@ -96,9 +96,9 @@ def test_giris_basarili_token_doner(client):
 
 
 def test_giris_kutuphaneci_rolu_tokenda(client, _tohum_kullanicilar):
-    # Personel hesabı okul numarası kuralına tabi değil: "kutuphaneci" adıyla giriş yapar.
+    # Personel hesabı öğrenci numarası kuralına tabi değil: e-posta adresiyle giriş yapar.
     cevap = client.post(
-        "/auth/token", data={"username": "kutuphaneci", "password": "kutuphaneci123"}
+        "/auth/token", data={"username": "kutuphaneci@example.com", "password": "kutuphaneci123"}
     )
     assert cevap.status_code == 200
     assert token_dogrula(cevap.json()["access_token"])["rol"] == "kutuphaneci"
