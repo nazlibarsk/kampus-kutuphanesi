@@ -1,4 +1,4 @@
-import { useSearchParams } from 'react-router';
+import { useLocation, useSearchParams } from 'react-router';
 import { useVeri } from '../hooks/useVeri.ts';
 import { kitaplariGetir, SAYFA_BOYUTU } from '../api/kitaplar.ts';
 import { KATEGORILER } from '../kategoriler.ts';
@@ -21,6 +21,9 @@ export function KatalogSayfasi() {
   const [parametreler, setParametreler] = useSearchParams();
   const kategori = parametreler.get('kategori') ?? '';
   const sayfa = sayfaNumarasi(parametreler.get('sayfa'));
+  // Kitap silindikten sonra KitapYonetimi buraya { bilgi: '"..." silindi.' } ile gelir.
+  // Kategori/sayfa değişince yeni tarih kaydında state olmadığı için mesaj kaybolur.
+  const bilgi = (useLocation().state as { bilgi?: unknown } | null)?.bilgi;
 
   const durum = useVeri<Kitap[]>(
     (signal) => kitaplariGetir({ kategori, sayfa }, signal),
@@ -46,6 +49,7 @@ export function KatalogSayfasi() {
   return (
     <section className="bolum">
       <h2>Katalog</h2>
+      {typeof bilgi === 'string' && <p className="bilgi">{bilgi}</p>}
 
       <label className="katalog-filtre">
         Kategori

@@ -1,7 +1,12 @@
 // Sunucudaki app/rotalar/oduncler.py rotalarına karşılık gelen ön yüz fonksiyonları.
 
 import type { Odunc } from '../tipler.ts';
-import { apiGet } from './istemci.ts';
+import { apiGet, apiPost } from './istemci.ts';
+
+export interface OduncOlusturGirdisi {
+  nushaId: number;
+  kullaniciId: number; // üye numarası
+}
 
 // GET /oduncler/benim → giriş yapan kullanıcının tüm ödünçleri (iade edilmişler dahil),
 // en yeni üstte. Kullanıcı kimliği token'dan gelir; 401'de ApiHatasi.
@@ -10,4 +15,28 @@ export function benimOdunclerimiGetir(
   signal?: AbortSignal,
 ): Promise<Odunc[]> {
   return apiGet<Odunc[]>('/oduncler/benim', { signal, token });
+}
+
+// GET /oduncler (yalnız kütüphaneci) → tüm ödünçler, en yeni üstte.
+// gecikmis true ise GET /oduncler?gecikmis=true → yalnız gecikmiş olanlar.
+export function odunclerGetir(
+  gecikmis: boolean,
+  token: string | null,
+  signal?: AbortSignal,
+): Promise<Odunc[]> {
+  const yol = gecikmis ? '/oduncler?gecikmis=true' : '/oduncler';
+  return apiGet<Odunc[]>(yol, { signal, token });
+}
+
+// POST /oduncler (yalnız kütüphaneci) → 201 Odunc.
+// 404: "Nüsha bulunamadı" / "Üye bulunamadı"; 422: "Ödünç yalnız üyeye verilebilir";
+// 409: "Nüsha rafta değil" / "Ödünç limiti dolu" / "Nüsha zaten ödünçte".
+export function oduncVer(girdi: OduncOlusturGirdisi, token: string | null): Promise<Odunc> {
+  return apiPost<OduncOlusturGirdisi, Odunc>('/oduncler', girdi, { token });
+}
+
+// POST /oduncler/{id}/iade (yalnız kütüphaneci) → güncel Odunc; nüsha rafa döner.
+// 404: "Ödünç bulunamadı"; 409: "Bu ödünç zaten iade edilmiş".
+export function iadeAl(id: number, token: string | null): Promise<Odunc> {
+  return apiPost<Record<string, never>, Odunc>(`/oduncler/${id}/iade`, {}, { token });
 }

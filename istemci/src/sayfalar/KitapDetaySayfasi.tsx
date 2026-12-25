@@ -8,6 +8,7 @@ import { ApiHatasi } from '../api/istemci.ts';
 import type { KitapDetay, NushaDurumu } from '../tipler.ts';
 import { Yukleniyor } from '../bilesenler/Yukleniyor.tsx';
 import { HataMesaji } from '../bilesenler/HataMesaji.tsx';
+import { KitapYonetimi, type Mesaj } from '../bilesenler/KitapYonetimi.tsx';
 
 const DURUM_ETIKETI: Record<NushaDurumu, string> = {
   rafta: 'Rafta',
@@ -39,11 +40,6 @@ export function KitapDetaySayfasi() {
     );
   }
   return <KitapDetayi key={id} id={id} katalogAdresi={katalogAdresi} />;
-}
-
-interface Mesaj {
-  tur: 'basari' | 'hata';
-  metin: string;
 }
 
 interface KitapDetayiProps {
@@ -138,7 +134,15 @@ function KitapDetayi({ id, katalogAdresi }: KitapDetayiProps) {
 
           {rezervasyonAlani(durum.veri)}
 
-          {durum.veri.nushalar.length === 0 ? (
+          {/* Kütüphaneciye düğmeli nüsha tablosu yönetim kutusunda; diğerlerine düz tablo */}
+          {kullanici?.rol === 'kutuphaneci' ? (
+            <KitapYonetimi
+              kitap={durum.veri}
+              katalogAdresi={katalogAdresi}
+              onMesaj={setMesaj}
+              onDegisti={() => setYenile((n) => n + 1)}
+            />
+          ) : durum.veri.nushalar.length === 0 ? (
             <p>Bu kitabın henüz nüshası yok.</p>
           ) : (
             <div className="tablo-kaydirma">

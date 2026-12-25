@@ -1,10 +1,19 @@
 // Sunucudaki app/rotalar/kitaplar.py rotalarına karşılık gelen ön yüz fonksiyonları.
 
-import type { Kitap, KitapDetay } from '../tipler.ts';
-import { apiGet } from './istemci.ts';
+import type { Kitap, KitapDetay, Nusha } from '../tipler.ts';
+import { apiDelete, apiGet, apiPost, apiPut } from './istemci.ts';
 
 // Katalogda bir sayfadaki kitap sayısı. Dönen liste bundan kısaysa son sayfadır.
 export const SAYFA_BOYUTU = 20;
+
+// POST /kitaplar ve PUT /kitaplar/{id} gövdesi
+export interface KitapOlusturGirdisi {
+  baslik: string;
+  yazar: string;
+  isbn: string;
+  yayinYili: number;
+  kategori: string;
+}
 
 export interface KatalogSorgusu {
   kategori: string; // '' → tüm kategoriler
@@ -28,4 +37,39 @@ export function kitaplariGetir(
 // GET /kitaplar/{id} → kitap + nüshaları + rafta sayısı; yoksa ApiHatasi (404).
 export function kitapGetir(id: number, signal?: AbortSignal): Promise<KitapDetay> {
   return apiGet<KitapDetay>(`/kitaplar/${id}`, { signal });
+}
+
+// POST /kitaplar (yalnız kütüphaneci) → 201 Kitap; 409 "Bu ISBN zaten kayıtlı".
+export function kitapEkle(girdi: KitapOlusturGirdisi, token: string | null): Promise<Kitap> {
+  return apiPost<KitapOlusturGirdisi, Kitap>('/kitaplar', girdi, { token });
+}
+
+// PUT /kitaplar/{id} (yalnız kütüphaneci) → güncel Kitap; tüm alanlar gönderilir.
+// 404: "Kitap bulunamadı"; 409: "Bu ISBN zaten kayıtlı".
+export function kitapGuncelle(
+  id: number,
+  girdi: KitapOlusturGirdisi,
+  token: string | null,
+): Promise<Kitap> {
+  return apiPut<KitapOlusturGirdisi, Kitap>(`/kitaplar/${id}`, girdi, { token });
+}
+
+// DELETE /kitaplar/{id} (yalnız kütüphaneci) → 204; nüshaları da silinir.
+// 409: "Bu kitabın ödünçteki nüshası var, silinemez".
+export function kitapSil(id: number, token: string | null): Promise<void> {
+  return apiDelete(`/kitaplar/${id}`, { token });
+}
+
+export interface NushaOlusturGirdisi {
+  barkod: string;
+}
+
+// POST /kitaplar/{id}/nushalar (yalnız kütüphaneci) → 201 Nusha (durum 'rafta').
+// 409: "Bu barkod zaten kayıtlı".
+export function nushaEkle(
+  kitapId: number,
+  girdi: NushaOlusturGirdisi,
+  token: string | null,
+): Promise<Nusha> {
+  return apiPost<NushaOlusturGirdisi, Nusha>(`/kitaplar/${kitapId}/nushalar`, girdi, { token });
 }

@@ -23,6 +23,16 @@ export class ApiHatasi extends Error {
   }
 }
 
+// Bir hatayı ekranda gösterilecek Türkçe metne çevirir (panel formları kullanır).
+// Sunucunun detail metni varsa o; Pydantic 422 listesi gelirse sabit metin;
+// ağ hatası vb. için Error mesajı.
+export function hataMetni(e: unknown): string {
+  if (e instanceof ApiHatasi) {
+    return typeof e.detail === 'string' ? e.detail : 'Girilen bilgileri kontrol edin.';
+  }
+  return e instanceof Error ? e.message : 'Beklenmeyen bir hata oluştu.';
+}
+
 interface IstekSecenekleri {
   signal?: AbortSignal;
   // Hf.10: verilirse Authorization: Bearer başlığı EKLENİR. Token BİLEREK
@@ -90,6 +100,21 @@ export async function apiPost<TIn, TOut>(
 ): Promise<TOut> {
   const response = await istekGonder(yol, {
     method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...yetkiBasligi(token) },
+    body: JSON.stringify(govde),
+    signal,
+  });
+  return cevabiIsle<TOut>(response);
+}
+
+// PUT: kaydın TAMAMI gönderilir (PUT /kitaplar/{id}); kalıp apiPatch ile aynı.
+export async function apiPut<TIn, TOut>(
+  yol: string,
+  govde: TIn,
+  { signal, token }: IstekSecenekleri = {},
+): Promise<TOut> {
+  const response = await istekGonder(yol, {
+    method: 'PUT',
     headers: { 'Content-Type': 'application/json', ...yetkiBasligi(token) },
     body: JSON.stringify(govde),
     signal,
