@@ -1,5 +1,7 @@
 import { uyeNumarasiMetni } from '../barkod.ts';
 import { Barkod } from './Barkod.tsx';
+import { Amblem } from './Amblem.tsx';
+import { KURUM_ADI, SITE_ADI } from '../site.ts';
 
 interface OgrenciKartiProps {
   kullaniciAdi: string;
@@ -14,7 +16,13 @@ export function OgrenciKarti({ kullaniciAdi, uyeNo }: OgrenciKartiProps) {
   return (
     <div className="ogrenci-karti">
       <div className="ogrenci-karti-serit">
-        <span>Kampüs Kütüphanesi</span>
+        <span className="serit-marka">
+          <Amblem boyut={34} />
+          <span className="serit-marka-ad">
+            <span className="serit-ad">{SITE_ADI}</span>
+            <span className="serit-kurum">{KURUM_ADI}</span>
+          </span>
+        </span>
         <span>Öğrenci Kartı</span>
       </div>
       <div className="ogrenci-karti-govde">

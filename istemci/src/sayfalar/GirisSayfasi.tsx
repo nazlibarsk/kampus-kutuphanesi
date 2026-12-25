@@ -5,6 +5,8 @@ import { ApiHatasi } from '../api/istemci.ts';
 import type { Rol } from '../tipler.ts';
 import { Yukleniyor } from '../bilesenler/Yukleniyor.tsx';
 import { OturumKarti, type OturumRengi } from '../bilesenler/OturumKarti.tsx';
+import { Amblem } from '../bilesenler/Amblem.tsx';
+import { SITE_ADI, SITE_SLOGANI } from '../site.ts';
 
 // Bu sayfaya yönlendirenlerin bıraktığı bilgi (useLocation().state):
 // KorumaliRota / KitapDetay → geldigiYer; KayitSayfasi → bilgi + kullaniciAdi + tur.
@@ -109,8 +111,9 @@ export function GirisSayfasi() {
   if (tur === null) {
     return (
       <section className="bolum giris-secim">
-        <h2>Hoş geldiniz</h2>
-        <p className="giris-secim-alt">Devam etmek için giriş türünüzü seçin.</p>
+        <Amblem boyut={80} />
+        <h2>{SITE_ADI}'e hoş geldiniz</h2>
+        <p className="giris-secim-alt">{SITE_SLOGANI} Devam etmek için giriş türünüzü seçin.</p>
         {mesajlar}
         <div className="giris-turleri">
           {(['uye', 'kutuphaneci'] as const).map((rol) => (

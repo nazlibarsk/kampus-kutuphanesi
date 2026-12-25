@@ -1,5 +1,7 @@
-import { NavLink, Outlet, useNavigate } from 'react-router';
+import { Link, NavLink, Outlet, useNavigate } from 'react-router';
 import { useOturum } from '../hooks/useOturum.ts';
+import { SITE_ADI } from '../site.ts';
+import { Amblem } from './Amblem.tsx';
 
 // Tüm sayfaların ortak çerçevesi: üst çubuk (<header>: site adı <h1> + <nav>) ve
 // altında <main> içinde <Outlet />. Nav oturuma göre değişir: giriş yoksa
@@ -23,7 +25,13 @@ export function Duzen() {
     <div className="duzen">
       <header className="ust-cubuk">
         <div className="ust-cubuk-ic">
-          <h1 className="duzen-baslik">Kampüs Kütüphanesi</h1>
+          {/* Site adı + amblem; tıklayınca katalog (NavLink değil: "açık sayfa" işareti almaz) */}
+          <h1 className="duzen-baslik">
+            <Link to="/" className="marka">
+              <Amblem boyut={40} />
+              <span>{SITE_ADI}</span>
+            </Link>
+          </h1>
           <nav className="duzen-nav" aria-label="Ana menü">
             {/* end: yalnız tam "/" adresinde işaretli olsun, her sayfada değil */}
             <NavLink to="/" end>

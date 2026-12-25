@@ -2,6 +2,7 @@ import { useLocation, useSearchParams } from 'react-router';
 import { useVeri } from '../hooks/useVeri.ts';
 import { kitaplariGetir, SAYFA_BOYUTU } from '../api/kitaplar.ts';
 import { KATEGORILER } from '../kategoriler.ts';
+import { SITE_SLOGANI } from '../site.ts';
 import type { Kitap } from '../tipler.ts';
 import { KitapKarti } from '../bilesenler/KitapKarti.tsx';
 import { Yukleniyor } from '../bilesenler/Yukleniyor.tsx';
@@ -53,6 +54,7 @@ export function KatalogSayfasi() {
   return (
     <section className="bolum">
       <h2>Katalog</h2>
+      <p className="sayfa-slogani">{SITE_SLOGANI}</p>
       {typeof bilgi === 'string' && <p className="bilgi" role="status">{bilgi}</p>}
 
       {/* Kategori düğmeleri: seçili olan aria-pressed="true" (ekran okuyucu "basılı" der) */}
