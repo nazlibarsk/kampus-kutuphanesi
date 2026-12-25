@@ -1,6 +1,6 @@
 // Sunucudaki app/rotalar/kitaplar.py rotalarına karşılık gelen ön yüz fonksiyonları.
 
-import type { Kitap, KitapDetay, Nusha } from '../tipler.ts';
+import type { Kitap, KitapDetay, KitapListeOgesi, Nusha } from '../tipler.ts';
 import { apiDelete, apiGet, apiPost, apiPut } from './istemci.ts';
 
 // Katalogda bir sayfadaki kitap sayısı. Dönen liste bundan kısaysa son sayfadır.
@@ -21,18 +21,18 @@ export interface KatalogSorgusu {
   sayfa: number;
 }
 
-// GET /kitaplar?kategori=&sayfa=&boyut= → Kitap[] (herkese açık).
+// GET /kitaplar?kategori=&sayfa=&boyut= → KitapListeOgesi[] (herkese açık; nüsha sayılarıyla).
 // Sorgu dizesi URLSearchParams ile kurulur: "Bilgisayar & Yazılım" gibi
 // & içeren değerler elle birleştirmede bozulurdu (ödev §1.7 Adım 4).
 export function kitaplariGetir(
   { kategori, sayfa }: KatalogSorgusu,
   signal?: AbortSignal,
-): Promise<Kitap[]> {
+): Promise<KitapListeOgesi[]> {
   const sorgu = new URLSearchParams({ sayfa: String(sayfa), boyut: String(SAYFA_BOYUTU) });
   if (kategori) {
     sorgu.set('kategori', kategori);
   }
-  return apiGet<Kitap[]>(`/kitaplar?${sorgu.toString()}`, { signal });
+  return apiGet<KitapListeOgesi[]>(`/kitaplar?${sorgu.toString()}`, { signal });
 }
 
 // GET /kitaplar/{id} → kitap + nüshaları + rafta sayısı; yoksa ApiHatasi (404).

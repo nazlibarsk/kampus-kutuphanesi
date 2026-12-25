@@ -35,7 +35,8 @@ export function App() {
             <Route
               path="hesabim"
               element={
-                <KorumaliRota>
+                // Kütüphanecinin Hesabım'ı yok: panele yönlenir (sunucu yetkileri aynı)
+                <KorumaliRota kutuphaneciPanele>
                   <HesabimSayfasi />
                 </KorumaliRota>
               }
@@ -43,7 +44,7 @@ export function App() {
             <Route
               path="hesabim/oduncler/:id"
               element={
-                <KorumaliRota>
+                <KorumaliRota kutuphaneciPanele>
                   <OduncDetaySayfasi />
                 </KorumaliRota>
               }

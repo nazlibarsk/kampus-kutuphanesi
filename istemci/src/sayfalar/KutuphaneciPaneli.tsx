@@ -1,34 +1,47 @@
-import { useState } from 'react';
-import { Link } from 'react-router';
-import { useVeri } from '../hooks/useVeri.ts';
+import { useRef, useState, type KeyboardEvent } from 'react';
+import { Link, useSearchParams } from 'react-router';
+import { useVeri, type VeriDurumu } from '../hooks/useVeri.ts';
 import { useOturum } from '../hooks/useOturum.ts';
 import { iadeAl, odunclerGetir } from '../api/oduncler.ts';
-import { kitapEkle, type KitapOlusturGirdisi } from '../api/kitaplar.ts';
 import { ApiHatasi, hataMetni } from '../api/istemci.ts';
-import { gecikmisMi, tarihGoster } from '../tarih.ts';
-import type { Kitap, Odunc } from '../tipler.ts';
+import { oduncDurumu, tarihGoster } from '../tarih.ts';
+import type { Odunc } from '../tipler.ts';
 import { Yukleniyor } from '../bilesenler/Yukleniyor.tsx';
 import { HataMesaji } from '../bilesenler/HataMesaji.tsx';
+import { KitapKapagi } from '../bilesenler/KitapKapagi.tsx';
 import { OduncVerFormu } from '../bilesenler/OduncVerFormu.tsx';
 import { IadeFormu } from '../bilesenler/IadeFormu.tsx';
-import { BOS_KITAP_FORMU, KitapFormu } from '../bilesenler/KitapFormu.tsx';
+import { SonucKarti, type IslemSonucu } from '../bilesenler/SonucKarti.tsx';
+import { PanelKitaplari } from '../bilesenler/PanelKitaplari.tsx';
 import { SifreYenileFormu } from '../bilesenler/SifreYenileFormu.tsx';
 
-interface Mesaj {
-  tur: 'basari' | 'hata';
-  metin: string;
+// Sekmeler: adres çubuğundaki ?sekme= değeri. İlki varsayılan (adreste sekme yoksa ya da
+// bilinmeyen bir değer varsa "Ödünç ve iade" açılır).
+const SEKMELER = [
+  { kod: 'odunc', ad: 'Ödünç ve iade' },
+  { kod: 'kitaplar', ad: 'Kitaplar' },
+  { kod: 'sifre', ad: 'Öğrenci şifresi' },
+] as const;
+
+type SekmeKodu = (typeof SEKMELER)[number]['kod'];
+
+function sekmeOku(deger: string | null): SekmeKodu {
+  return SEKMELER.find((s) => s.kod === deger)?.kod ?? 'odunc';
 }
 
+// Durum etiketinin rengi (yazı her zaman var; Hesabım'daki ödünç kartıyla aynı)
+const DURUM_ROZETI = { gecikmis: 'rozet-gecikmis', songun: 'rozet-songun', kalan: 'rozet-suresinde' } as const;
+
 // '/kutuphaneci' rotası (KorumaliRota rolGerekli="kutuphaneci").
-// Bölümler: 1 Ödünç ver, 2 İade al, 3 Ödünç listeleri (gecikmiş + aktif), 4 Yeni kitap ekle,
-// 5 Şifre yenile (öğrenciye geçici şifre).
-// Bir ödünç/iade başarılı olunca yenilemeSayaci artar, iki liste yeniden çekilir (ders kalıbı).
+// Üstte yeşil şerit (Ödünçte / Gecikmiş sayıları), altında üç sekme. Ödünç listeleri
+// sayfada bir kez çekilir (şerit her sekmede görünür); bir ödünç/iade başarılı olunca
+// yenilemeSayaci artar, iki liste yeniden çekilir (ders kalıbı).
 export function KutuphaneciPaneli() {
   const { token, oturumSuresiDoldu } = useOturum();
+  const [aramaParametreleri, setAramaParametreleri] = useSearchParams();
+  const sekme = sekmeOku(aramaParametreleri.get('sekme'));
   const [yenilemeSayaci, setYenilemeSayaci] = useState(0);
-  const [listeMesaji, setListeMesaji] = useState<Mesaj | null>(null); // yeniden çekmede kaybolmaz
-  const [iadeSuruyor, setIadeSuruyor] = useState(false);
-  const [eklenenKitap, setEklenenKitap] = useState<Kitap | null>(null);
+  const sekmeDugmeleri = useRef<(HTMLButtonElement | null)[]>([]);
 
   function listeleriYenile() {
     setYenilemeSayaci((n) => n + 1);
@@ -45,6 +58,7 @@ export function KutuphaneciPaneli() {
     }
   }
 
+  // Gecikmişler sunucudan ayrı istenir (GET /oduncler?gecikmis=true, ödev Z8)
   const gecikmisler = useVeri<Odunc[]>(
     (signal) => oturumluCagri(odunclerGetir(true, token, signal)),
     [token, yenilemeSayaci],
@@ -54,166 +68,224 @@ export function KutuphaneciPaneli() {
     [token, yenilemeSayaci],
   );
 
-  // Tablodaki "İade al" düğmesi
+  // Sekme değişince adres değişir (?sekme=kitaplar): yenileyince aynı sekme açılır,
+  // tarayıcının geri düğmesi önceki sekmeye döner (katalogdaki kategori gibi tarih kaydına eklenir).
+  function sekmeSec(kod: SekmeKodu) {
+    if (kod === sekme) return; // tarih kaydı değişmesin
+    setAramaParametreleri(kod === 'odunc' ? {} : { sekme: kod });
+  }
+
+  // Klavye (WAI-ARIA sekme kalıbı): sol/sağ ok önceki/sonraki sekme, Home/End ilk/son.
+  // Sekme hemen seçilir ve odak ona geçer; Tab tuşu sekme listesinden içeriğe iner.
+  function sekmeTusu(e: KeyboardEvent<HTMLButtonElement>, sira: number) {
+    let yeni = sira;
+    if (e.key === 'ArrowRight') yeni = (sira + 1) % SEKMELER.length;
+    else if (e.key === 'ArrowLeft') yeni = (sira - 1 + SEKMELER.length) % SEKMELER.length;
+    else if (e.key === 'Home') yeni = 0;
+    else if (e.key === 'End') yeni = SEKMELER.length - 1;
+    else return;
+    e.preventDefault();
+    sekmeSec(SEKMELER[yeni].kod);
+    sekmeDugmeleri.current[yeni]?.focus();
+  }
+
+  const aktifSayisi =
+    tumOduncler.tur === 'basarili' ? String(tumOduncler.veri.filter((o) => o.durum === 'aktif').length) : '–';
+  const gecikmisSayisi = gecikmisler.tur === 'basarili' ? String(gecikmisler.veri.length) : '–';
+
+  return (
+    <section className="bolum panel">
+      <div className="panel-serit">
+        <h2>Kütüphaneci Paneli</h2>
+        <dl className="panel-sayilar">
+          <div>
+            <dt>Ödünçte</dt>
+            <dd>{aktifSayisi}</dd>
+          </div>
+          <div>
+            <dt>Gecikmiş</dt>
+            <dd>{gecikmisSayisi}</dd>
+          </div>
+        </dl>
+      </div>
+
+      <div className="panel-sekmeler" role="tablist" aria-label="Panel bölümleri">
+        {SEKMELER.map((s, sira) => (
+          <button
+            key={s.kod}
+            ref={(dugme) => {
+              sekmeDugmeleri.current[sira] = dugme;
+            }}
+            type="button"
+            role="tab"
+            id={`sekme-${s.kod}`}
+            aria-selected={sekme === s.kod}
+            aria-controls={`sekme-paneli-${s.kod}`}
+            tabIndex={sekme === s.kod ? 0 : -1}
+            onClick={() => sekmeSec(s.kod)}
+            onKeyDown={(e) => sekmeTusu(e, sira)}
+          >
+            {s.ad}
+          </button>
+        ))}
+      </div>
+
+      {/* Yalnız seçili sekmenin içeriği çizilir; ekran okuyucu "sekme paneli" olarak duyurur */}
+      <div role="tabpanel" id={`sekme-paneli-${sekme}`} aria-labelledby={`sekme-${sekme}`} tabIndex={0} className="panel-sekme-paneli">
+        {sekme === 'odunc' && (
+          <OduncIadeSekmesi gecikmisler={gecikmisler} tumOduncler={tumOduncler} onDegisti={listeleriYenile} />
+        )}
+        {sekme === 'kitaplar' && <PanelKitaplari />}
+        {sekme === 'sifre' && (
+          <section className="kart sifre-sekmesi">
+            <h3>Öğrenci şifresi</h3>
+            <p className="panel-uyari">Önce öğrencinin kimliğine bak. Eski şifresi hemen geçersiz olur.</p>
+            <p className="satir-alt">Şifresini unutan öğrenci kimliğiyle gelir; numarasını yaz, geçici şifreyi ona söyle.</p>
+            <SifreYenileFormu />
+          </section>
+        )}
+      </div>
+    </section>
+  );
+}
+
+interface OduncIadeSekmesiProps {
+  gecikmisler: VeriDurumu<Odunc[]>;
+  tumOduncler: VeriDurumu<Odunc[]>;
+  onDegisti: () => void;
+}
+
+// "Ödünç ve iade" sekmesi: iki form yan yana, altında ortak sonuç kartı ve ödünçteki kitaplar.
+function OduncIadeSekmesi({ gecikmisler, tumOduncler, onDegisti }: OduncIadeSekmesiProps) {
+  const { token, oturumSuresiDoldu } = useOturum();
+  const [sonuc, setSonuc] = useState<IslemSonucu | null>(null); // yeniden çekmede kaybolmaz
+  const [iadeSuruyor, setIadeSuruyor] = useState(false);
+  const [yalnizGecikenler, setYalnizGecikenler] = useState(false);
+
+  // Listedeki "İade al" düğmesi (geri alınamaz: onay sorulur)
   async function satirdanIadeAl(odunc: Odunc) {
     if (iadeSuruyor) return; // çift istek gitmesin
     if (!window.confirm(`${odunc.kitapBaslik} (${odunc.barkod}), ${odunc.kullaniciAdi}: iade alınsın mı?`)) {
       return;
     }
     setIadeSuruyor(true);
-    setListeMesaji(null);
+    setSonuc(null);
     try {
       await iadeAl(odunc.id, token);
-      setListeMesaji({ tur: 'basari', metin: `${odunc.kitapBaslik} (${odunc.barkod}) iade alındı, nüsha rafta.` });
-      listeleriYenile();
+      setSonuc({
+        tur: 'basari',
+        kitap: { id: odunc.kitapId, baslik: odunc.kitapBaslik },
+        baslik: `${odunc.kitapBaslik} iade alındı, nüsha rafta`,
+        alt: `Barkod ${odunc.barkod} · ${odunc.kullaniciAdi} numaralı öğrenciden`,
+      });
+      onDegisti();
     } catch (e) {
       if (e instanceof ApiHatasi && e.status === 401) {
         oturumSuresiDoldu();
         return;
       }
       // Ör. 409 "Bu ödünç zaten iade edilmiş" (başka sekmede alınmış): mesaj + güncel liste
-      setListeMesaji({ tur: 'hata', metin: hataMetni(e) });
-      listeleriYenile();
+      setSonuc({ tur: 'hata', metin: hataMetni(e) });
+      onDegisti();
     } finally {
       setIadeSuruyor(false);
     }
   }
 
-  async function yeniKitapKaydet(girdi: KitapOlusturGirdisi) {
-    setEklenenKitap(null);
-    const kitap = await kitapEkle(girdi, token); // hata fırlatırsa KitapFormu gösterir
-    setEklenenKitap(kitap);
-  }
+  // "Yalnız gecikenler" işaretliyse sunucunun gecikmiş listesi, değilse aktif ödünçler
+  const liste = yalnizGecikenler ? gecikmisler : tumOduncler;
 
   return (
-    <section className="bolum panel">
-      <h2>Kütüphaneci Paneli</h2>
-
-      {/* Her bölüm beyaz bir kart; geniş ekranda 1 ve 2 yan yana (panel-izgara) */}
+    <>
       <div className="panel-izgara">
         <section className="kart">
-          <h3>1. Ödünç ver</h3>
-          <OduncVerFormu onDegisti={listeleriYenile} />
+          <h3>Ödünç ver</h3>
+          <OduncVerFormu onBasla={() => setSonuc(null)} onSonuc={setSonuc} onDegisti={onDegisti} />
         </section>
-
         <section className="kart">
-          <h3>2. İade al</h3>
-          <IadeFormu onDegisti={listeleriYenile} />
+          <h3>İade al</h3>
+          <IadeFormu onBasla={() => setSonuc(null)} onSonuc={setSonuc} onDegisti={onDegisti} />
         </section>
       </div>
 
-      <section className="kart">
-        <h3>3. Ödünç listeleri</h3>
-        {listeMesaji && (
-          <p
-            className={listeMesaji.tur === 'basari' ? 'bilgi' : 'sayfa-hata'}
-            role={listeMesaji.tur === 'basari' ? 'status' : 'alert'}
-          >
-            {listeMesaji.metin}
-          </p>
-        )}
+      {sonuc && <SonucKarti sonuc={sonuc} />}
 
-        <h4>Gecikmiş ödünçler</h4>
-        {gecikmisler.tur === 'yukleniyor' && <Yukleniyor />}
-        {gecikmisler.tur === 'hata' && <HataMesaji mesaj={gecikmisler.mesaj} />}
-        {gecikmisler.tur === 'basarili' && (
-          <OduncTablosu
-            oduncler={gecikmisler.veri}
-            bosMesaj="Gecikmiş ödünç yok."
-            iadeSuruyor={iadeSuruyor}
-            onIade={satirdanIadeAl}
-          />
-        )}
-
-        <h4>Aktif ödünçler</h4>
-        {tumOduncler.tur === 'yukleniyor' && <Yukleniyor />}
-        {tumOduncler.tur === 'hata' && <HataMesaji mesaj={tumOduncler.mesaj} />}
-        {tumOduncler.tur === 'basarili' && (
-          <OduncTablosu
-            // Aktifler son iade tarihine göre (en yakın üstte; gecikmişler kendiliğinden en üstte)
-            oduncler={tumOduncler.veri
+      <section className="panel-odunc-listesi">
+        <div className="panel-liste-ust">
+          <h3>Ödünçteki kitaplar</h3>
+          <label className="onay-kutusu">
+            <input
+              type="checkbox"
+              checked={yalnizGecikenler}
+              onChange={(e) => setYalnizGecikenler(e.target.checked)}
+            />
+            Yalnız gecikenler
+          </label>
+        </div>
+        {liste.tur === 'yukleniyor' && <Yukleniyor />}
+        {liste.tur === 'hata' && <HataMesaji mesaj={liste.mesaj} />}
+        {liste.tur === 'basarili' && (
+          <OduncListesi
+            // En çok geciken üstte: son iade tarihi en eski olan önce
+            oduncler={liste.veri
               .filter((odunc) => odunc.durum === 'aktif')
               .sort((a, b) => a.sonIadeTarihi.localeCompare(b.sonIadeTarihi))}
-            bosMesaj="Aktif ödünç yok."
+            bosMesaj={yalnizGecikenler ? 'Geciken kitap yok.' : 'Ödünçte kitap yok.'}
             iadeSuruyor={iadeSuruyor}
             onIade={satirdanIadeAl}
           />
         )}
       </section>
-
-      <section className="kart">
-        <h3>4. Yeni kitap ekle</h3>
-        {eklenenKitap && (
-          <p className="bilgi" role="status">
-            "{eklenenKitap.baslik}" eklendi.{' '}
-            <Link to={`/kitaplar/${eklenenKitap.id}`}>Kitap sayfasına git (nüsha ekleyin)</Link>
-          </p>
-        )}
-        <KitapFormu baslangic={BOS_KITAP_FORMU} dugmeMetni="Kitabı ekle" onKaydet={yeniKitapKaydet} />
-      </section>
-
-      <section className="kart">
-        <h3>5. Şifre yenile</h3>
-        <p className="satir-alt">Şifresini unutan öğrenci kimliğiyle gelir; numarasını yaz, geçici şifreyi ona söyle.</p>
-        <SifreYenileFormu />
-      </section>
-    </section>
+    </>
   );
 }
 
-interface OduncTablosuProps {
+interface OduncListesiProps {
   oduncler: Odunc[];
   bosMesaj: string;
   iadeSuruyor: boolean;
   onIade: (odunc: Odunc) => void;
 }
 
-// Gecikmiş satır: CSS sınıfı (kırmızı) + "Gecikmiş" yazısı; renk tek başına değil.
-function OduncTablosu({ oduncler, bosMesaj, iadeSuruyor, onIade }: OduncTablosuProps) {
+// Satır: kapak, kitap adı (kitap sayfasına) + barkod, öğrenci no + üye no, durum etiketi
+// ("7 gün gecikti" / "Bugün son gün" / "10 gün kaldı") + son iade, "İade al".
+function OduncListesi({ oduncler, bosMesaj, iadeSuruyor, onIade }: OduncListesiProps) {
   if (oduncler.length === 0) {
-    return <p>{bosMesaj}</p>;
+    return <p className="panel-bos">{bosMesaj}</p>;
   }
   return (
-    <div className="tablo-kaydirma">
-      <table className="liste-tablosu">
-        <thead>
-          <tr>
-            <th scope="col">Kitap</th>
-            <th scope="col">Barkod</th>
-            <th scope="col">Üye</th>
-            <th scope="col">Alış</th>
-            <th scope="col">Son iade</th>
-            <th scope="col">Durum</th>
-            <th scope="col">İşlem</th>
-          </tr>
-        </thead>
-        <tbody>
-          {oduncler.map((odunc) => (
-            <tr key={odunc.id} className={gecikmisMi(odunc) ? 'gecikmis' : undefined}>
-              <td>{odunc.kitapBaslik}</td>
-              <td>{odunc.barkod}</td>
-              <td>
-                {/* Öğrenci numarası (öğrencinin kullanıcı adı) + ödünç formuna yazılan üye numarası */}
-                {odunc.kullaniciAdi} (üye no: {odunc.kullaniciId})
-              </td>
-              <td>{tarihGoster(odunc.alisTarihi)}</td>
-              <td>{tarihGoster(odunc.sonIadeTarihi)}</td>
-              <td>
-                {gecikmisMi(odunc) ? (
-                  <span className="rozet rozet-gecikmis">Gecikmiş</span>
-                ) : (
-                  <span className="rozet rozet-suresinde">Süresi içinde</span>
-                )}
-              </td>
-              <td>
-                <button type="button" disabled={iadeSuruyor} onClick={() => onIade(odunc)}>
-                  İade al
-                </button>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <ul className="panel-liste">
+      {oduncler.map((odunc) => {
+        const durum = oduncDurumu(odunc);
+        return (
+          <li key={odunc.id} className={durum.tur === 'gecikmis' ? 'panel-satir gecikmis-satir' : 'panel-satir'}>
+            <div className="panel-satir-kapak kapak-44">
+              <KitapKapagi kitap={{ id: odunc.kitapId, baslik: odunc.kitapBaslik }} yazisiz />
+            </div>
+            <div className="panel-satir-ana">
+              <Link to={`/kitaplar/${odunc.kitapId}`} className="panel-satir-baslik">
+                {odunc.kitapBaslik}
+              </Link>
+              <span className="panel-satir-alt">Barkod {odunc.barkod}</span>
+            </div>
+            <div className="panel-satir-kisi">
+              {/* Öğrenci numarası (kullanıcı adı) + ödünç formuna yazılan üye numarası */}
+              <strong>{odunc.kullaniciAdi}</strong>
+              <span className="panel-satir-alt">Üye no {odunc.kullaniciId}</span>
+            </div>
+            <div className="panel-satir-durum">
+              <span className={`rozet ${DURUM_ROZETI[durum.tur]}`}>{durum.metin}</span>
+              <span className="panel-satir-alt">Son iade {tarihGoster(odunc.sonIadeTarihi)}</span>
+            </div>
+            <div className="panel-satir-dugmeler">
+              <button type="button" className="ikincil-dugme" disabled={iadeSuruyor} onClick={() => onIade(odunc)}>
+                İade al
+                <span className="ekran-okuyucu">: {odunc.kitapBaslik}</span>
+              </button>
+            </div>
+          </li>
+        );
+      })}
+    </ul>
   );
 }

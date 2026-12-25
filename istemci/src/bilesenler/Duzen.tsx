@@ -6,8 +6,8 @@ import { Amblem } from './Amblem.tsx';
 
 // Tüm sayfaların ortak çerçevesi: üst çubuk (<header>: site adı <h1> + <nav>) ve
 // altında <main> içinde <Outlet />. Nav oturuma göre değişir: giriş yoksa
-// "Giriş Yap"/"Kayıt Ol"; varsa "Hesabım", kullanıcı adı ve "Çıkış Yap";
-// kütüphaneciye ayrıca "Kütüphaneci Paneli".
+// "Giriş Yap"/"Kayıt Ol"; öğrenciye "Hesabım", adıyla Profilim düğmesi ve "Çıkış Yap";
+// kütüphaneciye "Kütüphaneci Paneli", "Personel" etiketi ve "Çıkış Yap" (Hesabım yok).
 // NavLink (react-router) açık sayfanın bağlantısına aria-current="page" ekler:
 // CSS onu işaretler, ekran okuyucu "geçerli sayfa" der.
 // Bağlantıyı gizlemek yetki DEĞİLDİR; asıl denetim sunucuda (ödev O2).
@@ -41,7 +41,8 @@ export function Duzen() {
             <NavLink to="/" end>
               Katalog
             </NavLink>
-            {kullanici && <NavLink to="/hesabim">Hesabım</NavLink>}
+            {/* Hesabım yalnız öğrenciye; kütüphanecinin sayfası panel */}
+            {kullanici?.rol === 'uye' && <NavLink to="/hesabim">Hesabım</NavLink>}
             {kullanici?.rol === 'kutuphaneci' && <NavLink to="/kutuphaneci">Kütüphaneci Paneli</NavLink>}
           </nav>
           <div className="nav-oturum">
@@ -49,7 +50,7 @@ export function Duzen() {
               <>
                 {/* Üyede ad (ad soyad; boşsa öğrenci numarası) Profilim'e giden yuvarlak düğme:
                     baş harf dairesi, profil eksikse turuncu nokta (ekran okuyucu için yazısı da var).
-                    Kütüphanecinin profili yok: kullanıcı adı düz yazı kalır. */}
+                    Kütüphanecinin profili yok: e-posta yerine yeşil "Personel" etiketi. */}
                 {kullanici.rol === 'uye' ? (
                   <NavLink to="/profil" className="kullanici-dugmesi">
                     <span className="bas-harf" aria-hidden="true">
@@ -60,7 +61,7 @@ export function Duzen() {
                     {eksik && <span className="ekran-okuyucu">, bilgilerin eksik</span>}
                   </NavLink>
                 ) : (
-                  <span className="nav-kullanici">{kullanici.kullaniciAdi}</span>
+                  <span className="personel-etiketi">Personel</span>
                 )}
                 <button type="button" onClick={cikisYapVeYonlendir}>
                   Çıkış Yap

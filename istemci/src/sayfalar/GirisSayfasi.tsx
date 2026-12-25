@@ -69,8 +69,8 @@ export function GirisSayfasi() {
   if (yukleniyor) {
     return <Yukleniyor />;
   }
-  // Giriş yapılmışsa hedefe git: geldiği sayfa; yoksa yeni giriş yapan personel
-  // Kütüphaneci Paneli'ne, diğerleri kataloğa. Yönlendirme yalnız burada yapılır.
+  // Giriş yapılmışsa hedefe git: geldiği sayfa; yoksa personel Kütüphaneci Paneli'ne,
+  // öğrenci kataloğa. Yönlendirme yalnız burada yapılır.
   if (kullanici) {
     // Bu formla yeni giriş yapan ÜYENİN profili eksikse önce Profilim (her girişte; sayfa
     // yenileme ve gezinme bu sayfadan geçmez, yönlendirme olmaz). Profil okunurken beklenir;
@@ -92,7 +92,7 @@ export function GirisSayfasi() {
     }
     const hedef =
       guvenliHedef(durum.geldigiYer) ??
-      (yeniGiris && kullanici.rol === 'kutuphaneci' ? '/kutuphaneci' : '/');
+      (kullanici.rol === 'kutuphaneci' ? '/kutuphaneci' : '/');
     return <Navigate to={hedef} replace />;
   }
 

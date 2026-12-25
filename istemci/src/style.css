@@ -1846,3 +1846,374 @@ button.dolu-dugme:hover:not(:disabled) {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
+
+/* ---------- Kütüphaneci paneli yenilemesi ----------
+   Panel yeşili #1E6B5A: beyaz yazı 6.35:1, beyaz kartta yeşil yazı 6.35:1, zeminde 5.87:1. */
+
+/* Menüde kütüphanecinin e-postası yerine "Personel" etiketi: açık yeşil zemin, yeşil yazı (5.31:1) */
+.personel-etiketi {
+  padding: 0.35rem 0.9rem;
+  border-radius: 999px;
+  background-color: #DCEFE8;
+  color: #1E6B5A;
+  font-weight: 700;
+}
+
+/* Üst şerit: başlık solda, iki sayı sağda; sağdaki açık daire süs (beyaz yazı üstünde 4.85:1) */
+.panel-serit {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem 2rem;
+  padding: 1.5rem;
+  border-radius: 12px;
+  background-color: #1E6B5A;
+  color: #FFFFFF;
+}
+
+.panel-serit::after {
+  content: '';
+  position: absolute;
+  top: -60%;
+  right: -10%;
+  width: 22rem;
+  height: 220%;
+  border-radius: 50%;
+  background-color: rgba(255, 255, 255, 0.12);
+  pointer-events: none;
+}
+
+.bolum .panel-serit h2 {
+  position: relative; /* süs dairesinin üstünde kalsın */
+  margin: 0;
+  font-size: 1.6rem;
+}
+
+.panel-sayilar {
+  position: relative;
+  display: flex;
+  gap: 2.5rem;
+  margin: 0;
+}
+
+/* Sayı üstte, adı altta (dd ekranda önce görünür; ekran okuyucu "Ödünçte 4" okur) */
+.panel-sayilar div {
+  display: flex;
+  flex-direction: column-reverse;
+}
+
+.panel-sayilar dd {
+  margin: 0;
+  font-size: 1.9rem;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.panel-sayilar dt {
+  font-size: 0.95rem;
+}
+
+/* Sekmeler: seçili olan kalın ve altı yeşil çizgili; dar ekranda yana kayar, sayfa kaymaz */
+.panel-sekmeler {
+  display: flex;
+  gap: 0.5rem 1.5rem;
+  margin: 1.5rem 0 1.25rem;
+  border-bottom: 1px solid #D5DCE3;
+  overflow-x: auto;
+}
+
+.panel-sekmeler button {
+  flex: none;
+  min-height: 44px;
+  padding: 0.5rem 0.1rem;
+  border: none;
+  border-bottom: 3px solid transparent;
+  border-radius: 0;
+  background: none;
+  color: #3D4B5C; /* zeminde 8.23:1 */
+  font-weight: 600;
+  font-size: 1.05rem;
+}
+
+.panel-sekmeler button[aria-selected='true'] {
+  border-bottom-color: #1E6B5A;
+  color: var(--renk-lacivert);
+  font-weight: 700;
+}
+
+/* Sekme paneline klavyeyle gelinince odak çizgisi (tabIndex=0) çerçeveye değil içeriğe yakın */
+.panel-sekme-paneli:focus-visible {
+  outline-offset: 4px;
+}
+
+/* Panel kartları: biraz daha geniş iç boşluk, ince kenar */
+.panel .kart {
+  padding: 1.25rem;
+  border: 1px solid var(--renk-acikgri);
+  border-radius: 12px;
+}
+
+.panel .panel-form {
+  max-width: none;
+}
+
+/* Ödünç ver: dar ekranda alt alta, geniş ekranda iki kutu yan yana (medya sorgusu aşağıda) */
+.panel-form.odunc-ver-formu {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.odunc-ver-formu button {
+  grid-column: 1 / -1;
+}
+
+/* Paneldeki düğmeler yeşil (bordo yalnız silmede kalır) */
+.panel .panel-form button,
+.panel .sayfalama button,
+.panel-kitaplar-ust button {
+  padding: 0.6rem 1.25rem;
+  border: 1px solid #1E6B5A;
+  background-color: #1E6B5A;
+  color: #FFFFFF;
+  font-weight: 700;
+}
+
+.panel .panel-form button:hover:not(:disabled),
+.panel .sayfalama button:hover:not(:disabled),
+.panel-kitaplar-ust button:hover {
+  background-color: #17574A;
+}
+
+/* İkincil (beyaz zemin, yeşil kenar ve yazı): listedeki "İade al", "Düzenle", "Nüsha ekle" */
+.panel .ikincil-dugme {
+  min-height: 44px;
+  border-color: #1E6B5A;
+  color: #1E6B5A;
+}
+
+.panel .ikincil-dugme:hover:not(:disabled) {
+  background-color: #E3F1EC; /* yeşil yazıyla 5.46:1 */
+}
+
+.panel button.tehlikeli {
+  min-height: 44px;
+  padding: 0.45rem 1rem;
+  border: 1px solid var(--renk-bordo);
+  background-color: var(--renk-bordo);
+  color: #FFFFFF;
+  font-weight: 600;
+}
+
+.panel button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Sonuç kartı: başarıda yeşil, hatada bordo sol kenar */
+.sonuc-karti {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin: 0 0 1.5rem;
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--renk-acikgri);
+  border-left: 6px solid #1E5C3A;
+  border-radius: 12px;
+  background-color: var(--renk-kart);
+}
+
+.sonuc-karti p {
+  margin: 0;
+}
+
+.sonuc-hata {
+  border-left-color: var(--renk-bordo);
+}
+
+.sonuc-kapak {
+  width: 44px;
+}
+
+.sonuc-baslik {
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: #1E5C3A; /* beyazda 7.94:1 */
+  overflow-wrap: anywhere;
+}
+
+.sonuc-hata .sonuc-baslik {
+  color: var(--renk-bordo);
+}
+
+.sonuc-alt {
+  color: var(--renk-gri); /* beyazda 5.50:1 */
+  overflow-wrap: anywhere;
+}
+
+/* Liste başlığı + "Yalnız gecikenler" ya da "+ Yeni kitap ekle" */
+.panel-liste-ust,
+.panel-kitaplar-ust {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  margin-bottom: 0.75rem;
+}
+
+.panel-liste-ust h3,
+.panel-kitaplar-ust h3 {
+  margin: 0;
+}
+
+.onay-kutusu {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  cursor: pointer;
+}
+
+.onay-kutusu input {
+  width: 1.15rem;
+  height: 1.15rem;
+}
+
+/* Beyaz kutuda satırlar (ödünçteki kitaplar, kitaplar) */
+.panel-liste {
+  list-style: none;
+  margin: 0 0 1rem;
+  padding: 0;
+  background-color: var(--renk-kart);
+  border: 1px solid var(--renk-acikgri);
+  border-radius: 12px;
+  overflow: hidden; /* gecikmiş satırın zemini yuvarlak köşeden taşmasın */
+}
+
+.panel-liste > li + li {
+  border-top: 1px solid var(--renk-acikgri);
+}
+
+/* Dar ekranda satır iki sütun: kapak solda, bilgiler alt alta sağda */
+.panel-satir {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  gap: 0.5rem 1rem;
+  align-items: center;
+  padding: 0.85rem 1rem;
+}
+
+.panel-satir > :not(.panel-satir-kapak) {
+  grid-column: 2;
+}
+
+.panel-satir-kapak {
+  grid-row: span 4;
+  align-self: start;
+  width: 44px;
+}
+
+.panel-satir-ana,
+.panel-satir-kisi,
+.panel-satir-durum {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.2rem;
+  min-width: 0;
+}
+
+.panel-satir-baslik {
+  font-weight: 700;
+  color: var(--renk-lacivert);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.panel-satir-baslik:hover {
+  text-decoration: underline;
+}
+
+.panel-satir-alt {
+  font-size: 0.9rem;
+  color: #52637A; /* beyazda 6.13:1 */
+}
+
+.panel-satir-dugmeler {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+/* Gecikmiş satır: hafif kırmızımsı zemin; yazı rozetle de söyleniyor */
+.gecikmis-satir {
+  background-color: #FDF3F4;
+}
+
+.panel-bos {
+  padding: 1rem 0;
+}
+
+/* Satırın altında açılan düzenleme / nüsha formu */
+.panel-satir-form {
+  padding: 0 1rem 1rem;
+}
+
+.panel .panel-satir-form .nusha-ekle-formu {
+  max-width: 360px;
+}
+
+/* Öğrenci şifresi sekmesi: uyarı kutusu (kahve yazı, açık turuncu zemin 7.51:1) */
+.panel-uyari {
+  padding: 0.75rem 1rem;
+  border-left: 4px solid #B0681B;
+  border-radius: var(--kose);
+  background-color: #FBEBD3;
+  color: #7A4512;
+  font-weight: 600;
+}
+
+.sifre-sekmesi .panel-form {
+  max-width: 360px;
+}
+
+@media (min-width: 768px) {
+  .panel-serit {
+    padding: 1.75rem 2rem;
+  }
+
+  .bolum .panel-serit h2 {
+    font-size: 2rem;
+  }
+
+  .panel-form.odunc-ver-formu {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .odunc-ver-formu button {
+    justify-self: start;
+  }
+
+  /* Geniş ekranda satır tek sıra: kapak | ad | kişi | durum | düğme */
+  .panel-satir {
+    grid-template-columns: 44px minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1.3fr) auto;
+    padding: 0.85rem 1.25rem;
+  }
+
+  .panel-satir > :not(.panel-satir-kapak) {
+    grid-column: auto;
+  }
+
+  .panel-satir-kapak {
+    grid-row: auto;
+    align-self: center;
+  }
+
+  /* Kitap satırında kişi sütunu yok: kapak | ad | rafta | düğmeler */
+  .panel-satir.kitap-satiri {
+    grid-template-columns: 44px minmax(0, 2fr) minmax(0, 1fr) auto;
+  }
+}

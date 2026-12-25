@@ -7,6 +7,9 @@ import { Yukleniyor } from './Yukleniyor.tsx';
 interface KorumaliRotaProps {
   children: ReactNode;
   rolGerekli?: Rol;
+  // Öğrenci sayfaları (Hesabım, ödünç ekranı): kütüphaneci gelirse mesaj yerine
+  // panele yönlendirilir. Sunucudaki yetkiler değişmez; yalnız arayüz kolaylığı.
+  kutuphaneciPanele?: boolean;
 }
 
 // Yedekten geri yükleme sürerken bekletir (yoksa yenilenen sayfa yanlışlıkla
@@ -14,7 +17,7 @@ interface KorumaliRotaProps {
 // geldiği adres state'te taşınır, girişten sonra oraya dönülür. Rol uymazsa
 // yönlendirmez, mesaj gösterir (403'ün karşılığı: kullanıcı zaten giriş yapmış).
 // Asıl yetki denetimi sunucudadır; bu yalnız arayüz kolaylığıdır (ödev O2).
-export function KorumaliRota({ children, rolGerekli }: KorumaliRotaProps) {
+export function KorumaliRota({ children, rolGerekli, kutuphaneciPanele = false }: KorumaliRotaProps) {
   const { kullanici, yukleniyor } = useOturum();
   const konum = useLocation();
 
@@ -26,6 +29,10 @@ export function KorumaliRota({ children, rolGerekli }: KorumaliRotaProps) {
     return (
       <Navigate to="/giris" replace state={{ geldigiYer: konum.pathname + konum.search }} />
     );
+  }
+
+  if (kutuphaneciPanele && kullanici.rol === 'kutuphaneci') {
+    return <Navigate to="/kutuphaneci" replace />;
   }
 
   if (rolGerekli && kullanici.rol !== rolGerekli) {

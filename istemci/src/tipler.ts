@@ -21,6 +21,13 @@ export interface Kitap {
   ozet: string | null; // isteğe bağlı tanıtım; paragraflar boş satırla ayrılır
 }
 
+// GET /kitaplar listesindeki kitap: yalnız okunur nüsha sayıları da gelir
+// (kütüphaneci panelindeki "Rafta 2 / 3"; katalog kartı kullanmaz).
+export interface KitapListeOgesi extends Kitap {
+  nushaSayisi: number;
+  raftaSayisi: number;
+}
+
 export type NushaDurumu = 'rafta' | 'oduncte' | 'kayip';
 
 export interface Nusha {
