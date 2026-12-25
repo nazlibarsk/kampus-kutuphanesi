@@ -52,7 +52,8 @@ export function App() {
             <Route
               path="profil"
               element={
-                <KorumaliRota rolGerekli="uye">
+                // Öğrenci ve kütüphaneci kendi profilini görür (sayfa role göre değişir)
+                <KorumaliRota>
                   <ProfilSayfasi />
                 </KorumaliRota>
               }

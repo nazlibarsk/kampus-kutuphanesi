@@ -7,15 +7,17 @@ import { Amblem } from './Amblem.tsx';
 // Tüm sayfaların ortak çerçevesi: üst çubuk (<header>: site adı <h1> + <nav>) ve
 // altında <main> içinde <Outlet />. Nav oturuma göre değişir: giriş yoksa
 // "Giriş Yap"/"Kayıt Ol"; öğrenciye "Hesabım", adıyla Profilim düğmesi ve "Çıkış Yap";
-// kütüphaneciye "Kütüphaneci Paneli", "Personel" etiketi ve "Çıkış Yap" (Hesabım yok).
+// kütüphaneciye "Kütüphaneci Paneli", adıyla yeşil Profilim düğmesi ve "Çıkış Yap" (Hesabım yok).
 // NavLink (react-router) açık sayfanın bağlantısına aria-current="page" ekler:
 // CSS onu işaretler, ekran okuyucu "geçerli sayfa" der.
 // Bağlantıyı gizlemek yetki DEĞİLDİR; asıl denetim sunucuda (ödev O2).
 export function Duzen() {
   const { kullanici, cikisYap } = useOturum();
   const { profilDurumu } = useProfil();
-  const eksik = profilEksikMi(profilDurumu);
-  const uyeAdi = gorunenAd(profilDurumu, kullanici?.kullaniciAdi ?? '');
+  // "Profil eksik" yalnız öğrencide (sunucu kütüphanecide zaten tamam döndürür).
+  const eksik = kullanici?.rol === 'uye' && profilEksikMi(profilDurumu);
+  const yedekAd = kullanici?.rol === 'kutuphaneci' ? 'Personel' : (kullanici?.kullaniciAdi ?? '');
+  const gorunen = gorunenAd(profilDurumu, yedekAd);
   const navigate = useNavigate();
 
   // Çıkışta katalog. Yönlendirme state'siz: sonra giriş yapan kişi
@@ -48,21 +50,21 @@ export function Duzen() {
           <div className="nav-oturum">
             {kullanici ? (
               <>
-                {/* Üyede ad (ad soyad; boşsa öğrenci numarası) Profilim'e giden yuvarlak düğme:
-                    baş harf dairesi, profil eksikse turuncu nokta (ekran okuyucu için yazısı da var).
-                    Kütüphanecinin profili yok: e-posta yerine yeşil "Personel" etiketi. */}
-                {kullanici.rol === 'uye' ? (
-                  <NavLink to="/profil" className="kullanici-dugmesi">
-                    <span className="bas-harf" aria-hidden="true">
-                      {uyeAdi.charAt(0).toLocaleUpperCase('tr-TR')}
-                      {eksik && <span className="eksik-noktasi" />}
-                    </span>
-                    <span className="kullanici-dugmesi-ad">{uyeAdi}</span>
-                    {eksik && <span className="ekran-okuyucu">, bilgilerin eksik</span>}
-                  </NavLink>
-                ) : (
-                  <span className="personel-etiketi">Personel</span>
-                )}
+                {/* Ad (öğrencide ad soyad, boşsa öğrenci numarası; kütüphanecide ad soyad, boşsa
+                    "Personel") Profilim'e giden yuvarlak düğme: baş harf dairesi. Öğrencinin profili
+                    eksikse turuncu nokta (ekran okuyucu için yazısı da var); kütüphanecide nokta yok,
+                    düğme yeşil. */}
+                <NavLink
+                  to="/profil"
+                  className={kullanici.rol === 'kutuphaneci' ? 'kullanici-dugmesi personel' : 'kullanici-dugmesi'}
+                >
+                  <span className="bas-harf" aria-hidden="true">
+                    {gorunen.charAt(0).toLocaleUpperCase('tr-TR')}
+                    {eksik && <span className="eksik-noktasi" />}
+                  </span>
+                  <span className="kullanici-dugmesi-ad">{gorunen}</span>
+                  {eksik && <span className="ekran-okuyucu">, bilgilerin eksik</span>}
+                </NavLink>
                 <button type="button" onClick={cikisYapVeYonlendir}>
                   Çıkış Yap
                 </button>

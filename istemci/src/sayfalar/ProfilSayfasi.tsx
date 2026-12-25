@@ -11,6 +11,7 @@ import { guvenliHedef } from '../yonlendirme.ts';
 import { Yukleniyor } from '../bilesenler/Yukleniyor.tsx';
 import { HataMesaji } from '../bilesenler/HataMesaji.tsx';
 import { OgrenciKarti } from '../bilesenler/OgrenciKarti.tsx';
+import { PersonelKarti } from '../bilesenler/PersonelKarti.tsx';
 import { ProfilUyarisi } from '../bilesenler/ProfilUyarisi.tsx';
 
 // Buraya yönlendirenlerin bıraktığı bilgi: giriş sayfası (profil eksik üye, ilkGiris + geldigiYer),
@@ -21,11 +22,19 @@ interface ProfilSayfasiDurumu {
   geldigiYer?: unknown;
 }
 
-// '/profil' (yalnız üye; KorumaliRota). Solda "Bilgilerin" kartı (ad soyad, değiştirilemeyen öğrenci
-// numarası, fakülte/bölüm/sınıf seçimleri, e-posta) ve altında "Şifreni değiştir" kartı, sağda öğrenci kartı.
+// '/profil' (giriş gerekli; KorumaliRota). Öğrenciye ve kütüphaneciye ayrı ekran:
+// hook'lar koşullu çağrılamadığı için iki ayrı bileşen (öğrencideki seçenek listesi personelde çekilmez).
+export function ProfilSayfasi() {
+  const { kullanici } = useOturum();
+  if (kullanici?.rol === 'kutuphaneci') return <PersonelProfilSayfasi />;
+  return <OgrenciProfilSayfasi />;
+}
+
+// Öğrenci: solda "Bilgilerin" kartı (ad soyad, değiştirilemeyen öğrenci numarası, fakülte/bölüm/sınıf
+// seçimleri, e-posta) ve altında "Şifreni değiştir" kartı, sağda öğrenci kartı.
 // Girişten, kayıttan ya da kitap sayfasından yönlendirilen üye profili tamamlayınca (ya da
 // "Şimdilik geç") geldiği sayfaya, yoksa kataloğa döner. Menüden açılınca kaydedince sayfada kalır.
-export function ProfilSayfasi() {
+function OgrenciProfilSayfasi() {
   const { kullanici } = useOturum();
   const { profilDurumu, profilGuncellendi } = useProfil();
   const konum = useLocation();
@@ -95,6 +104,118 @@ export function ProfilSayfasi() {
         </div>
       )}
     </section>
+  );
+}
+
+// Kütüphaneci: "Bilgilerin" (ad soyad; personel e-postası kilitli) ve "Şifreni değiştir", sağda
+// personel kartı. "Profil eksik" kavramı yok: uyarı, yönlendirme ve "Şimdilik geç" yok.
+// Düğmeler yeşil (`.personel-profili`, panelle aynı renk).
+function PersonelProfilSayfasi() {
+  const { kullanici } = useOturum();
+  const { profilDurumu, profilGuncellendi } = useProfil();
+  const [kaydedildi, setKaydedildi] = useState(false);
+
+  function kaydedilince(profil: Profil) {
+    profilGuncellendi(profil); // menüdeki ad hemen değişir
+    setKaydedildi(true);
+  }
+
+  return (
+    <section className="bolum profil-sayfasi personel-profili">
+      <h2>Profilim</h2>
+      {kaydedildi && <p className="bilgi" role="status">Bilgilerin kaydedildi.</p>}
+      {profilDurumu.tur === 'yukleniyor' && <Yukleniyor />}
+      {profilDurumu.tur === 'hata' && <HataMesaji mesaj="Bilgilerin yüklenemedi. Lütfen sayfayı yenileyin." />}
+      {profilDurumu.tur === 'hazir' && kullanici && (
+        <div className="profil-izgara">
+          <div className="profil-sol">
+            <div className="kart profil-formu-karti">
+              <h3>Bilgilerin</h3>
+              <PersonelBilgiFormu
+                profil={profilDurumu.profil}
+                ePosta={kullanici.kullaniciAdi}
+                onKaydedildi={kaydedilince}
+                onDegisti={() => setKaydedildi(false)}
+              />
+            </div>
+            <div className="kart profil-formu-karti">
+              <h3>Şifreni değiştir</h3>
+              <SifreDegistirFormu />
+            </div>
+          </div>
+          <aside className="profil-kart-alani">
+            <h3>Personel kartın</h3>
+            <PersonelKarti ad={gorunenAd(profilDurumu, 'Personel')} ePosta={kullanici.kullaniciAdi} />
+          </aside>
+        </div>
+      )}
+    </section>
+  );
+}
+
+interface PersonelBilgiFormuProps {
+  profil: Profil;
+  ePosta: string; // giriş adresi (kullanıcı adı); değiştirilemez
+  onKaydedildi: (profil: Profil) => void;
+  onDegisti: () => void;
+}
+
+// Yalnız ad soyad yazılır; diğer alanlar null gider (sunucu kütüphanecide zaten yok sayar).
+function PersonelBilgiFormu({ profil, ePosta, onKaydedildi, onDegisti }: PersonelBilgiFormuProps) {
+  const { token, oturumSuresiDoldu } = useOturum();
+  const [adSoyad, setAdSoyad] = useState(profil.adSoyad ?? '');
+  const [gonderiliyor, setGonderiliyor] = useState(false);
+  const [hata, setHata] = useState<string | null>(null);
+
+  async function gonder(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (gonderiliyor) return; // çift gönderime karşı
+    setGonderiliyor(true);
+    setHata(null);
+    try {
+      const guncel = await profilGuncelle(
+        { adSoyad: bosIseNull(adSoyad), fakulte: null, bolum: null, sinif: null, ePosta: null },
+        token,
+      );
+      onKaydedildi(guncel);
+    } catch (e) {
+      if (e instanceof ApiHatasi && e.status === 401) {
+        oturumSuresiDoldu();
+        return;
+      }
+      setHata(hataMetni(e)); // ör. 422 (ad 100 karakterden uzun) ya da ağ hatası
+    } finally {
+      setGonderiliyor(false);
+    }
+  }
+
+  return (
+    <form className="panel-form profil-formu" onSubmit={gonder}>
+      <label>
+        Ad soyad
+        <input
+          autoComplete="name"
+          maxLength={100}
+          value={adSoyad}
+          onChange={(e) => {
+            setAdSoyad(e.target.value);
+            onDegisti();
+          }}
+        />
+      </label>
+      <label>
+        Personel e-posta
+        {/* Değiştirilemez: giriş adresi (readOnly: odaklanır, okunur, yazılmaz) */}
+        <input readOnly aria-describedby="personel-e-posta-ipucu" value={ePosta} />
+        <span id="personel-e-posta-ipucu" className="alan-ipucu">Giriş adresin, değiştirilemez</span>
+      </label>
+      {hata && <p className="hata" role="alert">{hata}</p>}
+      <div className="profil-formu-dugmeler">
+        <button type="submit" disabled={gonderiliyor}>
+          {gonderiliyor ? 'Kaydediliyor…' : 'Kaydet'}
+        </button>
+      </div>
+    </form>
   );
 }
 

@@ -4,9 +4,10 @@ import { profilGetir } from '../api/profil.ts';
 import { ApiHatasi } from '../api/istemci.ts';
 import { useOturum } from '../hooks/useOturum.ts';
 
-// Üyenin profili birkaç yerde gerekir (menüdeki turuncu nokta, Hesabım uyarısı, öğrenci
+// Profil birkaç yerde gerekir (menüdeki ad ve turuncu nokta, Hesabım uyarısı, öğrenci/personel
 // kartındaki ad, Profilim, girişten sonraki yönlendirme); her biri ayrı istek atmasın diye
-// tek yerde tutulur. Ziyaretçi ve kütüphaneci için istek atılmaz ('yok').
+// tek yerde tutulur. Ziyaretçi için istek atılmaz ('yok'). Kütüphanecinin profili de çekilir
+// (menüdeki ad); sunucu kütüphanecide `tamam`ı hep true döndürür, "eksik" uyarısı çıkmaz.
 export type ProfilDurumu =
   | { tur: 'yok' }
   | { tur: 'yukleniyor' }
@@ -35,10 +36,10 @@ interface ProfilProviderProps {
 export function ProfilProvider({ children }: ProfilProviderProps) {
   const { kullanici, token, oturumSuresiDoldu } = useOturum();
   const [kayit, setKayit] = useState<ProfilKaydi | null>(null);
-  const uyeMi = kullanici?.rol === 'uye';
+  const girisVar = kullanici !== null;
 
   useEffect(() => {
-    if (!uyeMi || token === null) return;
+    if (!girisVar || token === null) return;
     const controller = new AbortController();
     const istekToken = token;
     async function getir() {
@@ -58,10 +59,10 @@ export function ProfilProvider({ children }: ProfilProviderProps) {
     getir();
     return () => controller.abort();
     // Yalnız oturum değişince yeniden çekilir (oturumSuresiDoldu her render'da yeni fonksiyondur).
-  }, [token, uyeMi]);
+  }, [token, girisVar]);
 
   let profilDurumu: ProfilDurumu;
-  if (!uyeMi || token === null) {
+  if (!girisVar || token === null) {
     profilDurumu = { tur: 'yok' };
   } else if (kayit === null || kayit.token !== token) {
     profilDurumu = { tur: 'yukleniyor' };

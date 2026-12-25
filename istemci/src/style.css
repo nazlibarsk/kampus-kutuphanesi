@@ -1905,13 +1905,102 @@ button.dolu-dugme:hover:not(:disabled) {
 /* ---------- Kütüphaneci paneli yenilemesi ----------
    Panel yeşili #1E6B5A: beyaz yazı 6.35:1, beyaz kartta yeşil yazı 6.35:1, zeminde 5.87:1. */
 
-/* Menüde kütüphanecinin e-postası yerine "Personel" etiketi: açık yeşil zemin, yeşil yazı (5.31:1) */
-.personel-etiketi {
-  padding: 0.35rem 0.9rem;
-  border-radius: 999px;
+/* Menüde kütüphanecinin Profilim düğmesi: öğrencidekiyle aynı biçim, yeşil.
+   Açık yeşil zemin, yeşil yazı (5.31:1); baş harf dairesi yeşil, beyaz harf (6.35:1).
+   Uzun ad öğrencideki gibi "…" ile kısalır (360px'te menü taşmaz). */
+.nav-oturum .kullanici-dugmesi.personel {
+  border-color: #1E6B5A;
   background-color: #DCEFE8;
   color: #1E6B5A;
   font-weight: 700;
+}
+
+.nav-oturum .kullanici-dugmesi.personel:hover {
+  border-color: #1E6B5A;
+  background-color: var(--renk-kart); /* beyazda 6.35:1 */
+}
+
+.nav-oturum .kullanici-dugmesi.personel[aria-current="page"] {
+  border-color: #1E6B5A;
+}
+
+.kullanici-dugmesi.personel .bas-harf {
+  background-color: #1E6B5A;
+}
+
+/* Kütüphanecinin Profilim'i: düğmeler panel yeşili (beyaz yazı 6.35:1), şifre düğmesi
+   beyaz zemin + yeşil kenar ve yazı (6.35:1; üzerine gelince #E3F1EC 5.46:1) */
+.personel-profili .panel-form button {
+  border-color: #1E6B5A;
+  background-color: #1E6B5A;
+  color: #FFFFFF;
+}
+
+.personel-profili .panel-form button:hover:not(:disabled) {
+  background-color: #17574A;
+}
+
+.personel-profili .panel-form.sifre-formu button.ikincil-dugme {
+  background-color: var(--renk-kart);
+  color: #1E6B5A;
+}
+
+.personel-profili .panel-form.sifre-formu button.ikincil-dugme:hover:not(:disabled) {
+  background-color: #E3F1EC;
+}
+
+/* Personel kartı: öğrenci kartının kutusu, yeşil şerit (beyaz yazı 6.35:1), barkod yok */
+.personel-karti {
+  min-height: 0;
+}
+
+.ogrenci-karti-serit.personel-karti-serit {
+  background-color: #1E6B5A;
+  color: #FFFFFF;
+}
+
+.personel-karti-govde {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 1.25rem;
+}
+
+/* Baş harf: açık yeşil daire, yeşil harf (5.31:1) */
+.personel-karti-harf {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background-color: #DCEFE8;
+  color: #1E6B5A;
+  font-size: 28px;
+  font-weight: 700;
+}
+
+.personel-karti-bilgi {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0; /* uzun e-posta kartı taşırmasın */
+}
+
+.personel-karti-bilgi strong {
+  font-size: 22px;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.personel-karti-bilgi span {
+  font-size: 14px;
+  color: var(--renk-gri); /* beyazda 5.50:1 */
+}
+
+/* Uzun e-posta alt satıra bölünür */
+.personel-karti-bilgi .personel-karti-e-posta {
+  overflow-wrap: anywhere;
 }
 
 /* Üst şerit: başlık solda, iki sayı sağda; sağdaki açık daire süs (beyaz yazı üstünde 4.85:1) */
