@@ -1,7 +1,7 @@
 // Sunucudaki app/rotalar/nushalar.py rotalarına karşılık gelen ön yüz fonksiyonları.
 // (Nüsha EKLEME kitabın altında olduğu için api/kitaplar.ts → nushaEkle.)
 
-import type { Nusha } from '../tipler.ts';
+import type { Nusha, NushaIslemSonucu } from '../tipler.ts';
 import { apiDelete, apiGet, apiPatch } from './istemci.ts';
 
 // GET /nushalar?barkod=... (yalnız kütüphaneci) → Nusha; yoksa 404
@@ -17,14 +17,15 @@ export interface NushaGuncelleGirdisi {
   durum: 'rafta' | 'kayip';
 }
 
-// PATCH /nushalar/{id} (yalnız kütüphaneci) → güncel Nusha.
+// PATCH /nushalar/{id} (yalnız kütüphaneci) → güncel NushaIslemSonucu.
+// Rafa konan nüsha kitabı bekleyen ilk kişiye ayrılır: ayrilanOgrenciNo dolu.
 // 409: "Nüsha ödünçte, önce iade alınmalı"; 404: "Nüsha bulunamadı".
 export function nushaDurumuDegistir(
   id: number,
   girdi: NushaGuncelleGirdisi,
   token: string | null,
-): Promise<Nusha> {
-  return apiPatch<NushaGuncelleGirdisi, Nusha>(`/nushalar/${id}`, girdi, { token });
+): Promise<NushaIslemSonucu> {
+  return apiPatch<NushaGuncelleGirdisi, NushaIslemSonucu>(`/nushalar/${id}`, girdi, { token });
 }
 
 // DELETE /nushalar/{id} (yalnız kütüphaneci) → 204.

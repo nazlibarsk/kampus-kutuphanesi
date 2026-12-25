@@ -11,6 +11,7 @@ import { HataMesaji } from './HataMesaji.tsx';
 import { KitapKapagi } from './KitapKapagi.tsx';
 import { BOS_KITAP_FORMU, KitapFormu, kitapFormAlanlari } from './KitapFormu.tsx';
 import { NushaEkleFormu } from './PanelKitaplari.tsx';
+import { ayirMetni } from './SonucKarti.tsx';
 
 // Bir satırda açık olan iş (aynı anda tek satır): düzenleme ya da "Geldi, rafa ekle" (nüsha formu)
 interface AcikIs {
@@ -174,9 +175,15 @@ export function PanelYakinda() {
                     <div id={nushaId} className="panel-satir-form">
                       <NushaEkleFormu
                         kitapId={kitap.id}
-                        onEklendi={(barkod) => {
+                        onEklendi={(nusha) => {
                           setAcikIs(null);
-                          setMesaj(`"${kitap.baslik}" geldi: ${barkod} nüshası rafta. Kitap bu listeden çıktı.`);
+                          // Gelmemiş kitaba yeni rezervasyon yapılamaz (409); tarih sonradan girildiyse
+                          // eski bir bekleyen olabilir: sunucu ayırdıysa söylenir.
+                          setMesaj(
+                            nusha.ayrilanOgrenciNo
+                              ? `"${kitap.baslik}" geldi: ${nusha.barkod}. ${ayirMetni(nusha.ayrilanOgrenciNo)} Kitap bu listeden çıktı.`
+                              : `"${kitap.baslik}" geldi: ${nusha.barkod} nüshası rafta. Kitap bu listeden çıktı.`,
+                          );
                           listeyiYenile();
                         }}
                       />

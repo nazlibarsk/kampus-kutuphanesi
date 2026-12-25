@@ -12,8 +12,9 @@ import {
   type KitapOlusturGirdisi,
 } from '../api/kitaplar.ts';
 import { ApiHatasi, hataMetni } from '../api/istemci.ts';
-import type { KitapListeOgesi } from '../tipler.ts';
+import type { KitapListeOgesi, NushaIslemSonucu } from '../tipler.ts';
 import { Yukleniyor } from './Yukleniyor.tsx';
+import { ayirMetni } from './SonucKarti.tsx';
 import { HataMesaji } from './HataMesaji.tsx';
 import { KitapKapagi } from './KitapKapagi.tsx';
 import { BOS_KITAP_FORMU, KitapFormu, kitapFormAlanlari } from './KitapFormu.tsx';
@@ -153,9 +154,9 @@ export function PanelKitaplari() {
                   onIsAcKapa={(is) => isAcKapa(kitap.id, is)}
                   onGuncelle={(girdi) => kitabiGuncelle(kitap, girdi)}
                   onSil={() => kitabiSil(kitap)}
-                  onNushaEklendi={(barkod) => {
+                  onNushaEklendi={(nusha) => {
                     setAcikIs(null);
-                    setMesaj({ tur: 'basari', metin: `${barkod} nüshası "${kitap.baslik}" kitabına eklendi (rafta).` });
+                    setMesaj({ tur: 'basari', metin: nushaEklendiMetni(nusha, kitap.baslik) });
                     listeyiYenile();
                   }}
                 />
@@ -189,7 +190,7 @@ interface KitapSatiriProps {
   onIsAcKapa: (is: AcikIs['is']) => void;
   onGuncelle: (girdi: KitapOlusturGirdisi) => Promise<void>;
   onSil: () => void;
-  onNushaEklendi: (barkod: string) => void;
+  onNushaEklendi: (nusha: NushaIslemSonucu) => void;
 }
 
 // Satır: küçük kapak, ad (kitap sayfasına bağlantı), yazar · yıl · tür, rafta sayısı, üç düğme.
@@ -263,7 +264,14 @@ function KitapSatiri({ kitap, acikIs, islemSuruyor, onIsAcKapa, onGuncelle, onSi
 
 interface NushaEkleFormuProps {
   kitapId: number;
-  onEklendi: (barkod: string) => void;
+  onEklendi: (nusha: NushaIslemSonucu) => void; // ayrilanOgrenciNo: kitabı bekleyen varsa
+}
+
+// Nüsha eklendi mesajı tek yerde (Kitaplar sekmesi ve kitap sayfasındaki "Kitap yönetimi").
+// Kitabı bekleyen varsa yeni nüsha ona ayrılmıştır: rafa konmaz, o öğrenci için ayrılır.
+export function nushaEklendiMetni(nusha: NushaIslemSonucu, kitapBaslik: string): string {
+  const ilk = `${nusha.barkod} nüshası "${kitapBaslik}" kitabına eklendi`;
+  return nusha.ayrilanOgrenciNo ? `${ilk}. ${ayirMetni(nusha.ayrilanOgrenciNo)}` : `${ilk} (rafta).`;
 }
 
 // Tek kutulu nüsha ekleme formu; hata (ör. 409 "Bu barkod zaten kayıtlı") formun altında.
@@ -279,8 +287,7 @@ export function NushaEkleFormu({ kitapId, onEklendi }: NushaEkleFormuProps) {
     setGonderiliyor(true);
     setHata(null);
     try {
-      const nusha = await nushaEkle(kitapId, { barkod: barkod.trim() }, token);
-      onEklendi(nusha.barkod);
+      onEklendi(await nushaEkle(kitapId, { barkod: barkod.trim() }, token));
     } catch (e) {
       if (e instanceof ApiHatasi && e.status === 401) {
         oturumSuresiDoldu();

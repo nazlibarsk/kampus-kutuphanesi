@@ -38,6 +38,13 @@ export interface Nusha {
   kitapId: number;
   barkod: string;
   durum: NushaDurumu;
+  ayrildi: boolean; // yalnız okunur: rafta ama sıradaki birine ayrıldı (kime olduğu yok)
+}
+
+// Nüsha ekle / durum değiştir cevabı (yalnız kütüphaneci): nüsha birine ayrıldıysa
+// o öğrencinin numarası, yoksa null.
+export interface NushaIslemSonucu extends Nusha {
+  ayrilanOgrenciNo: string | null;
 }
 
 // GET /kitaplar/{id}: kitap + nüshaları + rafta sayısı
@@ -64,6 +71,11 @@ export interface Odunc {
   kullaniciAdi: string;
 }
 
+// POST /oduncler/{id}/iade cevabı: kitabı bekleyen varsa nüsha ona ayrılır, numarası döner.
+export interface IadeSonucu extends Odunc {
+  ayrilanOgrenciNo: string | null;
+}
+
 export type RezervasyonDurumu = 'bekliyor' | 'hazir' | 'iptal' | 'tamamlandi';
 
 export interface Rezervasyon {
@@ -74,6 +86,7 @@ export interface Rezervasyon {
   durum: RezervasyonDurumu;
   kitapBaslik: string; // yalnız okunur ekran alanı
   kullaniciAdi: string; // yalnız okunur: öğrenci numarası (panelin "Takip" sekmesi)
+  barkod: string | null; // yalnız okunur: hazırsa ayrılan nüshanın barkodu, değilse null
 }
 
 // Oturumdaki kullanıcı: id ve rol token'dan (sub, rol), kullaniciAdi giriş formundan.

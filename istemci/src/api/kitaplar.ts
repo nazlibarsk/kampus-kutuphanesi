@@ -1,6 +1,6 @@
 // Sunucudaki app/rotalar/kitaplar.py rotalarına karşılık gelen ön yüz fonksiyonları.
 
-import type { Kitap, KitapDetay, KitapListeOgesi, Nusha } from '../tipler.ts';
+import type { Kitap, KitapDetay, KitapListeOgesi, NushaIslemSonucu } from '../tipler.ts';
 import { apiDelete, apiGet, apiPost, apiPut } from './istemci.ts';
 
 // Katalogda bir sayfadaki kitap sayısı. Dönen liste bundan kısaysa son sayfadır.
@@ -81,12 +81,14 @@ export interface NushaOlusturGirdisi {
   barkod: string;
 }
 
-// POST /kitaplar/{id}/nushalar (yalnız kütüphaneci) → 201 Nusha (durum 'rafta').
-// 409: "Bu barkod zaten kayıtlı".
+// POST /kitaplar/{id}/nushalar (yalnız kütüphaneci) → 201 NushaIslemSonucu (durum 'rafta').
+// Kitabı bekleyen varsa nüsha ona ayrılır: ayrilanOgrenciNo dolu. 409: "Bu barkod zaten kayıtlı".
 export function nushaEkle(
   kitapId: number,
   girdi: NushaOlusturGirdisi,
   token: string | null,
-): Promise<Nusha> {
-  return apiPost<NushaOlusturGirdisi, Nusha>(`/kitaplar/${kitapId}/nushalar`, girdi, { token });
+): Promise<NushaIslemSonucu> {
+  return apiPost<NushaOlusturGirdisi, NushaIslemSonucu>(`/kitaplar/${kitapId}/nushalar`, girdi, {
+    token,
+  });
 }

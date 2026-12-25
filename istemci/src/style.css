@@ -1527,11 +1527,18 @@ button.dolu-dugme:hover:not(:disabled) {
   color: #1E5C3A;
 }
 
+/* "Ayrıldı": nüsha rafta ama sıradaki birine ayrıldı, başkası alamaz (ödünçteki gibi turuncu) */
 .rozet-oduncte,
 .rozet-bekliyor,
-.rozet-songun {
+.rozet-songun,
+.rozet-ayrildi {
   background-color: #FBEBD3;
   color: #7A4512;
+}
+
+/* Yan yana iki rozet (kütüphanecinin nüsha tablosu: "Rafta" + "Ayrıldı") */
+.rozet + .rozet {
+  margin-left: 0.4rem;
 }
 
 .rozet-kayip,

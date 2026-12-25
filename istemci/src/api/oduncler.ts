@@ -1,6 +1,6 @@
 // Sunucudaki app/rotalar/oduncler.py rotalarına karşılık gelen ön yüz fonksiyonları.
 
-import type { Odunc } from '../tipler.ts';
+import type { IadeSonucu, Odunc } from '../tipler.ts';
 import { apiGet, apiPost } from './istemci.ts';
 
 export interface OduncOlusturGirdisi {
@@ -30,15 +30,17 @@ export function odunclerGetir(
 
 // POST /oduncler (yalnız kütüphaneci) → 201 Odunc.
 // 404: "Nüsha bulunamadı" / "Üye bulunamadı"; 422: "Ödünç yalnız üyeye verilebilir";
-// 409: "Nüsha rafta değil" / "Ödünç limiti dolu" / "Nüsha zaten ödünçte".
+// 409: "Nüsha rafta değil" / "Ödünç limiti dolu" / "Nüsha zaten ödünçte" /
+// "Bu nüsha sırada bekleyen 260001 için ayrıldı".
 export function oduncVer(girdi: OduncOlusturGirdisi, token: string | null): Promise<Odunc> {
   return apiPost<OduncOlusturGirdisi, Odunc>('/oduncler', girdi, { token });
 }
 
-// POST /oduncler/{id}/iade (yalnız kütüphaneci) → güncel Odunc; nüsha rafa döner.
+// POST /oduncler/{id}/iade (yalnız kütüphaneci) → IadeSonucu; nüsha rafa döner.
+// Kitabı bekleyen varsa nüsha ilk sıradakine ayrılır: ayrilanOgrenciNo dolu.
 // 404: "Ödünç bulunamadı"; 409: "Bu ödünç zaten iade edilmiş".
-export function iadeAl(id: number, token: string | null): Promise<Odunc> {
-  return apiPost<Record<string, never>, Odunc>(`/oduncler/${id}/iade`, {}, { token });
+export function iadeAl(id: number, token: string | null): Promise<IadeSonucu> {
+  return apiPost<Record<string, never>, IadeSonucu>(`/oduncler/${id}/iade`, {}, { token });
 }
 
 // E5: POST /oduncler/{id}/uzat (ödüncün sahibi) → güncel Odunc (son iade +7 gün, uzatildi true).

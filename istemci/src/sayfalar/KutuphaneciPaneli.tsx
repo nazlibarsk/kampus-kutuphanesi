@@ -12,7 +12,7 @@ import { HataMesaji } from '../bilesenler/HataMesaji.tsx';
 import { KitapKapagi } from '../bilesenler/KitapKapagi.tsx';
 import { OduncVerFormu } from '../bilesenler/OduncVerFormu.tsx';
 import { IadeFormu } from '../bilesenler/IadeFormu.tsx';
-import { SonucKarti, type IslemSonucu } from '../bilesenler/SonucKarti.tsx';
+import { iadeSonucuKarti, SonucKarti, type IslemSonucu } from '../bilesenler/SonucKarti.tsx';
 import { PanelKitaplari } from '../bilesenler/PanelKitaplari.tsx';
 import { PanelTakip } from '../bilesenler/PanelTakip.tsx';
 import { PanelYakinda } from '../bilesenler/PanelYakinda.tsx';
@@ -180,13 +180,7 @@ function OduncIadeSekmesi({ gecikmisler, tumOduncler, onDegisti }: OduncIadeSekm
     setIadeSuruyor(true);
     setSonuc(null);
     try {
-      await iadeAl(odunc.id, token);
-      setSonuc({
-        tur: 'basari',
-        kitap: { id: odunc.kitapId, baslik: odunc.kitapBaslik },
-        baslik: `${odunc.kitapBaslik} iade alındı, nüsha rafta`,
-        alt: `Barkod ${odunc.barkod} · ${odunc.kullaniciAdi} numaralı öğrenciden`,
-      });
+      setSonuc(iadeSonucuKarti(await iadeAl(odunc.id, token)));
       onDegisti();
     } catch (e) {
       if (e instanceof ApiHatasi && e.status === 401) {

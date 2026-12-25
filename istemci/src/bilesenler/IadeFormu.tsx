@@ -3,7 +3,7 @@ import { useOturum } from '../hooks/useOturum.ts';
 import { nushaBarkodlaGetir } from '../api/nushalar.ts';
 import { iadeAl, odunclerGetir } from '../api/oduncler.ts';
 import { ApiHatasi, hataMetni } from '../api/istemci.ts';
-import type { IslemSonucu } from './SonucKarti.tsx';
+import { iadeSonucuKarti, type IslemSonucu } from './SonucKarti.tsx';
 
 interface IadeFormuProps {
   onBasla: () => void; // yeni işlem başlarken eski sonuç kartı kalksın
@@ -35,13 +35,7 @@ export function IadeFormu({ onBasla, onSonuc, onDegisti }: IadeFormuProps) {
         return;
       }
       // Onay sorulmaz (kullanıcının isteği): kitap elde, barkod okutuldu; listedeki "İade al" onay sorar.
-      await iadeAl(odunc.id, token);
-      onSonuc({
-        tur: 'basari',
-        kitap: { id: odunc.kitapId, baslik: odunc.kitapBaslik },
-        baslik: `${odunc.kitapBaslik} iade alındı, nüsha rafta`,
-        alt: `Barkod ${odunc.barkod} · ${odunc.kullaniciAdi} numaralı öğrenciden`,
-      });
+      onSonuc(iadeSonucuKarti(await iadeAl(odunc.id, token)));
       setBarkod('');
       barkodKutusu.current?.focus();
       onDegisti();

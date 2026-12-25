@@ -196,8 +196,11 @@ export function HesabimSayfasi() {
                     <Link to={`/kitaplar/${rezervasyon.kitapId}`} className="satir-baslik">
                       {rezervasyon.kitapBaslik}
                     </Link>
+                    {/* Hazırsa nüsha bu öğrenciye ayrılmıştır: kütüphaneden alacağı nüshanın barkodu */}
                     <span className="satir-alt">
-                      {tarihGoster(rezervasyon.olusturmaZamani)} tarihinde sıraya girdin
+                      {rezervasyon.durum === 'hazir'
+                        ? `Hazır, kütüphaneden al${rezervasyon.barkod ? ` · Kitap barkodu ${rezervasyon.barkod}` : ''}`
+                        : `${tarihGoster(rezervasyon.olusturmaZamani)} tarihinde sıraya girdin`}
                     </span>
                   </div>
                   <span className={`rozet rozet-${rezervasyon.durum}`}>

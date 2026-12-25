@@ -137,7 +137,10 @@ function RezervasyonOzeti({ rezervasyonlar }: { rezervasyonlar: Rezervasyon[] })
             <Link to={`/kitaplar/${r.kitapId}`} className="panel-satir-baslik">
               {r.kitapBaslik}
             </Link>
-            <span className="panel-satir-alt">{r.kullaniciAdi} için ayrıldı</span>
+            <span className="panel-satir-alt">
+              {r.barkod ? `${r.barkod} · ` : ''}
+              {r.kullaniciAdi} için ayrıldı
+            </span>
           </div>
           <span className="rozet rozet-rafta">Alınmayı bekliyor</span>
         </li>

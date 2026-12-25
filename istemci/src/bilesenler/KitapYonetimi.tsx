@@ -6,6 +6,8 @@ import { nushaDurumuDegistir, nushaSil } from '../api/nushalar.ts';
 import { ApiHatasi, hataMetni } from '../api/istemci.ts';
 import type { KitapDetay, Nusha, NushaDurumu } from '../tipler.ts';
 import { KitapFormu, kitapFormAlanlari } from './KitapFormu.tsx';
+import { nushaEklendiMetni } from './PanelKitaplari.tsx';
+import { ayirMetni } from './SonucKarti.tsx';
 
 const DURUM_ETIKETI: Record<NushaDurumu, string> = {
   rafta: 'Rafta',
@@ -85,7 +87,7 @@ export function KitapYonetimi({ kitap, katalogAdresi, onMesaj, onDegisti }: Kita
     try {
       const nusha = await nushaEkle(kitap.id, { barkod: barkod.trim() }, token);
       setBarkod('');
-      onMesaj({ tur: 'basari', metin: `${nusha.barkod} nüshası eklendi (rafta).` });
+      onMesaj({ tur: 'basari', metin: nushaEklendiMetni(nusha, kitap.baslik) });
       onDegisti();
     } catch (e) {
       if (e instanceof ApiHatasi && e.status === 401) {
@@ -98,16 +100,25 @@ export function KitapYonetimi({ kitap, katalogAdresi, onMesaj, onDegisti }: Kita
     }
   }
 
-  // Kayıp yap ↔ Rafa koy (geri alınabilir, onay sorulmaz)
+  // Kayıp yap ↔ Rafa koy (geri alınabilir, onay sorulmaz).
+  // Kayıp: nüsha birine ayrılmışsa sunucu o rezervasyonu sıradaki yerine (bekliyor) döndürür.
+  // Rafa koy: kitabı bekleyen varsa nüsha ona ayrılır; kütüphaneci rafa koymaz, ayırır.
   async function durumDegistir(nusha: Nusha) {
     const yeniDurum = nusha.durum === 'kayip' ? 'rafta' : 'kayip';
     setIslemSuruyor(true);
     try {
-      await nushaDurumuDegistir(nusha.id, { durum: yeniDurum }, token);
-      onMesaj({
-        tur: 'basari',
-        metin: yeniDurum === 'kayip' ? `${nusha.barkod} kayıp olarak işaretlendi.` : `${nusha.barkod} rafa kondu.`,
-      });
+      const sonuc = await nushaDurumuDegistir(nusha.id, { durum: yeniDurum }, token);
+      let metin: string;
+      if (yeniDurum === 'kayip') {
+        metin = nusha.ayrildi
+          ? `${nusha.barkod} kayıp olarak işaretlendi. Ayrıldığı öğrenci sıradaki yerine döndü.`
+          : `${nusha.barkod} kayıp olarak işaretlendi.`;
+      } else {
+        metin = sonuc.ayrilanOgrenciNo
+          ? `${nusha.barkod} bulundu. ${ayirMetni(sonuc.ayrilanOgrenciNo)}`
+          : `${nusha.barkod} rafa kondu.`;
+      }
+      onMesaj({ tur: 'basari', metin });
       onDegisti();
     } catch (e) {
       hatayiGoster(e);
@@ -194,6 +205,7 @@ export function KitapYonetimi({ kitap, katalogAdresi, onMesaj, onDegisti }: Kita
                     <td>{nusha.barkod}</td>
                     <td>
                       <span className={`rozet rozet-${nusha.durum}`}>{DURUM_ETIKETI[nusha.durum]}</span>
+                      {nusha.ayrildi && <span className="rozet rozet-ayrildi">Ayrıldı</span>}
                     </td>
                     <td>
                       <div className="yonetim-dugmeleri">

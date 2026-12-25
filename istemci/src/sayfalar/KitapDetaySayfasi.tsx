@@ -123,8 +123,10 @@ function KitapDetayi({ id, katalogAdresi, ilkMesaj }: KitapDetayiProps) {
     // "Rezerve et" görünür, basınca sunucu gerekirse 409 "Zaten sıradasınız" der.
     const benimkiler =
       rezervasyonlar.tur === 'basarili' ? rezervasyonlar.veri.filter((r) => r.kitapId === kitap.id) : [];
-    const hazir = benimkiler.some((r) => r.durum === 'hazir');
+    const hazir = benimkiler.find((r) => r.durum === 'hazir');
     const bekliyor = benimkiler.some((r) => r.durum === 'bekliyor');
+    // Rafta duran ama sıradaki birine ayrılmış nüsha var mı (rafta sayısına girmez)
+    const ayrilmisVar = kitap.nushalar.some((n) => n.ayrildi);
 
     // Üyede rezervasyonlar ya da profil okunurken bekler: yanlış düğme bir an görünüp kaybolmasın.
     if (uyeMi && (rezervasyonlar.tur === 'yukleniyor' || profilDurumu.tur === 'yukleniyor')) return <Yukleniyor />;
@@ -134,7 +136,11 @@ function KitapDetayi({ id, katalogAdresi, ilkMesaj }: KitapDetayiProps) {
 
     if (uyeMi && hazir) {
       return (
-        <DurumKarti renk="yesil" baslik="Sana ayrıldı" aciklama="Kitap seni bekliyor. Öğrenci kartınla kütüphaneden al.">
+        <DurumKarti
+          renk="yesil"
+          baslik="Sana ayrıldı"
+          aciklama={`Kitap seni bekliyor${hazir.barkod ? ` (nüsha ${hazir.barkod})` : ''}. Öğrenci kartınla kütüphaneden al.`}
+        >
           <Link to="/hesabim" className="dolu-dugme">
             Öğrenci kartını aç
           </Link>
@@ -146,7 +152,7 @@ function KitapDetayi({ id, katalogAdresi, ilkMesaj }: KitapDetayiProps) {
         <DurumKarti
           renk="lacivert"
           baslik="Sıradasın"
-          aciklama="Kitap geri gelip sıra sana ulaşınca Hesabım'da “hazır” yazar."
+          aciklama="Kitap geri gelip sıra sana ulaşınca Hesabım'da “Hazır” yazar."
         >
           <Link to="/hesabim" className="cerceveli-baglanti">
             Hesabım'a git
@@ -211,7 +217,15 @@ function KitapDetayi({ id, katalogAdresi, ilkMesaj }: KitapDetayiProps) {
       return <DurumKarti renk="kahve" baslik="Şu an rafta yok" aciklama="Bu kitabın rafta nüshası yok." />;
     }
     return (
-      <DurumKarti renk="kahve" baslik="Şu an rafta yok" aciklama="Rezerve edersen sıraya girersin.">
+      <DurumKarti
+        renk="kahve"
+        baslik="Şu an rafta yok"
+        aciklama={
+          ayrilmisVar
+            ? 'Raftaki nüsha sıradaki birine ayrıldı. Rezerve edersen sıraya girersin.'
+            : 'Rezerve edersen sıraya girersin.'
+        }
+      >
         <button type="button" className="dolu-dugme" onClick={rezerveEt} disabled={gonderiliyor || rezerveEdildi}>
           {gonderiliyor ? 'Gönderiliyor…' : 'Rezerve et'}
         </button>
@@ -287,9 +301,9 @@ function KitapDetayi({ id, katalogAdresi, ilkMesaj }: KitapDetayiProps) {
                   <section className="odunc-islem-karti">
                     <h3>Rezervasyon nasıl işler?</h3>
                     <ol className="adim-listesi">
-                      <li>Rezerve et, sıraya gir.</li>
-                      <li>Kitap geri gelince ilk sıradakine ayrılır.</li>
-                      <li>Hesabım'da “hazır” görünce kütüphaneden al.</li>
+                      <li>Rafta nüsha yoksa rezerve et, sıraya gir.</li>
+                      <li>Bir nüsha geri gelince sıradaki ilk kişiye ayrılır, başkasına verilmez.</li>
+                      <li>Hesabım'da “Hazır” görünce kütüphaneden al. Vazgeçersen iptal et, sıradakine geçer.</li>
                     </ol>
                   </section>
                 )}
@@ -308,7 +322,12 @@ function KitapDetayi({ id, katalogAdresi, ilkMesaj }: KitapDetayiProps) {
                       {durum.veri.nushalar.map((nusha) => (
                         <li key={nusha.id}>
                           <span className="nusha-barkod">{nusha.barkod}</span>
-                          <span className={`rozet rozet-${nusha.durum}`}>{DURUM_ETIKETI[nusha.durum]}</span>
+                          {/* Rafta ama sıradaki birine ayrılmış nüsha "Ayrıldı" görünür (kime olduğu yok) */}
+                          {nusha.ayrildi ? (
+                            <span className="rozet rozet-ayrildi">Ayrıldı</span>
+                          ) : (
+                            <span className={`rozet rozet-${nusha.durum}`}>{DURUM_ETIKETI[nusha.durum]}</span>
+                          )}
                         </li>
                       ))}
                     </ul>
