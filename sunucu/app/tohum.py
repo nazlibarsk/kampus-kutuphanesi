@@ -231,7 +231,8 @@ OZETLER = {
 
 # Bazı kitapların nüsha sayısı bilerek sabit; diğerleri 1-3 arası.
 # Tutunamayanlar ve Sapiens tek nüshalı: nüsha ödünçte olunca rafta nüsha kalmaz.
-NUSHA_SAYISI = {"Tutunamayanlar": 1, "Sapiens": 1, "Huzur": 2}
+# Aylak Adam da tek nüshalı: hazır rezervasyon örneği (aşağıda) o nüshaya ayrılır.
+NUSHA_SAYISI = {"Tutunamayanlar": 1, "Sapiens": 1, "Huzur": 2, "Aylak Adam": 1}
 
 # Yakında gelecek kitaplar (nüshasız): başlık, yazar, yıl, kategori, kaç gün sonra gelecek.
 GELECEK_KITAPLAR = [
@@ -326,6 +327,14 @@ def tohum_verisi_ekle(db: Session) -> None:
     tutunamayanlar = nushalar["Tutunamayanlar"][0].kitap
     db.add(RezervasyonDB(kitap=tutunamayanlar, kullanici=uye1,
                          olusturma_zamani=(simdi - timedelta(days=2)).isoformat(), durum="bekliyor"))
+
+    # --- Hazır rezervasyon, gerçek akışla: Aylak Adam'ın tek nüshası uye1'deydi; uye2 5 gün önce
+    # sıraya girdi; uye1 dün iade etti → nüsha sıradaki ilk kişiye (uye2) ayrıldı. Sunucu iadede
+    # aynısını yapar (Depo._siradakine_ayir); burada sonucu doğrudan yazılır.
+    aylak_nusha = nushalar["Aylak Adam"][0]
+    odunc_ekle(aylak_nusha, uye1, kac_gun_once=10, iade_kac_gun_once=1)  # iade edildi, nüsha rafta
+    db.add(RezervasyonDB(kitap=aylak_nusha.kitap, kullanici=uye2, nusha=aylak_nusha,
+                         olusturma_zamani=(simdi - timedelta(days=5)).isoformat(), durum="hazir"))
 
     db.commit()
 

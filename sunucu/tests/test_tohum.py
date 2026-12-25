@@ -70,7 +70,19 @@ def test_tohum_verisi_kurallarla_tutarli(test_db_session_fabrikasi):
         assert any(o.durum == "iade_edildi" and o.iade_tarihi for o in oduncler)         # iade edilmiş
 
         # Bekleyen rezervasyon var; kontrol noktası için Sapiens rafta yok ve rezervasyonsuz
-        assert db.execute(select(RezervasyonDB.durum)).scalars().all() == ["bekliyor"]
+        rezervasyonlar = db.execute(select(RezervasyonDB)).scalars().all()
+        assert sorted(r.durum for r in rezervasyonlar) == ["bekliyor", "hazir"]
+        # Bekleyen: 260001, Tutunamayanlar (nüshası ödünçte, ayrılmamış).
+        bekleyen = next(r for r in rezervasyonlar if r.durum == "bekliyor")
+        assert bekleyen.kullanici.kullanici_adi == "260001"
+        assert bekleyen.kitap.baslik == "Tutunamayanlar" and bekleyen.nusha_id is None
+        # Hazır, gerçek akışla tutarlı: 260002'ye ayrılan nüsha rafta, aynı kitabın,
+        # kimsede değil; ondan önce sırada bekleyen yok (sıradaki ilk kişiydi).
+        hazir = next(r for r in rezervasyonlar if r.durum == "hazir")
+        assert hazir.kullanici.kullanici_adi == "260002"
+        assert hazir.nusha.durum == "rafta" and hazir.nusha.kitap_id == hazir.kitap_id
+        assert not any(o.durum == "aktif" for o in hazir.nusha.oduncler)
+        assert any(o.durum == "iade_edildi" for o in hazir.nusha.oduncler)  # iadeyle ayrıldı
         sapiens = db.execute(select(KitapDB).where(KitapDB.baslik == "Sapiens")).scalar_one()
         assert all(n.durum != "rafta" for n in sapiens.nushalar)
         assert sapiens.rezervasyonlar == []

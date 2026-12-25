@@ -125,9 +125,13 @@ class RezervasyonDB(Base):
     kullanici_id: Mapped[int] = mapped_column(ForeignKey("kullanicilar.id"))
     olusturma_zamani: Mapped[str]
     durum: Mapped[str] = mapped_column(default="bekliyor")
+    # Rezervasyon `hazir` olunca bu kişiye ayrılan nüsha (iade, yeni nüsha ya da rafa dönen nüsha
+    # sıradaki ilk kişiye ayrılır). `bekliyor`'da boş; `tamamlandi`/`iptal`'de geçmiş olarak kalır.
+    nusha_id: Mapped[int | None] = mapped_column(ForeignKey("nushalar.id"))
 
     kitap: Mapped["KitapDB"] = relationship(back_populates="rezervasyonlar")
     kullanici: Mapped["KullaniciDB"] = relationship(back_populates="rezervasyonlar")
+    nusha: Mapped["NushaDB | None"] = relationship()
 
 
 # Bir nüsha için en çok bir AKTİF ödünç kaydı olabilir (kısmi UNIQUE indeks).
@@ -139,4 +143,13 @@ Index(
     OduncDB.nusha_id,
     unique=True,
     sqlite_where=(OduncDB.durum == "aktif"),
+)
+
+# Bir nüsha aynı anda en çok BİR kişiye ayrılabilir (en çok bir `hazir` rezervasyon).
+# Aynı kalıp: Depo'daki kontrol atlanırsa bu indeks IntegrityError fırlatır.
+Index(
+    "ux_rezervasyonlar_hazir_nusha",
+    RezervasyonDB.nusha_id,
+    unique=True,
+    sqlite_where=(RezervasyonDB.durum == "hazir"),
 )

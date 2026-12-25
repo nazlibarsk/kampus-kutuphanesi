@@ -13,12 +13,14 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.modeller import (
+    IadeSonucu,
     Kitap,
     KitapDetay,
     KitapListeOgesi,
     KitapOlustur,
     Nusha,
     NushaGuncelle,
+    NushaIslemSonucu,
     NushaOlustur,
     Odunc,
     OduncOlustur,
@@ -85,6 +87,15 @@ class Depo:
             toplam[kitap_id] = toplam.get(kitap_id, 0) + adet
             if durum == "rafta":
                 rafta[kitap_id] = adet
+        # Rafta ama sıradakine ayrılmış (hazır rezervasyonlu) nüshalar boşta sayılmaz.
+        # Ayrılan nüsha her zaman raftadır (alınınca tamamlandi, kaybolunca bekliyor'a döner).
+        ayrilan_stmt = (
+            select(RezervasyonDB.kitap_id, func.count())
+            .where(RezervasyonDB.kitap_id.in_(kimlikler), RezervasyonDB.durum == "hazir")
+            .group_by(RezervasyonDB.kitap_id)
+        )
+        for kitap_id, adet in self.db.execute(ayrilan_stmt).all():
+            rafta[kitap_id] = rafta.get(kitap_id, 0) - adet
 
         sonuc = []
         for k in kitaplar_db:
@@ -100,13 +111,13 @@ class Depo:
 
     def kitap_detay_getir(self, kitap_id: int) -> KitapDetay | None:
         """Kitap + nüshaları + rafta sayısı. `raftaSayisi` ORM'de olmadığı için
-        KitapDetay burada elle kurulur."""
+        KitapDetay burada elle kurulur. Rafta sayısı yalnız BOŞTAKİ (ayrılmamış) nüshalar."""
         kitap_db = self.db.get(KitapDB, kitap_id)
         if kitap_db is None:
             return None
         kitap = Kitap.model_validate(kitap_db, from_attributes=True)
-        nushalar = [Nusha.model_validate(n, from_attributes=True) for n in kitap_db.nushalar]
-        rafta_sayisi = sum(1 for n in nushalar if n.durum == "rafta")
+        nushalar = [self._nusha_cevabi(n) for n in kitap_db.nushalar]
+        rafta_sayisi = sum(1 for n in nushalar if n.durum == "rafta" and not n.ayrildi)
         return KitapDetay(**kitap.model_dump(), nushalar=nushalar, rafta_sayisi=rafta_sayisi)
 
     def kitap_ekle(self, veri: KitapOlustur) -> Kitap:
@@ -186,8 +197,9 @@ class Depo:
 
     # -- Nüsha ---------------------------------------------------------------
 
-    def nusha_ekle(self, kitap_id: int, veri: NushaOlustur) -> Nusha:
-        # Kitap commit'ten ÖNCE kontrol edilir: yoksa 404. Böylece aşağıdaki
+    def nusha_ekle(self, kitap_id: int, veri: NushaOlustur) -> NushaIslemSonucu:
+        """Yeni nüsha rafta başlar; kitabı bekleyen varsa sıradaki ilk kişiye ayrılır (aynı commit)."""
+        # Kitap ÖNCE kontrol edilir: yoksa 404. Böylece aşağıdaki
         # IntegrityError yalnız barkod çakışması (409) olabilir, FK hatası değil.
         kitap_db = self.db.get(KitapDB, kitap_id)
         if kitap_db is None:
@@ -197,34 +209,112 @@ class Depo:
         # Yakında beklenen kitap geldi: beklenen tarih AYNI commit'te boşalır, kitap
         # "yakında" listesinden çıkar (barkod çakışırsa rollback ikisini de geri alır).
         kitap_db.beklenen_tarih = None
+        # flush: nüsha INSERT'i şimdi gider (kimliği atanır, ayırma için gerekir). Barkod çakışması
+        # burada yakalanır; commit aşağıda tek seferde yapılır.
         try:
-            self.db.commit()
+            self.db.flush()
         except IntegrityError:
             self.db.rollback()
             raise HTTPException(status_code=409, detail="Bu barkod zaten kayıtlı") from None
+        ayrilan = self._siradakine_ayir(nusha_db)
+        self.db.commit()
         self.db.refresh(nusha_db)
-        return Nusha.model_validate(nusha_db, from_attributes=True)
+        return self._nusha_islem_sonucu(nusha_db, ayrilan)
 
     def nusha_barkodla_getir(self, barkod: str) -> Nusha | None:
         stmt = select(NushaDB).where(NushaDB.barkod == barkod)
         nusha_db = self.db.execute(stmt).scalar_one_or_none()
         if nusha_db is None:
             return None
-        return Nusha.model_validate(nusha_db, from_attributes=True)
+        return self._nusha_cevabi(nusha_db)
 
-    def nusha_durum_guncelle(self, nusha_id: int, veri: NushaGuncelle) -> Nusha:
-        """Nüshayı `rafta` ya da `kayip` yapar. Ödünçteki nüsha elle değiştirilemez (409)."""
+    def nusha_durum_guncelle(self, nusha_id: int, veri: NushaGuncelle) -> NushaIslemSonucu:
+        """Nüshayı `rafta` ya da `kayip` yapar. Ödünçteki nüsha elle değiştirilemez (409).
+        Kayıp: birine ayrılmışsa o rezervasyon `bekliyor`'a döner (sıra yeri aynı), kitabın başka
+        boştaki nüshası varsa ona ayrılır. Rafa konunca kitabı bekleyen varsa ona ayrılır. Tek commit."""
         nusha_db = self._nusha_bul_odunc_yoksa(nusha_id)
         nusha_db.durum = veri.durum
+        ayrilan = None
+        if veri.durum == "kayip":
+            self._ayirmayi_geri_al(nusha_db)
+            self._bos_nushalari_ayir(nusha_db.kitap, haric=nusha_db)
+        else:
+            ayrilan = self._siradakine_ayir(nusha_db) or self._hazir_rezervasyon(nusha_db.id)
         self.db.commit()
         self.db.refresh(nusha_db)
-        return Nusha.model_validate(nusha_db, from_attributes=True)
+        return self._nusha_islem_sonucu(nusha_db, ayrilan)
 
     def nusha_sil(self, nusha_id: int) -> None:
-        """Ödünçteki nüsha silinemez (409). Yoksa eski ödünç kayıtlarıyla birlikte silinir."""
+        """Ödünçteki nüsha silinemez (409). Yoksa eski ödünç kayıtlarıyla birlikte silinir.
+        Birine ayrılmışsa o rezervasyon `bekliyor`'a döner (kayıptaki gibi); eski rezervasyon
+        kayıtlarındaki nüsha bağı boşaltılır (yabancı anahtar). Tek commit."""
         nusha_db = self._nusha_bul_odunc_yoksa(nusha_id)
+        kitap_db = nusha_db.kitap
+        self._ayirmayi_geri_al(nusha_db)
+        eski_kayitlar = select(RezervasyonDB).where(RezervasyonDB.nusha_id == nusha_db.id)
+        for rezervasyon in self.db.execute(eski_kayitlar).scalars().all():
+            rezervasyon.nusha = None
+        self._bos_nushalari_ayir(kitap_db, haric=nusha_db)
         self.db.delete(nusha_db)
         self.db.commit()
+
+    # -- Nüshayı sıradakine ayırma (iade, yeni nüsha, rafa dönüş, hazır iptali) --
+    # Bu yardımcılar commit ETMEZ: çağıran işlemin tek commit'ine katılırlar.
+
+    def _hazir_rezervasyon(self, nusha_id: int) -> RezervasyonDB | None:
+        """Bu nüshanın ayrıldığı (hazır) rezervasyon; yoksa None. Kısmi UNIQUE indeks gereği en çok bir tane."""
+        stmt = select(RezervasyonDB).where(
+            RezervasyonDB.nusha_id == nusha_id, RezervasyonDB.durum == "hazir"
+        )
+        return self.db.execute(stmt).scalar_one_or_none()
+
+    def _siradakine_ayir(self, nusha_db: NushaDB) -> RezervasyonDB | None:
+        """Nüsha raftaysa ve kimseye ayrılmamışsa, kitabı bekleyen İLK kişinin rezervasyonu
+        `hazir` olur ve nüsha ona ayrılır. Sıra kuralı Takip'tekiyle aynı: önce gelen önde
+        (`olusturma_zamani`, eşitse `id`). Ayrılan rezervasyonu döndürür; bekleyen yoksa None."""
+        if nusha_db.durum != "rafta" or self._hazir_rezervasyon(nusha_db.id) is not None:
+            return None
+        stmt = (
+            select(RezervasyonDB)
+            .where(RezervasyonDB.kitap_id == nusha_db.kitap_id, RezervasyonDB.durum == "bekliyor")
+            .order_by(RezervasyonDB.olusturma_zamani, RezervasyonDB.id)
+            .limit(1)
+        )
+        ilk = self.db.execute(stmt).scalar_one_or_none()
+        if ilk is not None:
+            ilk.durum = "hazir"
+            ilk.nusha_id = nusha_db.id
+        return ilk
+
+    def _ayirmayi_geri_al(self, nusha_db: NushaDB) -> None:
+        """Nüsha kaybolunca ya da silinince ona ayrılan rezervasyon `bekliyor`'a döner.
+        Oluşturma zamanı değişmediği için sıradaki yeri aynı kalır."""
+        rezervasyon = self._hazir_rezervasyon(nusha_db.id)
+        if rezervasyon is not None:
+            rezervasyon.durum = "bekliyor"
+            rezervasyon.nusha_id = None
+            self.db.flush()  # indeks ve sonraki sorgular yeni durumu görsün
+
+    def _bos_nushalari_ayir(self, kitap_db: KitapDB, haric: NushaDB | None = None) -> None:
+        """Kitabın boştaki rafta nüshalarını sırayla bekleyenlere ayırır (geri dönen rezervasyon
+        başka bir boş nüsha bulabilsin diye)."""
+        for nusha in kitap_db.nushalar:
+            if nusha is not haric:
+                self._siradakine_ayir(nusha)
+
+    def _nusha_cevabi(self, nusha_db: NushaDB) -> Nusha:
+        """Herkese açık nüsha cevabı: `ayrildi` hazır rezervasyondan hesaplanır (kime olduğu yok)."""
+        nusha = Nusha.model_validate(nusha_db, from_attributes=True)
+        nusha.ayrildi = self._hazir_rezervasyon(nusha_db.id) is not None
+        return nusha
+
+    def _nusha_islem_sonucu(self, nusha_db: NushaDB, ayrilan: RezervasyonDB | None) -> NushaIslemSonucu:
+        """Kütüphanecinin işlem cevabı: nüsha birine ayrıldıysa öğrencinin numarası."""
+        nusha = self._nusha_cevabi(nusha_db)
+        return NushaIslemSonucu(
+            **nusha.model_dump(),
+            ayrilan_ogrenci_no=ayrilan.kullanici.kullanici_adi if ayrilan is not None else None,
+        )
 
     def _nusha_bul_odunc_yoksa(self, nusha_id: int) -> NushaDB:
         """Nüshayı getirir; yoksa 404, aktif (gecikmiş dahil) ödüncü varsa 409 fırlatır."""
@@ -336,15 +426,28 @@ class Depo:
             )
         if nusha.durum != "rafta":
             raise HTTPException(status_code=409, detail="Nüsha rafta değil")
+        # Sıradaki birine ayrılmış nüsha yalnız ONA verilebilir.
+        ayrilan = self._hazir_rezervasyon(nusha.id)
+        if ayrilan is not None and ayrilan.kullanici_id != uye.id:
+            raise HTTPException(
+                status_code=409,
+                detail=f"Bu nüsha sırada bekleyen {ayrilan.kullanici.kullanici_adi} için ayrıldı",
+            )
         if self.aktif_odunc_sayisi(uye.id) >= EN_FAZLA_AKTIF_ODUNC:
             raise HTTPException(status_code=409, detail="Ödünç limiti dolu")
 
         # Karar 8: üye bu kitabı rezerve etmişse rezervasyonu karşılandı; aynı
-        # commit'te kaydedilir, başka üyelerinkine dokunulmaz. Bu sorgu add()'den
+        # commit'te kaydedilir, başka üyelerinkine dokunulmaz. Bu sorgular add()'den
         # ÖNCE çalışmalı: sonra çalışsaydı autoflush ödünç INSERT'ini try DIŞINDA
         # gönderir, kısmi indeksin IntegrityError'ı yakalanmaz, 409 yerine 500 dönerdi.
         for rezervasyon in self._aktif_rezervasyonlar(nusha.kitap_id, uye.id):
+            serbest = rezervasyon.nusha if rezervasyon.durum == "hazir" else None
             rezervasyon.durum = "tamamlandi"
+            # Üye kendisine ayrılan değil de başka bir boş nüshayı aldıysa, ayrılan nüsha
+            # serbest kalır ve sıradaki kişiye geçer.
+            if serbest is not None and serbest.id != nusha.id:
+                self.db.flush()
+                self._siradakine_ayir(serbest)
 
         simdi = datetime.now()
         nusha.durum = "oduncte"
@@ -366,8 +469,10 @@ class Depo:
         self.db.refresh(odunc_db)
         return self._odunc_cevabi(odunc_db)
 
-    def iade_al(self, odunc_id: int) -> Odunc:
-        """İade: kayıt SİLİNMEZ; durum `iade_edildi`, iade tarihi dolar, nüsha `rafta`ya döner (Z4)."""
+    def iade_al(self, odunc_id: int) -> IadeSonucu:
+        """İade: kayıt SİLİNMEZ; durum `iade_edildi`, iade tarihi dolar, nüsha `rafta`ya döner (Z4).
+        Kitabı bekleyen varsa nüsha sıradaki ilk kişiye ayrılır (rezervasyonu `hazir`), aynı
+        commit'te; cevapta o öğrencinin numarası döner (kütüphaneci nüshayı ayırır)."""
         odunc_db = self.db.get(OduncDB, odunc_id)
         if odunc_db is None:
             raise HTTPException(status_code=404, detail="Ödünç bulunamadı")
@@ -376,9 +481,13 @@ class Depo:
         odunc_db.durum = "iade_edildi"
         odunc_db.iade_tarihi = datetime.now().isoformat()
         odunc_db.nusha.durum = "rafta"
+        ayrilan = self._siradakine_ayir(odunc_db.nusha)
         self.db.commit()
         self.db.refresh(odunc_db)
-        return self._odunc_cevabi(odunc_db)
+        return IadeSonucu(
+            **self._odunc_cevabi(odunc_db).model_dump(),
+            ayrilan_ogrenci_no=ayrilan.kullanici.kullanici_adi if ayrilan is not None else None,
+        )
 
     def odunc_getir(self, odunc_id: int) -> Odunc | None:
         """Tek ödünç; yoksa None (rota 404'e çevirir)."""
@@ -490,7 +599,11 @@ class Depo:
         if uye is None or not self.profil_tamam_mi(uye):
             raise HTTPException(status_code=409, detail="Önce profil bilgilerini tamamlamalısın.")
         # Karar 5: hiç nüshası olmayan ya da hepsi kayıp olan kitap da rezerve edilebilir.
-        if any(nusha.durum == "rafta" for nusha in kitap_db.nushalar):
+        # Sıradakine ayrılmış nüsha boşta sayılmaz: o varken de başkası sıraya girebilir.
+        if any(
+            nusha.durum == "rafta" and self._hazir_rezervasyon(nusha.id) is None
+            for nusha in kitap_db.nushalar
+        ):
             raise HTTPException(
                 status_code=409, detail="Bu kitabın rafta nüshası var, rezervasyon gerekmez"
             )
@@ -540,7 +653,12 @@ class Depo:
         rezervasyon_db = self.db.get(RezervasyonDB, rez_id)
         if rezervasyon_db.durum not in AKTIF_REZERVASYON_DURUMLARI:
             raise HTTPException(status_code=409, detail="Bu rezervasyon zaten kapanmış")
+        # Hazır rezervasyon iptal edilirse ayrılan nüsha sıradaki kişiye geçer (aynı commit).
+        serbest = rezervasyon_db.nusha if rezervasyon_db.durum == "hazir" else None
         rezervasyon_db.durum = "iptal"
+        if serbest is not None:
+            self.db.flush()
+            self._siradakine_ayir(serbest)
         self.db.commit()
 
     def _rezervasyon_cevabi(self, rezervasyon_db: RezervasyonDB) -> Rezervasyon:
@@ -553,4 +671,8 @@ class Depo:
             durum=rezervasyon_db.durum,
             kitap_baslik=rezervasyon_db.kitap.baslik,
             kullanici_adi=rezervasyon_db.kullanici.kullanici_adi,
+            # Barkod yalnız hazırken (ayrılan nüsha); tamamlanmış/iptal kayıtta gösterilmez.
+            barkod=rezervasyon_db.nusha.barkod
+            if rezervasyon_db.durum == "hazir" and rezervasyon_db.nusha is not None
+            else None,
         )

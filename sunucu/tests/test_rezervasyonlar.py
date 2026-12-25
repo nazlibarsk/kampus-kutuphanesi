@@ -228,7 +228,7 @@ def test_tamamlanan_rezervasyondan_sonra_yeniden_rezervasyon_201(
     assert _rezerve_et(client, uye_token, kitap["id"]).status_code == 201
 
 
-def test_odunc_basarisiz_olursa_rezervasyon_bekliyor_kalir(
+def test_odunc_basarisiz_olursa_rezervasyon_hazir_kalir(
     client, kutuphaneci_token, uye_token, uye2_token, _tohum_kullanicilar
 ):
     _, uye1, _ = _tohum_kullanicilar
@@ -241,5 +241,5 @@ def test_odunc_basarisiz_olursa_rezervasyon_bekliyor_kalir(
 
     cevap = _odunc_ver(client, kutuphaneci_token, nusha["id"], uye1.id)
     assert cevap.status_code == 409  # Ödünç limiti dolu
-    # Ödünç kaydedilmedi; rezervasyon da değişmedi (aynı transaction).
-    assert _rezervasyon_durumu(client, uye_token, rez1["id"]) == "bekliyor"
+    # Ödünç kaydedilmedi; rezervasyon da değişmedi (aynı transaction): iadede ayrılmıştı, hazır kalır.
+    assert _rezervasyon_durumu(client, uye_token, rez1["id"]) == "hazir"

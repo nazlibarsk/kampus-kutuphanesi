@@ -197,6 +197,16 @@ class Nusha(NushaOlustur):
     id: int
     kitap_id: int
     durum: NushaDurumu = "rafta"
+    # Rafta ama sıradaki bir öğrenciye ayrıldı (hazır rezervasyon): başkasına verilemez.
+    # Kime ayrıldığı bu herkese açık cevapta YOK (yalnız kütüphanecinin işlem cevaplarında).
+    ayrildi: bool = False
+
+
+class NushaIslemSonucu(Nusha):
+    """Kütüphanecinin nüsha ekleme / durum değiştirme cevabı: nüsha sıradaki birine
+    ayrıldıysa o öğrencinin numarası ("Rafa koyma, 260002 için ayır")."""
+
+    ayrilan_ogrenci_no: str | None = None
 
 
 class NushaGuncelle(KamelModel):
@@ -250,6 +260,13 @@ class Odunc(OduncOlustur):
     kullanici_adi: str
 
 
+class IadeSonucu(Odunc):
+    """`POST /oduncler/{id}/iade` cevabı: geri gelen nüsha sıradaki birine ayrıldıysa
+    o öğrencinin numarası (kütüphaneci nüshayı rafa koymaz, ayırır). Bekleyen yoksa null."""
+
+    ayrilan_ogrenci_no: str | None = None
+
+
 # --- Rezervasyon -------------------------------------------------------------
 
 RezervasyonDurumu = Literal["bekliyor", "hazir", "iptal", "tamamlandi"]
@@ -271,3 +288,4 @@ class Rezervasyon(RezervasyonOlustur):
     # Ekranda göstermek için (ilişkiden doldurulur; girdi modelinde YOK):
     kitap_baslik: str
     kullanici_adi: str  # öğrenci numarası (kütüphaneci panelindeki "Takip" sekmesi)
+    barkod: str | None = None  # `hazir` ise ayrılan nüshanın barkodu (Hesabım, Takip)

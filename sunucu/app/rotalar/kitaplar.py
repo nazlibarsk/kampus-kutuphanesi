@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 
 from app.bagimliliklar import get_current_kutuphaneci, get_depo
 from app.depo import Depo
-from app.modeller import Kitap, KitapDetay, KitapListeOgesi, KitapOlustur, Nusha, NushaOlustur
+from app.modeller import Kitap, KitapDetay, KitapListeOgesi, KitapOlustur, NushaIslemSonucu, NushaOlustur
 from app.orm_modeller import KullaniciDB
 
 router = APIRouter(prefix="/kitaplar", tags=["kitaplar"])
@@ -74,11 +74,12 @@ def kitap_sil(
     depo.kitap_sil(kitap_id)
 
 
-@router.post("/{kitap_id}/nushalar", response_model=Nusha, status_code=201)
+@router.post("/{kitap_id}/nushalar", response_model=NushaIslemSonucu, status_code=201)
 def nusha_olustur(
     kitap_id: int,
     veri: NushaOlustur,
     _: KullaniciDB = Depends(get_current_kutuphaneci),
     depo: Depo = Depends(get_depo),
-) -> Nusha:
+) -> NushaIslemSonucu:
+    """Yeni nüsha rafta başlar; kitabı bekleyen varsa ilk kişiye ayrılır (`ayrilanOgrenciNo`)."""
     return depo.nusha_ekle(kitap_id, veri)

@@ -9,7 +9,7 @@ from fastapi import APIRouter, Depends, HTTPException
 
 from app.bagimliliklar import get_current_kutuphaneci, get_current_user, get_depo
 from app.depo import Depo
-from app.modeller import Odunc, OduncOlustur
+from app.modeller import IadeSonucu, Odunc, OduncOlustur
 from app.orm_modeller import KullaniciDB
 
 router = APIRouter(prefix="/oduncler", tags=["oduncler"])
@@ -44,13 +44,14 @@ def odunc_olustur(
     return depo.odunc_ver(veri)
 
 
-@router.post("/{odunc_id}/iade", response_model=Odunc)
+@router.post("/{odunc_id}/iade", response_model=IadeSonucu)
 def iade_al(
     odunc_id: int,
     _: KullaniciDB = Depends(get_current_kutuphaneci),
     depo: Depo = Depends(get_depo),
-) -> Odunc:
-    """Kütüphaneci iade alır (200). Olmayan ödünç 404, zaten iade edilmiş 409."""
+) -> IadeSonucu:
+    """Kütüphaneci iade alır (200). Olmayan ödünç 404, zaten iade edilmiş 409.
+    Kitabı bekleyen varsa nüsha sıradaki ilk kişiye ayrılır; `ayrilanOgrenciNo` onun numarası."""
     return depo.iade_al(odunc_id)
 
 

@@ -8,7 +8,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 
 from app.bagimliliklar import get_current_kutuphaneci, get_depo
 from app.depo import Depo
-from app.modeller import Nusha, NushaGuncelle
+from app.modeller import Nusha, NushaGuncelle, NushaIslemSonucu
 from app.orm_modeller import KullaniciDB
 
 router = APIRouter(prefix="/nushalar", tags=["nushalar"])
@@ -27,14 +27,16 @@ def nusha_barkodla_bul(
     return nusha
 
 
-@router.patch("/{nusha_id}", response_model=Nusha)
+@router.patch("/{nusha_id}", response_model=NushaIslemSonucu)
 def nusha_durum_guncelle(
     nusha_id: int,
     veri: NushaGuncelle,
     _: KullaniciDB = Depends(get_current_kutuphaneci),
     depo: Depo = Depends(get_depo),
-) -> Nusha:
-    """Nüshayı `rafta` ya da `kayip` yapar. Ödünçteki nüsha 409, olmayan nüsha 404."""
+) -> NushaIslemSonucu:
+    """Nüshayı `rafta` ya da `kayip` yapar. Ödünçteki nüsha 409, olmayan nüsha 404.
+    Rafa konan nüsha kitabı bekleyen ilk kişiye ayrılır (`ayrilanOgrenciNo`); ayrılmış nüsha
+    kayıp yapılırsa o rezervasyon `bekliyor`'a döner."""
     return depo.nusha_durum_guncelle(nusha_id, veri)
 
 
