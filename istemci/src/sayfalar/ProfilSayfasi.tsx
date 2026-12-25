@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { useOturum } from '../hooks/useOturum.ts';
 import { gorunenAd, profilEksikMi, useProfil } from '../hooks/useProfil.ts';
-import { profilGuncelle } from '../api/profil.ts';
+import { profilGuncelle, sifreDegistir } from '../api/profil.ts';
 import { ApiHatasi, hataMetni } from '../api/istemci.ts';
 import type { Profil } from '../tipler.ts';
 import { guvenliHedef } from '../yonlendirme.ts';
@@ -19,8 +19,8 @@ interface ProfilSayfasiDurumu {
   geldigiYer?: unknown;
 }
 
-// '/profil' (yalnız üye; KorumaliRota). Solda form (üç bilgi + değiştirilemeyen okul numarası),
-// sağda öğrenci kartı.
+// '/profil' (yalnız üye; KorumaliRota). Solda form (üç bilgi + değiştirilemeyen öğrenci numarası)
+// ve altında şifre değiştirme, sağda öğrenci kartı.
 // Girişten, kayıttan ya da kitap sayfasından yönlendirilen üye profili tamamlayınca (ya da
 // "Şimdilik geç") geldiği sayfaya, yoksa kataloğa döner. Menüden açılınca kaydedince sayfada kalır.
 export function ProfilSayfasi() {
@@ -56,13 +56,19 @@ export function ProfilSayfasi() {
       {profilDurumu.tur === 'hata' && <HataMesaji mesaj="Bilgilerin yüklenemedi. Lütfen sayfayı yenileyin." />}
       {profilDurumu.tur === 'hazir' && kullanici && (
         <div className="profil-izgara">
-          <div className="kart profil-formu-karti">
-            <ProfilFormu
-              profil={profilDurumu.profil}
-              donusAdresi={profilDurumu.profil.tamam ? null : donusAdresi}
-              onKaydedildi={kaydedilince}
-              onDegisti={() => setKaydedildi(false)}
-            />
+          <div className="profil-sol">
+            <div className="kart profil-formu-karti">
+              <ProfilFormu
+                profil={profilDurumu.profil}
+                donusAdresi={profilDurumu.profil.tamam ? null : donusAdresi}
+                onKaydedildi={kaydedilince}
+                onDegisti={() => setKaydedildi(false)}
+              />
+            </div>
+            <div className="kart profil-formu-karti">
+              <h3>Şifre değiştir</h3>
+              <SifreDegistirFormu />
+            </div>
           </div>
           <aside className="profil-kart-alani">
             <h3>Öğrenci kartın</h3>
@@ -71,7 +77,7 @@ export function ProfilSayfasi() {
               uyeNo={kullanici.id}
               okulNo={kullanici.kullaniciAdi}
             />
-            <p className="satir-alt">Kartında okul numaran yerine adın soyadın görünür.</p>
+            <p className="satir-alt">Kartında öğrenci numaran yerine adın soyadın görünür.</p>
           </aside>
         </div>
       )}
@@ -80,7 +86,7 @@ export function ProfilSayfasi() {
 }
 
 // Form alanları metin olarak tutulur; sunucuya giderken boş (ya da yalnız boşluk) olan null olur.
-// Öğrenci numarası burada yok: kayıttaki okul numarasıdır, yalnız gösterilir.
+// Öğrenci numarası burada yok: kayıtta girilir, yalnız gösterilir.
 interface ProfilAlanlari {
   adSoyad: string;
   bolum: string;
@@ -153,9 +159,9 @@ function ProfilFormu({ profil, donusAdresi, onKaydedildi, onDegisti }: ProfilFor
       </label>
       <label>
         Öğrenci numarası
-        {/* Değiştirilemez: kayıtta girilen okul numarası (readOnly: odaklanır, okunur, yazılmaz) */}
+        {/* Değiştirilemez: kayıtta girilen öğrenci numarası (readOnly: odaklanır, okunur, yazılmaz) */}
         <input readOnly aria-describedby="ogrenci-no-ipucu" value={profil.ogrenciNo ?? ''} />
-        <span id="ogrenci-no-ipucu" className="alan-ipucu">Kayıtta girdiğin okul numarası, değiştirilemez</span>
+        <span id="ogrenci-no-ipucu" className="alan-ipucu">Kayıtta girdiğin numara, değiştirilemez</span>
       </label>
       <label>
         Bölüm
@@ -184,6 +190,86 @@ function ProfilFormu({ profil, donusAdresi, onKaydedildi, onDegisti }: ProfilFor
           </Link>
         )}
       </div>
+    </form>
+  );
+}
+
+// Şifre değiştirme: mevcut şifre, yeni şifre ve tekrarı. Tekrar yalnız burada karşılaştırılır
+// (farklıysa istek gitmez). Sunucu mevcut şifre yanlışsa 400, yeni şifre kurala uymazsa 422 döner.
+function SifreDegistirFormu() {
+  const { token, oturumSuresiDoldu } = useOturum();
+  const [mevcutSifre, setMevcutSifre] = useState('');
+  const [yeniSifre, setYeniSifre] = useState('');
+  const [yeniSifreTekrar, setYeniSifreTekrar] = useState('');
+  const [gonderiliyor, setGonderiliyor] = useState(false);
+  const [hata, setHata] = useState<string | null>(null);
+  const [basari, setBasari] = useState<string | null>(null);
+
+  async function gonder(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (gonderiliyor) return; // çift gönderime karşı
+    setHata(null);
+    setBasari(null);
+    if (yeniSifre !== yeniSifreTekrar) {
+      setHata('Yeni şifreler aynı değil.');
+      return;
+    }
+    setGonderiliyor(true);
+    try {
+      await sifreDegistir(mevcutSifre, yeniSifre, token);
+      // Başarılı: alanlar temizlenir (şifre ekranda kalmasın).
+      setMevcutSifre('');
+      setYeniSifre('');
+      setYeniSifreTekrar('');
+      setBasari('Şifren değiştirildi.');
+    } catch (e) {
+      if (e instanceof ApiHatasi && e.status === 401) {
+        oturumSuresiDoldu();
+        return;
+      }
+      setHata(hataMetni(e)); // 400 "Mevcut şifre hatalı", 422 "Şifre en fazla 72 bayt olabilir"
+    } finally {
+      setGonderiliyor(false);
+    }
+  }
+
+  return (
+    <form className="panel-form" onSubmit={gonder}>
+      <label>
+        Mevcut şifre
+        <input
+          type="password"
+          autoComplete="current-password"
+          required
+          value={mevcutSifre}
+          onChange={(e) => setMevcutSifre(e.target.value)}
+        />
+      </label>
+      <label>
+        Yeni şifre
+        <input
+          type="password"
+          autoComplete="new-password"
+          required
+          value={yeniSifre}
+          onChange={(e) => setYeniSifre(e.target.value)}
+        />
+      </label>
+      <label>
+        Yeni şifre (tekrar)
+        <input
+          type="password"
+          autoComplete="new-password"
+          required
+          value={yeniSifreTekrar}
+          onChange={(e) => setYeniSifreTekrar(e.target.value)}
+        />
+      </label>
+      {hata && <p className="hata" role="alert">{hata}</p>}
+      {basari && <p className="basari" role="status">{basari}</p>}
+      <button type="submit" disabled={gonderiliyor}>
+        {gonderiliyor ? 'Değiştiriliyor…' : 'Şifreyi değiştir'}
+      </button>
     </form>
   );
 }

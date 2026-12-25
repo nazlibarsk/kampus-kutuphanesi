@@ -31,3 +31,15 @@ export interface KullaniciKayitGirdisi {
 export function kayitOl(girdi: KullaniciKayitGirdisi): Promise<Kullanici> {
   return apiPost<KullaniciKayitGirdisi, Kullanici>('/auth/kayit', girdi);
 }
+
+export interface GeciciSifre {
+  ogrenciNo: string;
+  geciciSifre: string;
+}
+
+// POST /auth/gecici-sifre (yalnız kütüphaneci) → öğrenciye yeni geçici şifre.
+// Şifre yalnız bu cevapta gelir; çağıran ekranda bir kez gösterir, hiçbir yere kaydetmez.
+// Numara yoksa ya da personel hesabıysa 404.
+export function geciciSifreUret(ogrenciNo: string, token: string | null): Promise<GeciciSifre> {
+  return apiPost<{ ogrenciNo: string }, GeciciSifre>('/auth/gecici-sifre', { ogrenciNo }, { token });
+}

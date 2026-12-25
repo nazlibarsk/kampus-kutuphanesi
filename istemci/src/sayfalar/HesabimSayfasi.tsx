@@ -117,7 +117,7 @@ export function HesabimSayfasi() {
       {kullanici?.rol === 'uye' ? (
         <section className="hesap-ust oturum-lacivert desen-halka">
           <div className="hesap-ust-sol">
-            {/* Ad soyad; boşsa (ya da profil henüz okunmadıysa) okul numarası */}
+            {/* Ad soyad; boşsa (ya da profil henüz okunmadıysa) öğrenci numarası */}
             <h2>Merhaba, {gorunenAd(profilDurumu, kullanici.kullaniciAdi)}</h2>
             <p>Ödünç alırken kütüphaneciye kartını göster.</p>
             <ul className="hesap-sayilar">

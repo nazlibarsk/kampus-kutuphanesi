@@ -4,9 +4,9 @@ import { Amblem } from './Amblem.tsx';
 import { KURUM_ADI, SITE_ADI } from '../site.ts';
 
 interface OgrenciKartiProps {
-  ad: string; // profildeki ad soyad; boşsa okul numarası (çağıran seçer)
+  ad: string; // profildeki ad soyad; boşsa öğrenci numarası (çağıran seçer)
   uyeNo: number; // = kullanıcı kimliği (token'daki sub); barkod bundan üretilir
-  okulNo: string; // = kullanıcı adı (öğrenci okul numarasıyla giriş yapar); küçük satır olarak
+  okulNo: string; // = kullanıcı adı (öğrenci, öğrenci numarasıyla giriş yapar); küçük satır olarak
 }
 
 // Hesabım'daki dijital öğrenci kartı. Barkod giriş yapan üyenin numarasından üretilir
@@ -31,7 +31,7 @@ export function OgrenciKarti({ ad, uyeNo, okulNo }: OgrenciKartiProps) {
           <div>
             <span className="ogrenci-karti-etiket">Ad</span>
             <strong>{ad}</strong>
-            <span className="ogrenci-karti-okul-no">Okul no: {okulNo}</span>
+            <span className="ogrenci-karti-okul-no">Öğrenci no: {okulNo}</span>
           </div>
           <div className="ogrenci-karti-no">
             <span className="ogrenci-karti-etiket">Üye no</span>

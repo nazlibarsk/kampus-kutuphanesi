@@ -5,7 +5,7 @@ import type { Profil } from '../tipler.ts';
 import { apiGet, apiPut } from './istemci.ts';
 
 // PUT gövdesi: üç alan birlikte gider; boş bırakılan null (sunucu siler). Öğrenci numarası
-// gönderilmez: kayıttaki okul numarasıdır, sunucu gövdede gelse de yok sayar.
+// gönderilmez: kayıttaki öğrenci numarasıdır, sunucu gövdede gelse de yok sayar.
 export interface ProfilGirdisi {
   adSoyad: string | null;
   bolum: string | null;
@@ -20,4 +20,14 @@ export function profilGetir(token: string | null, signal?: AbortSignal): Promise
 // PUT /profil → güncel profil. Geçersiz değer 422.
 export function profilGuncelle(girdi: ProfilGirdisi, token: string | null): Promise<Profil> {
   return apiPut<ProfilGirdisi, Profil>('/profil', girdi, { token });
+}
+
+// PUT /profil/sifre → 204. Mevcut şifre yanlışsa 400 (401 değil: oturum kapanmasın),
+// yeni şifre 72 bayttan uzunsa 422. "Tekrar" alanı gönderilmez, yalnız ön yüzde karşılaştırılır.
+export function sifreDegistir(mevcutSifre: string, yeniSifre: string, token: string | null): Promise<void> {
+  return apiPut<{ mevcutSifre: string; yeniSifre: string }, void>(
+    '/profil/sifre',
+    { mevcutSifre, yeniSifre },
+    { token },
+  );
 }

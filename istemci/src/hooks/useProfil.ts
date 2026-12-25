@@ -17,7 +17,7 @@ export function profilEksikMi(durum: ReturnType<typeof useProfil>['profilDurumu'
 }
 
 // Menü düğmesi, "Merhaba" yazısı ve öğrenci kartında görünen ad: profildeki ad soyad;
-// boşsa (ya da profil henüz okunmadıysa) yedek = kullanıcı adı, öğrencide okul numarası.
+// boşsa (ya da profil henüz okunmadıysa) yedek = kullanıcı adı, öğrencide öğrenci numarası.
 export function gorunenAd(durum: ReturnType<typeof useProfil>['profilDurumu'], yedek: string): string {
   return (durum.tur === 'hazir' && durum.profil.adSoyad) || yedek;
 }

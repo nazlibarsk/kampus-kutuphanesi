@@ -12,6 +12,7 @@ import { HataMesaji } from '../bilesenler/HataMesaji.tsx';
 import { OduncVerFormu } from '../bilesenler/OduncVerFormu.tsx';
 import { IadeFormu } from '../bilesenler/IadeFormu.tsx';
 import { BOS_KITAP_FORMU, KitapFormu } from '../bilesenler/KitapFormu.tsx';
+import { SifreYenileFormu } from '../bilesenler/SifreYenileFormu.tsx';
 
 interface Mesaj {
   tur: 'basari' | 'hata';
@@ -19,7 +20,8 @@ interface Mesaj {
 }
 
 // '/kutuphaneci' rotası (KorumaliRota rolGerekli="kutuphaneci").
-// Bölümler: 1 Ödünç ver, 2 İade al, 3 Ödünç listeleri (gecikmiş + aktif), 4 Yeni kitap ekle.
+// Bölümler: 1 Ödünç ver, 2 İade al, 3 Ödünç listeleri (gecikmiş + aktif), 4 Yeni kitap ekle,
+// 5 Şifre yenile (öğrenciye geçici şifre).
 // Bir ödünç/iade başarılı olunca yenilemeSayaci artar, iki liste yeniden çekilir (ders kalıbı).
 export function KutuphaneciPaneli() {
   const { token, oturumSuresiDoldu } = useOturum();
@@ -149,6 +151,12 @@ export function KutuphaneciPaneli() {
         )}
         <KitapFormu baslangic={BOS_KITAP_FORMU} dugmeMetni="Kitabı ekle" onKaydet={yeniKitapKaydet} />
       </section>
+
+      <section className="kart">
+        <h3>5. Şifre yenile</h3>
+        <p className="satir-alt">Şifresini unutan öğrenci kimliğiyle gelir; numarasını yaz, geçici şifreyi ona söyle.</p>
+        <SifreYenileFormu />
+      </section>
     </section>
   );
 }
@@ -185,7 +193,7 @@ function OduncTablosu({ oduncler, bosMesaj, iadeSuruyor, onIade }: OduncTablosuP
               <td>{odunc.kitapBaslik}</td>
               <td>{odunc.barkod}</td>
               <td>
-                {/* Okul numarası (öğrencinin kullanıcı adı) + ödünç formuna yazılan üye numarası */}
+                {/* Öğrenci numarası (öğrencinin kullanıcı adı) + ödünç formuna yazılan üye numarası */}
                 {odunc.kullaniciAdi} (üye no: {odunc.kullaniciId})
               </td>
               <td>{tarihGoster(odunc.alisTarihi)}</td>

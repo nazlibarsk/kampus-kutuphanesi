@@ -60,7 +60,7 @@ export function KayitSayfasi() {
     // hazır olsun diye istekten ÖNCE ayarlanır, hata olursa geri alınır (GirisSayfasi gibi).
     setYeniKayit(true);
     try {
-      await kayitOl(okulNo, sifre); // okul numarası kullanıcı adı alanında gider (API aynı)
+      await kayitOl(okulNo, sifre); // öğrenci numarası kullanıcı adı alanında gider (API aynı)
       // Başarılı: otomatik giriş yapıldı, yukarıdaki Navigate Profilim'e götürür.
     } catch (e) {
       setYeniKayit(false);
@@ -79,7 +79,7 @@ export function KayitSayfasi() {
         return;
       }
       if (e instanceof ApiHatasi && typeof e.detail === 'string') {
-        // 409 "Bu okul numarası zaten kayıtlı", 422 "Şifre en fazla 72 bayt olabilir"
+        // 409 "Bu öğrenci numarası zaten kayıtlı", 422 "Şifre en fazla 72 bayt olabilir"
         setHata(e.detail);
       } else if (e instanceof ApiHatasi) {
         setHata('Kayıt olurken bir hata oluştu. Lütfen tekrar deneyin.');
@@ -101,7 +101,7 @@ export function KayitSayfasi() {
       >
         <form className="oturum-form" onSubmit={submitEt}>
           <label>
-            Okul numarası
+            Öğrenci numarası
             {/* type="text" + inputMode: telefonda sayı klavyesi açılır, numara metin olarak kalır. */}
             <input
               type="text"

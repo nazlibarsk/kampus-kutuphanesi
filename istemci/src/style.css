@@ -494,6 +494,29 @@ textarea:focus-visible {
   color: var(--renk-gri); /* beyazda 5.50:1 */
 }
 
+/* "Şifreni mi unuttun?": alt çizgili, bağlantı görünümlü düğme (mavi/beyaz 5.47:1).
+   En az 44px yüksek: parmakla dokunmaya uygun. */
+.sifre-unuttum-dugme {
+  display: block;
+  min-height: 44px;
+  margin-top: 0.5rem;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--renk-mavi);
+  font-weight: 600;
+  text-decoration: underline;
+}
+
+/* Açılan açıklama: açık gri kutu, lacivert yazı (11.53:1) */
+.sifre-unuttum {
+  margin: 0.25rem 0 0;
+  padding: 0.75rem 1rem;
+  border-radius: var(--kose);
+  background-color: #EEF1F5;
+  color: var(--renk-lacivert);
+}
+
 /* ---------- Düğmeler ---------- */
 
 /* Tüm düğmelerin ortak temeli: sayfanın yazı tipi, yuvarlak köşe, el imleci */
@@ -914,7 +937,7 @@ button:disabled {
   color: var(--renk-gri); /* beyazda 5.50:1 */
 }
 
-/* Adın altında küçük satır: okul numarası (barkod üye numarasından üretilir, bu yalnız bilgi) */
+/* Adın altında küçük satır: öğrenci numarası (barkod üye numarasından üretilir, bu yalnız bilgi) */
 .ogrenci-karti-okul-no {
   margin-top: 0.15rem;
   font-size: 13px;
@@ -1693,6 +1716,41 @@ button.dolu-dugme:hover:not(:disabled) {
   border-radius: 12px;
 }
 
+/* Sol sütun: bilgi formu ve altında "Şifre değiştir" kartı */
+.profil-sol {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  min-width: 0;
+}
+
+.profil-formu-karti h3 {
+  margin: 0 0 1rem;
+}
+
+/* Panel "Şifre yenile": geçici şifre bir kez gösterilir. Açık mavi kutu, lacivert yazı (11.34:1) */
+.gecici-sifre {
+  max-width: 360px;
+  margin-top: 1rem;
+  padding: 1rem;
+  border-radius: var(--kose);
+  background-color: var(--renk-acikmavi);
+  color: var(--renk-lacivert);
+}
+
+.gecici-sifre p {
+  margin: 0 0 0.75rem;
+}
+
+/* Şifre büyük ve eşit genişlikli harflerle: öğrenciye okurken karışmasın */
+.gecici-sifre-metin {
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 1.5rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  overflow-wrap: anywhere;
+}
+
 /* Telefonda tek sütun, geniş ekranda iki sütun; hata ve düğmeler tam satır */
 .panel-form.profil-formu {
   max-width: none;
@@ -1712,7 +1770,7 @@ button.dolu-dugme:hover:not(:disabled) {
   color: #52637A; /* beyazda 6.13:1 */
 }
 
-/* Değiştirilemeyen kutu (Profilim'deki okul numarası): gri zemin, düzenlenemeyeceği belli olsun */
+/* Değiştirilemeyen kutu (Profilim'deki öğrenci numarası): gri zemin, düzenlenemeyeceği belli olsun */
 .panel-form input[readonly] {
   background-color: #EEF1F5;
   cursor: default;

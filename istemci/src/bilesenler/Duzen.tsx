@@ -47,7 +47,7 @@ export function Duzen() {
           <div className="nav-oturum">
             {kullanici ? (
               <>
-                {/* Üyede ad (ad soyad; boşsa okul numarası) Profilim'e giden yuvarlak düğme:
+                {/* Üyede ad (ad soyad; boşsa öğrenci numarası) Profilim'e giden yuvarlak düğme:
                     baş harf dairesi, profil eksikse turuncu nokta (ekran okuyucu için yazısı da var).
                     Kütüphanecinin profili yok: kullanıcı adı düz yazı kalır. */}
                 {kullanici.rol === 'uye' ? (

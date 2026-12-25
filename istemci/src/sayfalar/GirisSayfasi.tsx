@@ -3,7 +3,7 @@ import { Link, Navigate, useLocation } from 'react-router';
 import { useOturum } from '../hooks/useOturum.ts';
 import { useProfil } from '../hooks/useProfil.ts';
 import { guvenliHedef } from '../yonlendirme.ts';
-import { OKUL_NO_HATASI, OKUL_NO_UZUNLUGU, okulNumarasiGecerliMi } from '../okulNumarasi.ts';
+import { OKUL_NO_HATASI, OKUL_NO_IPUCU, OKUL_NO_UZUNLUGU, okulNumarasiGecerliMi } from '../okulNumarasi.ts';
 import { ApiHatasi } from '../api/istemci.ts';
 import type { Rol } from '../tipler.ts';
 import { Yukleniyor } from '../bilesenler/Yukleniyor.tsx';
@@ -21,18 +21,24 @@ interface GirisDurumu {
 }
 
 // Giriş türleri. "Öğrenci" yalnız ekrandaki ad; sunucudaki rol 'uye'.
-const GIRIS_TURLERI: Record<Rol, { baslik: string; aciklama: string; renk: OturumRengi; desen: 'halka' | 'daire' }> = {
+// sifreUnuttum: "Şifreni mi unuttun?" düğmesine basınca açılan açıklama.
+const GIRIS_TURLERI: Record<
+  Rol,
+  { baslik: string; aciklama: string; renk: OturumRengi; desen: 'halka' | 'daire'; sifreUnuttum: string }
+> = {
   uye: {
     baslik: 'Öğrenci Girişi',
     aciklama: 'Ödünçlerini gör, kitap rezerve et.',
     renk: 'lacivert',
     desen: 'halka',
+    sifreUnuttum: 'Öğrenci kimliğinle kütüphaneye uğra. Kütüphaneci sana geçici bir şifre versin.',
   },
   kutuphaneci: {
     baslik: 'Personel Girişi',
     aciklama: 'Ödünç ver, iade al, kitapları yönet.',
     renk: 'yesil',
     desen: 'daire',
+    sifreUnuttum: 'Personel şifreleri sistem yöneticisi tarafından yenilenir. Yöneticine başvur.',
   },
 };
 
@@ -51,6 +57,8 @@ export function GirisSayfasi() {
   const [sifre, setSifre] = useState('');
   const [hata, setHata] = useState<string | null>(null);
   const [gonderiliyor, setGonderiliyor] = useState(false);
+  // "Şifreni mi unuttun?" açıklaması açık mı?
+  const [unuttumAcik, setUnuttumAcik] = useState(false);
   // Bu formla az önce giriş yapıldı mı? (Önceden giriş yapmış biri /giris'e gelirse
   // eskisi gibi kataloğa gider; yalnız yeni giriş yapan personel panele gider.)
   const [yeniGiris, setYeniGiris] = useState(false);
@@ -89,7 +97,7 @@ export function GirisSayfasi() {
     e.preventDefault();
     if (gonderiliyor || tur === null) return; // çift gönderime karşı
     setHata(null);
-    // Öğrenci girişi okul numarasıyla: kurala uymuyorsa sunucuya istek gitmez.
+    // Öğrenci girişi öğrenci numarasıyla: kurala uymuyorsa sunucuya istek gitmez.
     if (tur === 'uye' && !okulNumarasiGecerliMi(kullaniciAdi)) {
       setHata(OKUL_NO_HATASI);
       return;
@@ -104,7 +112,7 @@ export function GirisSayfasi() {
     } catch (e) {
       setYeniGiris(false);
       if (e instanceof ApiHatasi && e.status === 401) {
-        setHata(tur === 'uye' ? 'Okul numarası ya da şifre hatalı.' : 'Kullanıcı adı ya da şifre hatalı.');
+        setHata(tur === 'uye' ? 'Öğrenci numarası ya da şifre hatalı.' : 'E-posta ya da şifre hatalı.');
       } else if (e instanceof ApiHatasi) {
         setHata('Giriş yapılırken bir hata oluştu. Lütfen tekrar deneyin.');
       } else {
@@ -119,6 +127,7 @@ export function GirisSayfasi() {
     setTur(null);
     setSifre('');
     setHata(null);
+    setUnuttumAcik(false);
   }
 
   // Kayıt bağlantıları geldiği sayfayı (ör. bir kitap) taşır: kayıttan sonra Profilim oraya döner.
@@ -172,14 +181,15 @@ export function GirisSayfasi() {
           ‹ Giriş türünü değiştir
         </button>
         <form className="oturum-form" onSubmit={submitEt}>
-          {/* Öğrenci: okul numarası (type="text" + inputMode: telefonda sayı klavyesi açılır,
-              metin olarak kalır). Personel: kullanıcı adı. Sunucuya ikisi de username. */}
+          {/* Öğrenci: öğrenci numarası (type="text" + inputMode: telefonda sayı klavyesi açılır,
+              metin olarak kalır). Personel: e-posta (type="email"). Sunucuya ikisi de username. */}
           <label>
-            {tur === 'uye' ? 'Okul numarası' : 'Kullanıcı adı'}
+            {tur === 'uye' ? 'Öğrenci numarası' : 'Personel e-posta'}
             <input
-              type="text"
+              type={tur === 'uye' ? 'text' : 'email'}
               inputMode={tur === 'uye' ? 'numeric' : undefined}
               maxLength={tur === 'uye' ? OKUL_NO_UZUNLUGU : undefined}
+              placeholder={tur === 'uye' ? OKUL_NO_IPUCU : 'ad@example.com'}
               autoComplete="username"
               required
               autoFocus
@@ -202,6 +212,21 @@ export function GirisSayfasi() {
             {gonderiliyor ? 'Giriş yapılıyor…' : 'Giriş Yap'}
           </button>
         </form>
+        {/* Bağlantı görünümlü düğme (sayfa değişmez): açıklama hemen altında açılır/kapanır */}
+        <button
+          type="button"
+          className="sifre-unuttum-dugme"
+          aria-expanded={unuttumAcik}
+          aria-controls="sifre-unuttum"
+          onClick={() => setUnuttumAcik(!unuttumAcik)}
+        >
+          Şifreni mi unuttun?
+        </button>
+        {unuttumAcik && (
+          <p id="sifre-unuttum" className="sifre-unuttum">
+            {secilen.sifreUnuttum}
+          </p>
+        )}
         {tur === 'uye' ? (
           <p className="oturum-alt">
             Hesabınız yok mu?{' '}
