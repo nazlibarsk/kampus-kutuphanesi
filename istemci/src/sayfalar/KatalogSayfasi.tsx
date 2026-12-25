@@ -1,6 +1,7 @@
+import { useRef, useState, type FormEvent } from 'react';
 import { useLocation, useSearchParams } from 'react-router';
 import { useVeri } from '../hooks/useVeri.ts';
-import { kitaplariGetir, SAYFA_BOYUTU } from '../api/kitaplar.ts';
+import { ARAMA_SINIRI, kitaplariGetir, SAYFA_BOYUTU } from '../api/kitaplar.ts';
 import { KATEGORILER } from '../kategoriler.ts';
 import { SITE_SLOGANI } from '../site.ts';
 import type { Kitap } from '../tipler.ts';
@@ -15,28 +16,64 @@ function sayfaNumarasi(deger: string | null): number {
   return Number.isInteger(sayi) && sayi >= 1 ? sayi : 1;
 }
 
-// '/' rotası. Kategori ve sayfa URL'de tutulur (useSearchParams): sayfa yenilenince
+// '/' rotası. Kategori, arama (q) ve sayfa URL'de tutulur (useSearchParams): sayfa yenilenince
 // ya da bağlantı paylaşılınca görünüm korunur. setParametreler tarih kaydına yeni
 // bir giriş EKLER; tarayıcının geri düğmesi önceki listeye döner.
 export function KatalogSayfasi() {
   const [parametreler, setParametreler] = useSearchParams();
   const kategori = parametreler.get('kategori') ?? '';
+  // Adresten 100 karakterden uzun q gelirse kırpılır (sunucuya 422'lik istek gitmez)
+  const q = (parametreler.get('q') ?? '').trim().slice(0, ARAMA_SINIRI);
   const sayfa = sayfaNumarasi(parametreler.get('sayfa'));
   // Kitap silindikten sonra KitapYonetimi buraya { bilgi: '"..." silindi.' } ile gelir.
   // Kategori/sayfa değişince yeni tarih kaydında state olmadığı için mesaj kaybolur.
   const bilgi = (useLocation().state as { bilgi?: unknown } | null)?.bilgi;
 
+  // Kutudaki yazı (kontrollü form). Arama yalnız "Ara"ya ya da Enter'a basınca adrese yazılır;
+  // her harfte istek gitmez. Adresteki q değişince (geri düğmesi, "Aramayı temizle") kutu da
+  // ona döner: önceki q saklanır, değiştiyse render sırasında güncellenir (efekt gerekmez).
+  const [yazilan, setYazilan] = useState(q);
+  const [oncekiQ, setOncekiQ] = useState(q);
+  if (q !== oncekiQ) {
+    setOncekiQ(q);
+    setYazilan(q);
+  }
+  const aramaKutusu = useRef<HTMLInputElement>(null);
+
   const durum = useVeri<Kitap[]>(
-    (signal) => kitaplariGetir({ kategori, sayfa }, signal),
-    [kategori, sayfa],
+    (signal) => kitaplariGetir({ kategori, sayfa, q }, signal),
+    [kategori, sayfa, q],
   );
 
-  // Kategori değişince 1. sayfaya dönülür; "Tümü" seçilince kategori adresten çıkar.
+  // Adresi kurar: boş değerler adrese yazılmaz; her değişiklikte 1. sayfa.
+  function adresiGuncelle(yeniKategori: string, yeniQ: string) {
+    const yeni = new URLSearchParams();
+    if (yeniKategori) yeni.set('kategori', yeniKategori);
+    if (yeniQ) yeni.set('q', yeniQ);
+    yeni.set('sayfa', '1');
+    // Aynı arama tekrar gönderilirse tarih kaydına gereksiz giriş eklenmez
+    if (yeni.toString() !== parametreler.toString()) {
+      setParametreler(yeni);
+    }
+  }
+
+  function aramaGonder(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    adresiGuncelle(kategori, yazilan.trim());
+  }
+
+  function aramayiTemizle() {
+    setYazilan('');
+    adresiGuncelle(kategori, '');
+    aramaKutusu.current?.focus();
+  }
+
+  // Kategori değişince 1. sayfaya dönülür, arama korunur; "Tümü" seçilince kategori adresten çıkar.
   // Zaten seçili düğmeye basılırsa hiçbir şey olmaz (eski açılır listedeki gibi):
   // tarih kaydına gereksiz giriş eklenmez, geri düğmesi aynı çalışır.
   function kategoriDegistir(yeniKategori: string) {
     if (yeniKategori === kategori) return;
-    setParametreler(yeniKategori ? { kategori: yeniKategori, sayfa: '1' } : { sayfa: '1' });
+    adresiGuncelle(yeniKategori, q);
   }
 
   function sayfayaGit(yeniSayfa: number) {
@@ -56,6 +93,32 @@ export function KatalogSayfasi() {
       <h2>Katalog</h2>
       <p className="sayfa-slogani">{SITE_SLOGANI}</p>
       {typeof bilgi === 'string' && <p className="bilgi" role="status">{bilgi}</p>}
+
+      {/* E4 metin araması: başlık ya da yazar (sunucuda büyük/küçük harf ve Türkçe harf fark etmez) */}
+      <form className="katalog-arama" role="search" onSubmit={aramaGonder}>
+        <label htmlFor="katalog-arama-kutusu" className="ekran-okuyucu">
+          Kitap adı ya da yazar
+        </label>
+        <input
+          id="katalog-arama-kutusu"
+          ref={aramaKutusu}
+          type="search"
+          placeholder="Kitap adı ya da yazar"
+          maxLength={ARAMA_SINIRI}
+          autoComplete="off"
+          value={yazilan}
+          onChange={(e) => setYazilan(e.target.value)}
+        />
+        <button type="submit">Ara</button>
+      </form>
+      {q && (
+        <div className="arama-bilgisi">
+          <p>“{q}” için sonuçlar</p>
+          <button type="button" className="ikincil-dugme" onClick={aramayiTemizle}>
+            Aramayı temizle
+          </button>
+        </div>
+      )}
 
       {/* Kategori düğmeleri: seçili olan aria-pressed="true" (ekran okuyucu "basılı" der) */}
       <div className="kategori-dugmeleri" role="group" aria-label="Kategori">
@@ -78,9 +141,11 @@ export function KatalogSayfasi() {
           <p>
             {sayfa > 1
               ? 'Bu sayfada kitap yok.'
-              : kategori
-                ? 'Bu kategoride kitap yok.'
-                : 'Katalogda henüz kitap yok.'}
+              : q
+                ? 'Aramana uyan kitap yok.'
+                : kategori
+                  ? 'Bu kategoride kitap yok.'
+                  : 'Katalogda henüz kitap yok.'}
           </p>
         ) : (
           <div className="kitap-listesi">
@@ -90,6 +155,7 @@ export function KatalogSayfasi() {
           </div>
         ))}
 
+      {/* Sonraki: dönen liste 20'den kısaysa son sayfa (aramada da aynı kural) */}
       <nav className="sayfalama" aria-label="Sayfalar">
         <button type="button" disabled={sayfa <= 1} onClick={() => sayfayaGit(sayfa - 1)}>
           ‹ Önceki

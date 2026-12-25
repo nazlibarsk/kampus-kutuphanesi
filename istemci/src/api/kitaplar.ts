@@ -16,21 +16,28 @@ export interface KitapOlusturGirdisi {
   ozet: string | null; // boş bırakılırsa null (PUT tam değiştirir: null özeti siler)
 }
 
+// Arama yazısının en çok uzunluğu (sunucudaki Query(max_length=100) ile aynı)
+export const ARAMA_SINIRI = 100;
+
 export interface KatalogSorgusu {
   kategori: string; // '' → tüm kategoriler
   sayfa: number;
+  q?: string; // E4 metin araması (başlık ya da yazar); boşsa gönderilmez
 }
 
-// GET /kitaplar?kategori=&sayfa=&boyut= → KitapListeOgesi[] (herkese açık; nüsha sayılarıyla).
+// GET /kitaplar?kategori=&q=&sayfa=&boyut= → KitapListeOgesi[] (herkese açık; nüsha sayılarıyla).
 // Sorgu dizesi URLSearchParams ile kurulur: "Bilgisayar & Yazılım" gibi
 // & içeren değerler elle birleştirmede bozulurdu (ödev §1.7 Adım 4).
 export function kitaplariGetir(
-  { kategori, sayfa }: KatalogSorgusu,
+  { kategori, sayfa, q }: KatalogSorgusu,
   signal?: AbortSignal,
 ): Promise<KitapListeOgesi[]> {
   const sorgu = new URLSearchParams({ sayfa: String(sayfa), boyut: String(SAYFA_BOYUTU) });
   if (kategori) {
     sorgu.set('kategori', kategori);
+  }
+  if (q && q.trim()) {
+    sorgu.set('q', q.trim());
   }
   return apiGet<KitapListeOgesi[]>(`/kitaplar?${sorgu.toString()}`, { signal });
 }
