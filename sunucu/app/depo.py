@@ -5,7 +5,7 @@ Kayıt değiştiren metotlar hata durumunda burada HTTPException fırlatır
 (ödev §1.7 `odunc_ver` örneğindeki gibi).
 """
 
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 
 from fastapi import HTTPException
 from sqlalchemy import String, func, or_, select
@@ -110,7 +110,9 @@ class Depo:
         return KitapDetay(**kitap.model_dump(), nushalar=nushalar, rafta_sayisi=rafta_sayisi)
 
     def kitap_ekle(self, veri: KitapOlustur) -> Kitap:
-        kitap_db = KitapDB(**veri.model_dump())
+        alanlar = veri.model_dump()
+        alanlar["beklenen_tarih"] = self._beklenen_tarih_denetle(veri.beklenen_tarih, None, False)
+        kitap_db = KitapDB(**alanlar)
         self.db.add(kitap_db)
         self._isbn_cakismasini_yakala()
         self.db.refresh(kitap_db)
@@ -120,11 +122,39 @@ class Depo:
         kitap_db = self.db.get(KitapDB, kitap_id)
         if kitap_db is None:
             raise HTTPException(status_code=404, detail="Kitap bulunamadı")
-        for alan, deger in veri.model_dump().items():
+        alanlar = veri.model_dump()
+        alanlar["beklenen_tarih"] = self._beklenen_tarih_denetle(
+            veri.beklenen_tarih, kitap_db.beklenen_tarih, len(kitap_db.nushalar) > 0
+        )
+        for alan, deger in alanlar.items():
             setattr(kitap_db, alan, deger)
         self._isbn_cakismasini_yakala()
         self.db.refresh(kitap_db)
         return Kitap.model_validate(kitap_db, from_attributes=True)
+
+    @staticmethod
+    def _beklenen_tarih_denetle(yeni: date | None, eski: str | None, nusha_var: bool) -> str | None:
+        """Beklenen tarihi ISO metne çevirir (saklama biçimi). Boşsa None.
+        Nüshası olan kitap "yakında" olamaz (409). Yeni ya da değişen tarih bugünden önceyse 422;
+        değişmediyse geçmiş tarih kalabilir (tarihi geçmiş kitabın adı düzeltilebilsin)."""
+        if yeni is None:
+            return None
+        metin = yeni.isoformat()
+        if nusha_var:
+            raise HTTPException(status_code=409, detail="Nüshası olan kitaba beklenen tarih verilemez")
+        if metin != eski and yeni < date.today():
+            raise HTTPException(status_code=422, detail="Beklenen tarih bugünden önce olamaz")
+        return metin
+
+    def yakinda_listele(self) -> list[Kitap]:
+        """Yakında gelecek kitaplar: beklenen tarihi dolu ve hiç nüshası olmayanlar,
+        en yakın tarih üstte. `~KitapDB.nushalar.any()` = "hiç nüshası yok" (SQL NOT EXISTS)."""
+        stmt = (
+            select(KitapDB)
+            .where(KitapDB.beklenen_tarih.is_not(None), ~KitapDB.nushalar.any())
+            .order_by(KitapDB.beklenen_tarih, KitapDB.id)
+        )
+        return [Kitap.model_validate(k, from_attributes=True) for k in self.db.execute(stmt).scalars().all()]
 
     def kitap_sil(self, kitap_id: int) -> None:
         """Aktif ödüncü olan kitap silinemez (409). Yoksa cascade ile nüshaları,
@@ -159,10 +189,14 @@ class Depo:
     def nusha_ekle(self, kitap_id: int, veri: NushaOlustur) -> Nusha:
         # Kitap commit'ten ÖNCE kontrol edilir: yoksa 404. Böylece aşağıdaki
         # IntegrityError yalnız barkod çakışması (409) olabilir, FK hatası değil.
-        if self.db.get(KitapDB, kitap_id) is None:
+        kitap_db = self.db.get(KitapDB, kitap_id)
+        if kitap_db is None:
             raise HTTPException(status_code=404, detail="Kitap bulunamadı")
         nusha_db = NushaDB(kitap_id=kitap_id, durum="rafta", **veri.model_dump())
         self.db.add(nusha_db)
+        # Yakında beklenen kitap geldi: beklenen tarih AYNI commit'te boşalır, kitap
+        # "yakında" listesinden çıkar (barkod çakışırsa rollback ikisini de geri alır).
+        kitap_db.beklenen_tarih = None
         try:
             self.db.commit()
         except IntegrityError:
@@ -448,6 +482,10 @@ class Depo:
         kitap_db = self.db.get(KitapDB, veri.kitap_id)
         if kitap_db is None:
             raise HTTPException(status_code=404, detail="Kitap bulunamadı")
+        # Henüz gelmemiş ("yakında") kitap rezerve edilemez: ödev Z6 "rafta nüshası kalmamış"
+        # kitap der; hiç gelmemiş kitabın sırası olmaz.
+        if kitap_db.beklenen_tarih is not None and not kitap_db.nushalar:
+            raise HTTPException(status_code=409, detail="Bu kitap henüz kütüphaneye gelmedi")
         uye = self.db.get(KullaniciDB, kullanici_id)  # token'dan geldiği için vardır
         if uye is None or not self.profil_tamam_mi(uye):
             raise HTTPException(status_code=409, detail="Önce profil bilgilerini tamamlamalısın.")
@@ -485,6 +523,17 @@ class Depo:
         )
         return [self._rezervasyon_cevabi(r) for r in self.db.execute(stmt).scalars().all()]
 
+    def aktif_rezervasyonlar_listele(self) -> list[Rezervasyon]:
+        """Kütüphaneci için bütün aktif (`bekliyor`/`hazir`) rezervasyonlar, SIRA KURALIYLA:
+        önce gelen önde (`olusturma_zamani`, eşitse `id`). Bir kitabı bekleyenlerin ilki
+        bu sıradaki ilk kayıttır."""
+        stmt = (
+            select(RezervasyonDB)
+            .where(RezervasyonDB.durum.in_(AKTIF_REZERVASYON_DURUMLARI))
+            .order_by(RezervasyonDB.olusturma_zamani, RezervasyonDB.id)
+        )
+        return [self._rezervasyon_cevabi(r) for r in self.db.execute(stmt).scalars().all()]
+
     def rezervasyon_iptal_et(self, rez_id: int) -> None:
         """Kayıt SİLİNMEZ, durumu `iptal` olur. Zaten kapanmışsa 409 (karar 6).
         Varlık (404) ve sahiplik (403) rotada denetlenir (ders kodundaki `bilet_iptal` gibi)."""
@@ -503,4 +552,5 @@ class Depo:
             olusturma_zamani=rezervasyon_db.olusturma_zamani,
             durum=rezervasyon_db.durum,
             kitap_baslik=rezervasyon_db.kitap.baslik,
+            kullanici_adi=rezervasyon_db.kullanici.kullanici_adi,
         )

@@ -26,6 +26,17 @@ def kitap_liste(
     return depo.kitap_listele(sayfa=sayfa, boyut=boyut, kategori=kategori, q=q)
 
 
+# Sabit yollu rota `/{kitap_id}`'den ÖNCE: yoksa "yakinda" kitap kimliği sanılırdı (422).
+@router.get("/yakinda", response_model=list[Kitap])
+def kitaplar_yakinda(
+    _: KullaniciDB = Depends(get_current_kutuphaneci),
+    depo: Depo = Depends(get_depo),
+) -> list[Kitap]:
+    """Yalnız kütüphaneci: yakında gelecek kitaplar (beklenen tarihi dolu, hiç nüshası yok),
+    en yakın tarih üstte. Ödevin uç nokta tablosunda yok, ek uç nokta."""
+    return depo.yakinda_listele()
+
+
 @router.get("/{kitap_id}", response_model=KitapDetay)
 def kitap_detay(kitap_id: int, depo: Depo = Depends(get_depo)) -> KitapDetay:
     """Kitap + nüshaları + rafta sayısı: herkese açık."""

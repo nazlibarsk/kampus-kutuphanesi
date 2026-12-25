@@ -5,6 +5,7 @@ yazılır, JSON'da camelCase kullanılır (ör. `son_iade_tarihi` → `sonIadeTa
 Girdi modelleri `...Olustur`, sunucunun döndürdüğü çıktı modelleri yalın addır.
 """
 
+from datetime import date
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
@@ -172,6 +173,10 @@ class KitapOlustur(KamelModel):
     kategori: str = Field(min_length=1)
     # İsteğe bağlı kısa tanıtım (ödev §1.4'te "önerilen" alanlara ek). Boş olabilir.
     ozet: str | None = Field(default=None, max_length=2000)
+    # Henüz gelmemiş kitabın beklenen geliş günü ("2027-01-05"); doluysa kitap "yakında".
+    # Bugünden önce olamaz (değişmediyse düzenlemede kalabilir) ve nüshası olan kitaba
+    # verilemez: bu iki kural Depo'da (eski değer ve nüshalar orada bilinir).
+    beklenen_tarih: date | None = None
 
 
 class Kitap(KitapOlustur):
@@ -265,3 +270,4 @@ class Rezervasyon(RezervasyonOlustur):
     durum: RezervasyonDurumu = "bekliyor"
     # Ekranda göstermek için (ilişkiden doldurulur; girdi modelinde YOK):
     kitap_baslik: str
+    kullanici_adi: str  # öğrenci numarası (kütüphaneci panelindeki "Takip" sekmesi)

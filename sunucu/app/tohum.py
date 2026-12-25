@@ -233,6 +233,13 @@ OZETLER = {
 # Tutunamayanlar ve Sapiens tek nüshalı: nüsha ödünçte olunca rafta nüsha kalmaz.
 NUSHA_SAYISI = {"Tutunamayanlar": 1, "Sapiens": 1, "Huzur": 2}
 
+# Yakında gelecek kitaplar (nüshasız): başlık, yazar, yıl, kategori, kaç gün sonra gelecek.
+GELECEK_KITAPLAR = [
+    ("Beyaz Kale", "Orhan Pamuk", 1985, "Roman", 10),
+    ("Bir Bilim Adamının Romanı", "Oğuz Atay", 1975, "Roman", 17),
+    ("Cesur Yeni Dünya", "Aldous Huxley", 1932, "Roman", -4),
+]
+
 
 def tohum_verisi_ekle(db: Session) -> None:
     """Veritabanı BOŞSA hesapları, kitapları, nüshaları, ödünçleri ve bir
@@ -278,6 +285,15 @@ def tohum_verisi_ekle(db: Session) -> None:
                           for no in range(1, adet + 1)]
         db.add(kitap)
         nushalar[baslik] = kitap.nushalar
+
+    # --- Yakında gelecek kitaplar: nüshasız, beklenen tarih tohumun çalıştığı güne göre.
+    # Biri bilerek geçmişte (-4 gün): paneldeki kırmızı "Tarihi 4 gün geçti" görünsün
+    # (tohum API'den geçmez; arayüzden geçmiş tarih girilemez, 422).
+    bugun = simdi.date()
+    for sira, (baslik, yazar, yil, kategori, kac_gun_sonra) in enumerate(GELECEK_KITAPLAR, start=1):
+        db.add(KitapDB(baslik=baslik, yazar=yazar, isbn=f"978-000-001-{sira:03d}",
+                       yayin_yili=yil, kategori=kategori,
+                       beklenen_tarih=(bugun + timedelta(days=kac_gun_sonra)).isoformat()))
 
     # --- Farklı durumda nüshalar: bir kayıp (kitabın diğer nüshası rafta kalır) ---
     nushalar["Huzur"][0].durum = "kayip"

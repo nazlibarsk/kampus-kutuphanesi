@@ -5,12 +5,22 @@
 
 from fastapi import APIRouter, Depends, HTTPException
 
-from app.bagimliliklar import get_current_user, get_current_uye, get_depo
+from app.bagimliliklar import get_current_kutuphaneci, get_current_user, get_current_uye, get_depo
 from app.depo import Depo
 from app.modeller import Rezervasyon, RezervasyonOlustur
 from app.orm_modeller import KullaniciDB
 
 router = APIRouter(prefix="/rezervasyonlar", tags=["rezervasyonlar"])
+
+
+@router.get("", response_model=list[Rezervasyon])
+def rezervasyonlar_aktif(
+    _: KullaniciDB = Depends(get_current_kutuphaneci),
+    depo: Depo = Depends(get_depo),
+) -> list[Rezervasyon]:
+    """Yalnız kütüphaneci, yalnız okur (panelin "Takip" sekmesi): bütün `bekliyor`/`hazir`
+    rezervasyonlar, sıra kuralıyla (önce gelen önde). Ödevin uç nokta tablosunda yok, ek uç nokta."""
+    return depo.aktif_rezervasyonlar_listele()
 
 
 @router.get("/benim", response_model=list[Rezervasyon])

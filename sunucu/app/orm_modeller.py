@@ -55,6 +55,9 @@ class KitapDB(Base):
     yayin_yili: Mapped[int]
     kategori: Mapped[str]
     ozet: Mapped[str | None]  # isteğe bağlı tanıtım metni; boş olabilir (NULL)
+    # Henüz gelmemiş kitabın beklenen geliş günü (ISO "2027-01-05"). Dolu ve hiç nüshası
+    # yoksa kitap "yakında" sayılır; ilk nüsha eklenince aynı işlemde boşalır.
+    beklenen_tarih: Mapped[str | None]
 
     # Kitap silinince nüshaları ve rezervasyonları da silinir.
     # (Aktif ödüncü olan kitabın silinmesini rota 409 ile engeller.)
