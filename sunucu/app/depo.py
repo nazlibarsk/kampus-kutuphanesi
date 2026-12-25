@@ -242,7 +242,7 @@ class Depo:
         return [self._odunc_cevabi(o) for o in oduncler_db]
 
     def _odunc_cevabi(self, odunc_db: OduncDB) -> Odunc:
-        """ORM ödünç kaydını cevaba çevirir. Barkod, kitap adı ve kullanıcı adı
+        """ORM ödünç kaydını cevaba çevirir. Barkod, kitap kimliği/adı ve kullanıcı adı
         ORM'de ödüncün kendi alanı değildir; ilişkilerden doldurulur
         (KitapDetay'daki rafta_sayisi gibi elle kurulur)."""
         return Odunc(
@@ -254,6 +254,7 @@ class Depo:
             iade_tarihi=odunc_db.iade_tarihi,
             durum=odunc_db.durum,
             barkod=odunc_db.nusha.barkod,
+            kitap_id=odunc_db.nusha.kitap_id,
             kitap_baslik=odunc_db.nusha.kitap.baslik,
             kullanici_adi=odunc_db.kullanici.kullanici_adi,
         )

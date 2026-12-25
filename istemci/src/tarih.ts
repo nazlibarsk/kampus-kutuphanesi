@@ -14,6 +14,18 @@ export function gecikmisMi(odunc: Odunc): boolean {
   return odunc.durum === 'aktif' && tarihOku(odunc.sonIadeTarihi) < new Date();
 }
 
+// Bugünden verilen tarihe kaç TAKVİM GÜNÜ var (saat önemsiz): 0 = bugün,
+// pozitif = ileride, negatif = geçti. Her iki tarih yerel gün başına indirgenip
+// Date.UTC ile karşılaştırılır; yaz saati geçişinde bir günün 23/25 saat olması
+// sonucu bozmaz. Hesabım'daki "10 gün kaldı" / "7 gün gecikti" bu fonksiyondan.
+export function gunFarki(iso: string): number {
+  const hedef = tarihOku(iso);
+  const bugun = new Date();
+  const hedefGun = Date.UTC(hedef.getFullYear(), hedef.getMonth(), hedef.getDate());
+  const bugunGun = Date.UTC(bugun.getFullYear(), bugun.getMonth(), bugun.getDate());
+  return Math.round((hedefGun - bugunGun) / 86_400_000); // bir gün = 86 400 000 ms
+}
+
 // Ekranda gün olarak gösterim: "05.12.2026" (tarayıcının kendi tr-TR biçimi).
 export function tarihGoster(iso: string): string {
   return tarihOku(iso).toLocaleDateString('tr-TR');

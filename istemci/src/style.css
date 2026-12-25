@@ -725,6 +725,290 @@ button:disabled {
   padding: 0.25rem 0.75rem;
 }
 
+/* ---------- Hesabım ---------- */
+
+/* Üst kart (yalnız öğrenci): lacivert zemin + halka deseni; dar ekranda dijital
+   kart alta geçer (flex-wrap). Beyaz yazı desenli lacivertte en az 5.79:1. */
+.hesap-ust {
+  --m: rgba(255, 255, 255, 0.15);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1.5rem 2rem;
+  padding: 1.5rem 1.25rem;
+  border-radius: 14px;
+  background-color: var(--oturum-renk);
+  color: #FFFFFF;
+  box-shadow: 0 10px 26px rgba(11, 46, 82, 0.18);
+  margin-bottom: 2rem;
+}
+
+.hesap-ust-sol {
+  flex: 1 1 20rem;
+  min-width: 0;
+}
+
+.bolum .hesap-ust h2 {
+  font-size: 32px;
+  line-height: 1.2;
+  margin: 0 0 0.35rem;
+}
+
+.hesap-ust p {
+  margin: 0;
+}
+
+/* Üç sayı yan yana; dar ekranda da üç eşit sütun (taşmaz, etiket alt satıra geçer) */
+.hesap-sayilar {
+  list-style: none;
+  padding: 0;
+  margin: 1.75rem 0 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.hesap-sayilar li {
+  display: flex;
+  flex-direction: column;
+}
+
+.hesap-sayi {
+  font-size: 34px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+/* Dijital öğrenci kartı: beyaz, 360px (dar ekranda kutuya sığar) */
+.ogrenci-karti {
+  flex: 0 1 360px;
+  width: 360px;
+  max-width: 100%;
+  min-height: 220px;
+  border-radius: 12px;
+  overflow: hidden;
+  background-color: #FFFFFF;
+  color: var(--renk-lacivert);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
+}
+
+/* Sarı şerit: #2E2200 yazı #FFC95C zeminde 10.23:1 */
+.ogrenci-karti-serit {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.6rem 1.25rem;
+  background-color: #FFC95C;
+  color: #2E2200;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.ogrenci-karti-govde {
+  padding: 0.85rem 1.25rem 0.75rem;
+}
+
+.ogrenci-karti-bilgi {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.6rem;
+}
+
+.ogrenci-karti-bilgi > div {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.ogrenci-karti-bilgi strong {
+  font-size: 23px;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.ogrenci-karti-no {
+  text-align: right;
+}
+
+.ogrenci-karti-etiket {
+  font-size: 13px;
+  color: var(--renk-gri); /* beyazda 5.50:1 */
+}
+
+.barkod {
+  display: block;
+  width: 100%;
+  height: 64px;
+}
+
+.barkod-numara {
+  margin: 0.3rem 0 0;
+  text-align: center;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 4px;
+}
+
+/* Bölümler */
+.hesap-bolumu {
+  margin-bottom: 2.25rem;
+}
+
+.hesap-bolumu h3 {
+  font-size: 1.4rem;
+  margin: 0 0 1rem;
+}
+
+/* "Elindeki kitaplar": telefonda tek, geniş ekranda iki sütun */
+.odunc-kartlari {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1.25rem;
+}
+
+.odunc-karti {
+  display: flex;
+  gap: 1.25rem;
+  padding: 1.25rem;
+  background-color: var(--renk-kart);
+  border: 1px solid var(--renk-acikgri);
+  border-radius: 12px;
+}
+
+/* Gecikmiş: kırmızımsı kenar (yazı da "… gün gecikti" der) */
+.odunc-karti-gecikmis {
+  border-color: #E3A3AD;
+}
+
+.odunc-karti-bilgi {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.odunc-karti-bilgi h4 {
+  margin: 0 0 0.3rem;
+  font-size: 1.1rem;
+  overflow-wrap: anywhere;
+}
+
+.odunc-karti-bilgi h4 a {
+  color: var(--renk-lacivert);
+  text-decoration: none;
+}
+
+.odunc-karti-bilgi h4 a:hover {
+  text-decoration: underline;
+}
+
+.odunc-karti-bilgi p {
+  margin: 0 0 0.4rem;
+}
+
+.odunc-karti-bilgi .rozet {
+  margin-top: auto; /* etiket kartın altına yaslanır */
+  font-weight: 700;
+}
+
+/* Kapak boyutları (KitapKapagi aynı bileşen; burada yalnız ölçü ve yazı küçülür) */
+.kapak-104 {
+  flex: 0 0 104px;
+}
+
+.kapak-104 .kitap-kapagi {
+  padding: 12px 8px 10px 14px;
+  box-shadow: inset 5px 0 0 rgba(0, 0, 0, 0.18), 0 5px 12px rgba(11, 46, 82, 0.22);
+}
+
+.kapak-104 .kapak-baslik {
+  font-size: 14px;
+  line-height: 17px;
+  -webkit-line-clamp: 4;
+  line-clamp: 4;
+}
+
+.kapak-44 {
+  flex: 0 0 44px;
+}
+
+.kapak-30 {
+  flex: 0 0 30px;
+}
+
+.kapak-44 .kitap-kapagi,
+.kapak-30 .kitap-kapagi {
+  padding: 0;
+  border-radius: 2px 4px 4px 2px;
+  box-shadow: inset 3px 0 0 rgba(0, 0, 0, 0.18);
+}
+
+/* Rezervasyon ve geri verilenler: tek beyaz kutuda satırlar */
+.satir-listesi {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  background-color: var(--renk-kart);
+  border: 1px solid var(--renk-acikgri);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.liste-satiri {
+  display: flex;
+  flex-wrap: wrap; /* dar ekranda rozet ve düğme alt satıra geçer */
+  align-items: center;
+  gap: 0.75rem 1rem;
+  padding: 0.9rem 1.25rem;
+}
+
+.liste-satiri + .liste-satiri {
+  border-top: 1px solid var(--renk-acikgri);
+}
+
+.satir-metin {
+  flex: 1 1 12rem;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  overflow-wrap: anywhere;
+}
+
+.satir-baslik {
+  font-weight: 700;
+  font-size: 1.05rem;
+}
+
+.satir-alt,
+.satir-tarih {
+  color: #52637A; /* beyazda 6.13:1 */
+}
+
+.satir-alt {
+  font-size: 0.95rem;
+}
+
+.satir-islem {
+  min-width: 6.5rem;
+  display: flex;
+  justify-content: flex-end;
+}
+
+/* "İptal et": beyaz zemin, mavi kenar ve yazı (5.47:1) */
+.ikincil-dugme {
+  padding: 0.45rem 1rem;
+  border: 1px solid var(--renk-mavi);
+  background-color: var(--renk-kart);
+  color: var(--renk-mavi);
+  font-weight: 600;
+}
+
+.ikincil-dugme:hover:not(:disabled) {
+  background-color: var(--renk-acikmavi);
+}
+
 /* ---------- Durum rozetleri ----------
    Yazı her zaman var (Rafta, Gecikmiş ...); renk yalnız yardımcı. */
 .rozet {
@@ -743,7 +1027,8 @@ button:disabled {
 }
 
 .rozet-oduncte,
-.rozet-bekliyor {
+.rozet-bekliyor,
+.rozet-songun {
   background-color: #FBEBD3;
   color: #7A4512;
 }
@@ -833,6 +1118,14 @@ button:disabled {
   }
 
   .giris-turleri {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .hesap-ust {
+    padding: 2rem;
+  }
+
+  .odunc-kartlari {
     grid-template-columns: 1fr 1fr;
   }
 

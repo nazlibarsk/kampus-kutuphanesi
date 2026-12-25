@@ -47,6 +47,7 @@ export interface Odunc {
   durum: OduncDurumu;
   // Yalnız okunur ekran alanları (sunucu ilişkilerden doldurur)
   barkod: string;
+  kitapId: number; // kapak ve detay bağlantısı için
   kitapBaslik: string;
   kullaniciAdi: string;
 }

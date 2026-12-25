@@ -91,6 +91,22 @@ def test_odunc_ver_201_nusha_oduncte_14_gun(client, kutuphaneci_token, _tohum_ku
     assert barkodla.json()["durum"] == "oduncte"
 
 
+def test_odunc_cevabi_kitap_id_doner(client, kutuphaneci_token, uye_token, _tohum_kullanicilar):
+    """Yalnız okunur kitapId nüshanın kitabından dolar; POST cevabında ve
+    üyenin kendi listesinde (Hesabım) aynı kitabı gösterir."""
+    _, uye1, _ = _tohum_kullanicilar
+    kitap = client.post("/kitaplar", json={**KITAP, "isbn": "42"},
+                        headers=_baslik(kutuphaneci_token)).json()
+    nusha = client.post(f"/kitaplar/{kitap['id']}/nushalar", json={"barkod": "B-42"},
+                        headers=_baslik(kutuphaneci_token)).json()
+
+    odunc = _odunc_ver(client, kutuphaneci_token, nusha["id"], uye1.id).json()
+    assert odunc["kitapId"] == kitap["id"]
+
+    benim = client.get("/oduncler/benim", headers=_baslik(uye_token)).json()
+    assert [o["kitapId"] for o in benim if o["id"] == odunc["id"]] == [kitap["id"]]
+
+
 def test_olmayan_nusha_odunc_404(client, kutuphaneci_token, _tohum_kullanicilar):
     _, uye1, _ = _tohum_kullanicilar
     cevap = _odunc_ver(client, kutuphaneci_token, 999, uye1.id)

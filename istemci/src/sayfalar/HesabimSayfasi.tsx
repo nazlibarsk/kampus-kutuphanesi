@@ -5,10 +5,14 @@ import { useOturum } from '../hooks/useOturum.ts';
 import { benimOdunclerimiGetir } from '../api/oduncler.ts';
 import { benimRezervasyonlarimiGetir, rezervasyonIptal } from '../api/rezervasyonlar.ts';
 import { ApiHatasi } from '../api/istemci.ts';
-import { gecikmisMi, tarihGoster } from '../tarih.ts';
+import { gecikmisMi, gunFarki, tarihGoster } from '../tarih.ts';
 import type { Odunc, Rezervasyon, RezervasyonDurumu } from '../tipler.ts';
 import { Yukleniyor } from '../bilesenler/Yukleniyor.tsx';
 import { HataMesaji } from '../bilesenler/HataMesaji.tsx';
+import { KitapKapagi } from '../bilesenler/KitapKapagi.tsx';
+import { OgrenciKarti } from '../bilesenler/OgrenciKarti.tsx';
+
+const ODUNC_LIMITI = 3; // sunucudaki kural (Z5): en çok 3 aktif ödünç
 
 const REZERVASYON_ETIKETI: Record<RezervasyonDurumu, string> = {
   bekliyor: 'Bekliyor',
@@ -84,24 +88,64 @@ export function HesabimSayfasi() {
     }
   }
 
+  // Üst karttaki sayılar; veri yüklenirken (ya da hata varsa) 0 değil "–".
+  const aktifler =
+    oduncler.tur === 'basarili'
+      ? oduncler.veri
+          .filter((odunc) => odunc.durum === 'aktif')
+          .sort((a, b) => a.sonIadeTarihi.localeCompare(b.sonIadeTarihi))
+      : null;
+  const gecmis = oduncler.tur === 'basarili' ? oduncler.veri.filter((odunc) => odunc.durum === 'iade_edildi') : null;
+  const siradakiSayisi =
+    rezervasyonlar.tur === 'basarili' ? rezervasyonlar.veri.filter(aktifRezervasyonMu).length : null;
+
   return (
-    <section className="bolum">
-      <h2>Hesabım</h2>
-      {kullanici?.rol === 'uye' && (
-        <p>
-          Üye numaranız: <strong>{kullanici.id}</strong>. Ödünç alırken kütüphaneciye bu numarayı söyleyin.
-        </p>
+    <section className="bolum hesabim">
+      {/* Üst kart ve dijital kart yalnız öğrencide; kütüphaneci aynı listeleri görür (karar 8) */}
+      {kullanici?.rol === 'uye' ? (
+        <section className="hesap-ust oturum-lacivert desen-halka">
+          <div className="hesap-ust-sol">
+            <h2>Merhaba, {kullanici.kullaniciAdi}</h2>
+            <p>Ödünç alırken kütüphaneciye kartını göster.</p>
+            <ul className="hesap-sayilar">
+              <li>
+                <span className="hesap-sayi">{aktifler ? `${aktifler.length} / ${ODUNC_LIMITI}` : '–'}</span>
+                <span>Elindeki kitap</span>
+              </li>
+              <li>
+                <span className="hesap-sayi">{aktifler ? aktifler.filter(gecikmisMi).length : '–'}</span>
+                <span>Gecikmiş</span>
+              </li>
+              <li>
+                <span className="hesap-sayi">{siradakiSayisi ?? '–'}</span>
+                <span>Sırada beklediğin</span>
+              </li>
+            </ul>
+          </div>
+          <OgrenciKarti kullaniciAdi={kullanici.kullaniciAdi} uyeNo={kullanici.id} />
+        </section>
+      ) : (
+        <h2>Hesabım</h2>
       )}
 
-      <section className="kart">
-        <h3>Ödünçlerim</h3>
+      <section className="hesap-bolumu">
+        <h3>Elindeki kitaplar</h3>
         {oduncler.tur === 'yukleniyor' && <Yukleniyor />}
         {oduncler.tur === 'hata' && <HataMesaji mesaj={oduncler.mesaj} />}
-        {oduncler.tur === 'basarili' && <OduncTablolari oduncler={oduncler.veri} />}
+        {aktifler &&
+          (aktifler.length === 0 ? (
+            <p>Aktif ödüncünüz yok.</p>
+          ) : (
+            <div className="odunc-kartlari">
+              {aktifler.map((odunc) => (
+                <OduncKarti key={odunc.id} odunc={odunc} />
+              ))}
+            </div>
+          ))}
       </section>
 
-      <section className="kart">
-        <h3>Rezervasyonlarım</h3>
+      <section className="hesap-bolumu">
+        <h3>Rezervasyonların</h3>
         {mesaj && (
           <p
             className={mesaj.tur === 'basari' ? 'bilgi' : 'sayfa-hata'}
@@ -116,124 +160,106 @@ export function HesabimSayfasi() {
           (rezervasyonlar.veri.length === 0 ? (
             <p>Rezervasyonunuz yok.</p>
           ) : (
-            <div className="tablo-kaydirma">
-              <table className="liste-tablosu">
-                <thead>
-                  <tr>
-                    <th scope="col">Kitap</th>
-                    <th scope="col">Tarih</th>
-                    <th scope="col">Durum</th>
-                    <th scope="col">İşlem</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {rezervasyonlar.veri.map((rezervasyon) => (
-                    <tr key={rezervasyon.id}>
-                      <td>
-                        <Link to={`/kitaplar/${rezervasyon.kitapId}`}>{rezervasyon.kitapBaslik}</Link>
-                      </td>
-                      <td>{tarihGoster(rezervasyon.olusturmaZamani)}</td>
-                      <td>
-                        <span className={`rozet rozet-${rezervasyon.durum}`}>
-                          {REZERVASYON_ETIKETI[rezervasyon.durum]}
-                        </span>
-                      </td>
-                      <td>
-                        {aktifRezervasyonMu(rezervasyon) && (
-                          <button type="button" disabled={iptalSuruyor} onClick={() => iptalEt(rezervasyon)}>
-                            İptal et
-                          </button>
-                        )}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <ul className="satir-listesi">
+              {rezervasyonlar.veri.map((rezervasyon) => (
+                <li key={rezervasyon.id} className="liste-satiri">
+                  <div className="kapak-44">
+                    <KitapKapagi kitap={{ id: rezervasyon.kitapId, baslik: rezervasyon.kitapBaslik }} yazisiz />
+                  </div>
+                  <div className="satir-metin">
+                    <Link to={`/kitaplar/${rezervasyon.kitapId}`} className="satir-baslik">
+                      {rezervasyon.kitapBaslik}
+                    </Link>
+                    <span className="satir-alt">
+                      {tarihGoster(rezervasyon.olusturmaZamani)} tarihinde sıraya girdin
+                    </span>
+                  </div>
+                  <span className={`rozet rozet-${rezervasyon.durum}`}>
+                    {REZERVASYON_ETIKETI[rezervasyon.durum]}
+                  </span>
+                  {/* Düğme olmayan satırlarda da yer ayrılır: rozetler hizalı kalır */}
+                  <div className="satir-islem">
+                    {aktifRezervasyonMu(rezervasyon) && (
+                      <button
+                        type="button"
+                        className="ikincil-dugme"
+                        disabled={iptalSuruyor}
+                        onClick={() => iptalEt(rezervasyon)}
+                      >
+                        İptal et
+                      </button>
+                    )}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          ))}
+      </section>
+
+      <section className="hesap-bolumu">
+        <h3>Geri verdiklerin</h3>
+        {oduncler.tur === 'yukleniyor' && <Yukleniyor />}
+        {oduncler.tur === 'hata' && <HataMesaji mesaj={oduncler.mesaj} />}
+        {gecmis &&
+          (gecmis.length === 0 ? (
+            <p>Henüz iade ettiğiniz bir ödünç yok.</p>
+          ) : (
+            // Sunucu sırası: en yeni üstte
+            <ul className="satir-listesi">
+              {gecmis.map((odunc) => (
+                <li key={odunc.id} className="liste-satiri">
+                  <div className="kapak-30">
+                    <KitapKapagi kitap={{ id: odunc.kitapId, baslik: odunc.kitapBaslik }} yazisiz />
+                  </div>
+                  <span className="satir-metin">{odunc.kitapBaslik}</span>
+                  <span className="satir-tarih">
+                    {tarihGoster(odunc.alisTarihi)} – {odunc.iadeTarihi ? tarihGoster(odunc.iadeTarihi) : '—'}
+                  </span>
+                </li>
+              ))}
+            </ul>
           ))}
       </section>
     </section>
   );
 }
 
-interface OduncTablolariProps {
-  oduncler: Odunc[];
+// Aktif ödüncün durum etiketi: takvim günü farkıyla (gunFarki). Gecikme kararı yine
+// ödevin gecikmisMi tanımıyla verilir; aynı gün saati geçtiyse "Süresi bugün doldu".
+function oduncDurumu(odunc: Odunc): { metin: string; sinif: string } {
+  const gun = gunFarki(odunc.sonIadeTarihi);
+  if (gun < 0) return { metin: `${-gun} gün gecikti`, sinif: 'rozet-gecikmis' };
+  if (gun === 0) {
+    return gecikmisMi(odunc)
+      ? { metin: 'Süresi bugün doldu', sinif: 'rozet-gecikmis' }
+      : { metin: 'Bugün son gün', sinif: 'rozet-songun' };
+  }
+  return { metin: `${gun} gün kaldı`, sinif: 'rozet-suresinde' };
 }
 
-// Aktif ödünçler son iade tarihine göre (en yakın üstte; ISO metinler zaman sırasıyla
-// karşılaştırılabilir). filter yeni dizi döndürdüğü için sort state'i değiştirmez.
-// Gecikmiş satır: CSS sınıfı (kırmızı) + "Gecikmiş" yazısı; renk tek başına değil.
-function OduncTablolari({ oduncler }: OduncTablolariProps) {
-  const aktifler = oduncler
-    .filter((odunc) => odunc.durum === 'aktif')
-    .sort((a, b) => a.sonIadeTarihi.localeCompare(b.sonIadeTarihi));
-  const gecmis = oduncler.filter((odunc) => odunc.durum === 'iade_edildi');
+interface OduncKartiProps {
+  odunc: Odunc;
+}
 
+// "Elindeki kitaplar" kartı: kapak, başlık (detay bağlantısı), barkod, son iade, durum.
+// Gecikmişte kart kenarı da kırmızımsı; ama işaret yalnız renk değil, yazı da var.
+function OduncKarti({ odunc }: OduncKartiProps) {
+  const durum = oduncDurumu(odunc);
   return (
-    <>
-      <h4>Aktif</h4>
-      {aktifler.length === 0 ? (
-        <p>Aktif ödüncünüz yok.</p>
-      ) : (
-        <div className="tablo-kaydirma">
-          <table className="liste-tablosu">
-            <thead>
-              <tr>
-                <th scope="col">Kitap</th>
-                <th scope="col">Barkod</th>
-                <th scope="col">Alış</th>
-                <th scope="col">Son iade</th>
-                <th scope="col">Durum</th>
-              </tr>
-            </thead>
-            <tbody>
-              {aktifler.map((odunc) => (
-                <tr key={odunc.id} className={gecikmisMi(odunc) ? 'gecikmis' : undefined}>
-                  <td>{odunc.kitapBaslik}</td>
-                  <td>{odunc.barkod}</td>
-                  <td>{tarihGoster(odunc.alisTarihi)}</td>
-                  <td>{tarihGoster(odunc.sonIadeTarihi)}</td>
-                  <td>
-                    {gecikmisMi(odunc) ? (
-                      <span className="rozet rozet-gecikmis">Gecikmiş</span>
-                    ) : (
-                      <span className="rozet rozet-suresinde">Süresi içinde</span>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-
-      <h4>Geçmiş</h4>
-      {gecmis.length === 0 ? (
-        <p>Henüz iade ettiğiniz bir ödünç yok.</p>
-      ) : (
-        <div className="tablo-kaydirma">
-          <table className="liste-tablosu">
-            <thead>
-              <tr>
-                <th scope="col">Kitap</th>
-                <th scope="col">Barkod</th>
-                <th scope="col">Alış</th>
-                <th scope="col">İade</th>
-              </tr>
-            </thead>
-            <tbody>
-              {gecmis.map((odunc) => (
-                <tr key={odunc.id}>
-                  <td>{odunc.kitapBaslik}</td>
-                  <td>{odunc.barkod}</td>
-                  <td>{tarihGoster(odunc.alisTarihi)}</td>
-                  <td>{odunc.iadeTarihi ? tarihGoster(odunc.iadeTarihi) : '—'}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-    </>
+    <article className={gecikmisMi(odunc) ? 'odunc-karti odunc-karti-gecikmis' : 'odunc-karti'}>
+      <div className="kapak-104">
+        <KitapKapagi kitap={{ id: odunc.kitapId, baslik: odunc.kitapBaslik }} />
+      </div>
+      <div className="odunc-karti-bilgi">
+        <h4>
+          <Link to={`/kitaplar/${odunc.kitapId}`}>{odunc.kitapBaslik}</Link>
+        </h4>
+        <p className="satir-alt">Barkod {odunc.barkod}</p>
+        <p>
+          Son iade: <strong>{tarihGoster(odunc.sonIadeTarihi)}</strong>
+        </p>
+        <span className={`rozet ${durum.sinif}`}>{durum.metin}</span>
+      </div>
+    </article>
   );
 }

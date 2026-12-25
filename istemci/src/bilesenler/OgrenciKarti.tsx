@@ -1,0 +1,36 @@
+import { uyeNumarasiMetni } from '../barkod.ts';
+import { Barkod } from './Barkod.tsx';
+
+interface OgrenciKartiProps {
+  kullaniciAdi: string;
+  uyeNo: number; // = kullanıcı kimliği (token'daki sub)
+}
+
+// Hesabım'daki dijital öğrenci kartı. Barkod giriş yapan üyenin numarasından üretilir
+// (6 haneye tamamlanır); kütüphaneci paneldeki "Üye numarası" kutusuna 000002 de
+// yazsa 2 de yazsa aynı üye bulunur.
+export function OgrenciKarti({ kullaniciAdi, uyeNo }: OgrenciKartiProps) {
+  const numara = uyeNumarasiMetni(uyeNo);
+  return (
+    <div className="ogrenci-karti">
+      <div className="ogrenci-karti-serit">
+        <span>Kampüs Kütüphanesi</span>
+        <span>Öğrenci Kartı</span>
+      </div>
+      <div className="ogrenci-karti-govde">
+        <div className="ogrenci-karti-bilgi">
+          <div>
+            <span className="ogrenci-karti-etiket">Ad</span>
+            <strong>{kullaniciAdi}</strong>
+          </div>
+          <div className="ogrenci-karti-no">
+            <span className="ogrenci-karti-etiket">Üye no</span>
+            <strong>{uyeNo}</strong>
+          </div>
+        </div>
+        <Barkod deger={numara} etiket={`Üye numarası ${uyeNo} barkodu`} />
+        <p className="barkod-numara">{numara}</p>
+      </div>
+    </div>
+  );
+}

@@ -117,6 +117,7 @@ class Odunc(OduncOlustur):
     durum: OduncDurumu = "aktif"
     # Ekranda göstermek için (ilişkilerden doldurulur; girdi modelinde YOK):
     barkod: str
+    kitap_id: int  # Hesabım'da kitap kapağı ve detay bağlantısı için
     kitap_baslik: str
     kullanici_adi: str
 
