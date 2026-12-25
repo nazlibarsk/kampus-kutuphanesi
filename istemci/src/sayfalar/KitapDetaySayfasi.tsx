@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { Link, useLocation, useParams } from 'react-router';
 import { useVeri } from '../hooks/useVeri.ts';
+import { tarihGoster } from '../tarih.ts';
 import { useOturum } from '../hooks/useOturum.ts';
 import { profilEksikMi, useProfil } from '../hooks/useProfil.ts';
 import { kitapGetir } from '../api/kitaplar.ts';
@@ -113,7 +114,7 @@ function KitapDetayi({ id, katalogAdresi, ilkMesaj }: KitapDetayiProps) {
     }
   }
 
-  // Durum kartı: ilk uyan gösterilir (hazır → bekliyor → rafta var → rafta yok).
+  // Durum kartı: ilk uyan gösterilir (hazır → bekliyor → yakında → rafta var → rafta yok).
   // Kütüphaneciye öğrenci kartı ve rezervasyon düğmesi gösterilmez (sunucu da 403 verir).
   function durumKarti(kitap: KitapDetay) {
     const toplam = kitap.nushalar.length;
@@ -151,6 +152,16 @@ function KitapDetayi({ id, katalogAdresi, ilkMesaj }: KitapDetayiProps) {
             Hesabım'a git
           </Link>
         </DurumKarti>
+      );
+    }
+    if (kitap.beklenenTarih !== null) {
+      // Henüz gelmemiş kitap: herkese aynı kart, düğme yok (sunucu rezervasyona 409 verir).
+      return (
+        <DurumKarti
+          renk="mor"
+          baslik="Yakında geliyor"
+          aciklama={`Beklenen tarih ${tarihGoster(kitap.beklenenTarih)}`}
+        />
       );
     }
     if (profilEksik) {
@@ -235,6 +246,9 @@ function KitapDetayi({ id, katalogAdresi, ilkMesaj }: KitapDetayiProps) {
             <h2>{durum.veri.baslik}</h2>
             <p className="kitap-yazar">{durum.veri.yazar}</p>
             <ul className="kitap-etiketleri">
+              {durum.veri.beklenenTarih !== null && (
+                <li className="rozet rozet-yakinda">Yakında</li>
+              )}
               <li>{durum.veri.kategori}</li>
               <li>{durum.veri.yayinYili}</li>
               <li>ISBN {durum.veri.isbn}</li>
@@ -268,14 +282,17 @@ function KitapDetayi({ id, katalogAdresi, ilkMesaj }: KitapDetayiProps) {
               />
             ) : (
               <div className="odunc-islem-kartlari">
-                <section className="odunc-islem-karti">
-                  <h3>Rezervasyon nasıl işler?</h3>
-                  <ol className="adim-listesi">
-                    <li>Rezerve et, sıraya gir.</li>
-                    <li>Kitap geri gelince ilk sıradakine ayrılır.</li>
-                    <li>Hesabım'da “hazır” görünce kütüphaneden al.</li>
-                  </ol>
-                </section>
+                {/* Yakında kitap rezerve edilemez: anlatım yalnız gelmiş kitapta */}
+                {durum.veri.beklenenTarih === null && (
+                  <section className="odunc-islem-karti">
+                    <h3>Rezervasyon nasıl işler?</h3>
+                    <ol className="adim-listesi">
+                      <li>Rezerve et, sıraya gir.</li>
+                      <li>Kitap geri gelince ilk sıradakine ayrılır.</li>
+                      <li>Hesabım'da “hazır” görünce kütüphaneden al.</li>
+                    </ol>
+                  </section>
+                )}
 
                 <section className="odunc-islem-karti">
                   <div className="kart-baslik-satiri">
@@ -307,7 +324,7 @@ function KitapDetayi({ id, katalogAdresi, ilkMesaj }: KitapDetayiProps) {
 }
 
 interface DurumKartiProps {
-  renk: 'yesil' | 'lacivert' | 'kahve';
+  renk: 'yesil' | 'lacivert' | 'kahve' | 'mor';
   baslik: string;
   aciklama: string;
   children?: ReactNode; // sağdaki düğme (yoksa boş)

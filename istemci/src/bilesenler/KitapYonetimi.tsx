@@ -5,7 +5,7 @@ import { kitapGuncelle, kitapSil, nushaEkle, type KitapOlusturGirdisi } from '..
 import { nushaDurumuDegistir, nushaSil } from '../api/nushalar.ts';
 import { ApiHatasi, hataMetni } from '../api/istemci.ts';
 import type { KitapDetay, Nusha, NushaDurumu } from '../tipler.ts';
-import { KitapFormu } from './KitapFormu.tsx';
+import { KitapFormu, kitapFormAlanlari } from './KitapFormu.tsx';
 
 const DURUM_ETIKETI: Record<NushaDurumu, string> = {
   rafta: 'Rafta',
@@ -139,16 +139,10 @@ export function KitapYonetimi({ kitap, katalogAdresi, onMesaj, onDegisti }: Kita
       {duzenleniyor ? (
         <>
           <KitapFormu
-            baslangic={{
-              baslik: kitap.baslik,
-              yazar: kitap.yazar,
-              isbn: kitap.isbn,
-              yayinYili: String(kitap.yayinYili),
-              kategori: kitap.kategori,
-              ozet: kitap.ozet ?? '',
-            }}
+            baslangic={kitapFormAlanlari(kitap)}
             dugmeMetni="Değişiklikleri kaydet"
             onKaydet={kitabiKaydet}
+            beklenenTarihSor={kitap.beklenenTarih !== null} // yakında kitabın tarihi buradan da değişir
           />
           <p>
             <button type="button" className="ikincil" onClick={() => setDuzenleniyor(false)}>

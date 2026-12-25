@@ -1391,6 +1391,7 @@ a.odunc-karti:hover h4 {
 .durum-yesil { --durum-renk: #1B5A33; }
 .durum-lacivert { --durum-renk: #1F4E79; }
 .durum-kahve { --durum-renk: #7A4E14; }
+.durum-mor { --durum-renk: #5B3B8C; } /* yakında geliyor; beyazda 8.45:1 */
 
 .durum-karti {
   display: flex;
@@ -1547,6 +1548,25 @@ button.dolu-dugme:hover:not(:disabled) {
 .rozet-tamamlandi {
   background-color: #DDE9F5;
   color: #1F4E7A;
+}
+
+/* "Yakında" (henüz gelmemiş kitap): açık mor zemin, koyu mor yazı (8.79:1).
+   Kitap sayfasındaki etiket listesinin genel rengini de ezer. */
+.rozet-yakinda,
+.kitap-etiketleri li.rozet-yakinda {
+  background-color: #EDE7F6;
+  color: #4A2C82;
+  font-weight: 700;
+}
+
+/* Katalog kartında kapağın altında, başlığın üstünde */
+.kart-rozeti {
+  display: inline-block;
+  margin-top: 0.7rem;
+}
+
+.kart-rozeti + h3 {
+  margin-top: 0.35rem;
 }
 
 /* ---------- Kütüphaneci paneli ve kitap yönetimi ---------- */
@@ -2391,7 +2411,72 @@ button.dolu-dugme:hover:not(:disabled) {
   }
 
   /* Kitap satırında kişi sütunu yok: kapak | ad | rafta | düğmeler */
-  .panel-satir.kitap-satiri {
+  .panel-satir.kitap-satiri,
+  .panel-satir.yakinda-satiri {
     grid-template-columns: 44px minmax(0, 2fr) minmax(0, 1fr) auto;
+  }
+
+  /* Takip satırı: kapak | ad (+ alt satır) | rozet (rezervasyonda) */
+  .panel-satir.takip-satiri {
+    grid-template-columns: 44px minmax(0, 1fr) auto;
+  }
+}
+
+/* ---------- Panel: Takip ve Yakında gelecekler sekmeleri ---------- */
+
+/* Telefonda alt alta */
+.panel-takip {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem 2rem;
+  align-items: start;
+}
+
+.panel-takip h3 {
+  margin: 0 0 0.75rem;
+}
+
+.takip-grubu {
+  margin-bottom: 1rem;
+}
+
+/* Grup başlığı solda, "2 kitap" sağda */
+.takip-grubu-ust {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem;
+  margin-bottom: 0.4rem;
+}
+
+.takip-grubu-ust h4 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+/* "Gecikenler" başlığı bordo (zeminde 9.71:1); yazı zaten durumu söyler */
+.takip-gecikmis {
+  color: var(--renk-bordo);
+}
+
+/* Telefonda rozet ad bilgisinin altına iner (satırın 2. sütunu) */
+.takip-satiri .rozet {
+  justify-self: start;
+}
+
+/* Yakında: tarihi geçtiyse kırmızı yazı (beyazda bordo 9.71:1); yazı da "geçti" der */
+.panel-satir-alt.tarih-gecti {
+  color: var(--renk-bordo);
+}
+
+.panel-kitaplar-ust .satir-alt {
+  margin: 0.2rem 0 0;
+}
+
+/* Takip: geniş ekranda iki sütun (solda geri gelecekler, sağda rezervasyonlar).
+   Temel kuraldan SONRA yazıldı ki onu ezsin. */
+@media (min-width: 768px) {
+  .panel-takip {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
 }

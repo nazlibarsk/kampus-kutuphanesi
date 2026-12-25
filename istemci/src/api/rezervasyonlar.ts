@@ -25,6 +25,15 @@ export function benimRezervasyonlarimiGetir(
   return apiGet<Rezervasyon[]>('/rezervasyonlar/benim', { signal, token });
 }
 
+// GET /rezervasyonlar (yalnız kütüphaneci) → bütün bekliyor/hazir rezervasyonlar, sıra
+// kuralıyla (önce gelen önde). Panelin "Takip" sekmesi kitap başına gruplar.
+export function aktifRezervasyonlariGetir(
+  token: string | null,
+  signal?: AbortSignal,
+): Promise<Rezervasyon[]> {
+  return apiGet<Rezervasyon[]>('/rezervasyonlar', { signal, token });
+}
+
 // DELETE /rezervasyonlar/{id} → 204. Kayıt silinmez, durumu 'iptal' olur.
 // 403: başkasının; 404: yok; 409: "Bu rezervasyon zaten kapanmış".
 export function rezervasyonIptal(id: number, token: string | null): Promise<void> {

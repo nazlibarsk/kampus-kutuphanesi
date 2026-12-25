@@ -19,6 +19,9 @@ export interface Kitap {
   yayinYili: number;
   kategori: string;
   ozet: string | null; // isteğe bağlı tanıtım; paragraflar boş satırla ayrılır
+  // Henüz gelmemiş kitabın beklenen günü ("2027-01-05"). Doluysa kitap "yakında":
+  // sunucu bu alanı ilk nüsha eklenince boşaltır, nüshası olan kitaba vermez.
+  beklenenTarih: string | null;
 }
 
 // GET /kitaplar listesindeki kitap: yalnız okunur nüsha sayıları da gelir
@@ -70,6 +73,7 @@ export interface Rezervasyon {
   olusturmaZamani: string; // ISO 8601
   durum: RezervasyonDurumu;
   kitapBaslik: string; // yalnız okunur ekran alanı
+  kullaniciAdi: string; // yalnız okunur: öğrenci numarası (panelin "Takip" sekmesi)
 }
 
 // Oturumdaki kullanıcı: id ve rol token'dan (sub, rol), kullaniciAdi giriş formundan.

@@ -14,13 +14,17 @@ import { OduncVerFormu } from '../bilesenler/OduncVerFormu.tsx';
 import { IadeFormu } from '../bilesenler/IadeFormu.tsx';
 import { SonucKarti, type IslemSonucu } from '../bilesenler/SonucKarti.tsx';
 import { PanelKitaplari } from '../bilesenler/PanelKitaplari.tsx';
+import { PanelTakip } from '../bilesenler/PanelTakip.tsx';
+import { PanelYakinda } from '../bilesenler/PanelYakinda.tsx';
 import { SifreYenileFormu } from '../bilesenler/SifreYenileFormu.tsx';
 
 // Sekmeler: adres çubuğundaki ?sekme= değeri. İlki varsayılan (adreste sekme yoksa ya da
 // bilinmeyen bir değer varsa "Ödünç ve iade" açılır).
 const SEKMELER = [
   { kod: 'odunc', ad: 'Ödünç ve iade' },
+  { kod: 'takip', ad: 'Takip' },
   { kod: 'kitaplar', ad: 'Kitaplar' },
+  { kod: 'yakinda', ad: 'Yakında gelecekler' },
   { kod: 'sifre', ad: 'Öğrenci şifresi' },
 ] as const;
 
@@ -34,7 +38,7 @@ function sekmeOku(deger: string | null): SekmeKodu {
 const DURUM_ROZETI = { gecikmis: 'rozet-gecikmis', songun: 'rozet-songun', kalan: 'rozet-suresinde' } as const;
 
 // '/kutuphaneci' rotası (KorumaliRota rolGerekli="kutuphaneci").
-// Üstte yeşil şerit (Ödünçte / Gecikmiş sayıları), altında üç sekme. Ödünç listeleri
+// Üstte yeşil şerit (Ödünçte / Gecikmiş sayıları), altında beş sekme. Ödünç listeleri
 // sayfada bir kez çekilir (şerit her sekmede görünür); bir ödünç/iade başarılı olunca
 // yenilemeSayaci artar, iki liste yeniden çekilir (ders kalıbı).
 export function KutuphaneciPaneli() {
@@ -136,7 +140,9 @@ export function KutuphaneciPaneli() {
         {sekme === 'odunc' && (
           <OduncIadeSekmesi gecikmisler={gecikmisler} tumOduncler={tumOduncler} onDegisti={listeleriYenile} />
         )}
+        {sekme === 'takip' && <PanelTakip tumOduncler={tumOduncler} />}
         {sekme === 'kitaplar' && <PanelKitaplari />}
+        {sekme === 'yakinda' && <PanelYakinda />}
         {sekme === 'sifre' && (
           <section className="kart sifre-sekmesi">
             <h3>Öğrenci şifresi</h3>

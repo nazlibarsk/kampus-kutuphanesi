@@ -4,8 +4,19 @@ import type { Odunc } from './tipler.ts';
 // JS'nin tarih biçimi en çok milisaniye (3 hane) tanımlar; bazı tarayıcılar 6 haneyi
 // okuyamaz. Bu yüzden ilk 23 karakter ("…:21.634") alınır. Saat dilimi yazılmadığı
 // için iki taraf da yerel saat kabul edilir (sunucu datetime.now() kullanır).
+// Yalnız gün ("2027-01-05", kitabın beklenen tarihi) JS'de UTC gece yarısı okunur; yerel
+// gün kaymasın diye saat eklenir ("2027-01-05T00:00" yerel saat sayılır).
 function tarihOku(iso: string): Date {
+  if (iso.length === 10) return new Date(`${iso}T00:00`);
   return new Date(iso.slice(0, 23));
+}
+
+// Bugünün yerel tarihi "YYYY-AA-GG" (tarih kutusunun min değeri; sunucu bugünden önceyi 422 yapar).
+export function bugunMetni(): string {
+  const bugun = new Date();
+  const ay = String(bugun.getMonth() + 1).padStart(2, '0');
+  const gun = String(bugun.getDate()).padStart(2, '0');
+  return `${bugun.getFullYear()}-${ay}-${gun}`;
 }
 
 // Ödevin tanımı (§1.7 Adım 5), sunucudakiyle aynı: aktif ve son iade tarihi geçmiş.

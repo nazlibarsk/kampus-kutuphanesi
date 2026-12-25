@@ -14,6 +14,9 @@ export interface KitapOlusturGirdisi {
   yayinYili: number;
   kategori: string;
   ozet: string | null; // boş bırakılırsa null (PUT tam değiştirir: null özeti siler)
+  // "YYYY-AA-GG" ya da null. PUT tam değiştirdiği için HER ZAMAN gönderilir (yoksa tarih silinirdi).
+  // Bugünden önce 422 (değişmediyse kalabilir); nüshası olan kitaba 409.
+  beklenenTarih: string | null;
 }
 
 // Arama yazısının en çok uzunluğu (sunucudaki Query(max_length=100) ile aynı)
@@ -40,6 +43,12 @@ export function kitaplariGetir(
     sorgu.set('q', q.trim());
   }
   return apiGet<KitapListeOgesi[]>(`/kitaplar?${sorgu.toString()}`, { signal });
+}
+
+// GET /kitaplar/yakinda (yalnız kütüphaneci) → yakında gelecek kitaplar (beklenen tarihi dolu,
+// hiç nüshası yok), en yakın tarih üstte.
+export function yakindaGelecekleriGetir(token: string | null, signal?: AbortSignal): Promise<Kitap[]> {
+  return apiGet<Kitap[]>('/kitaplar/yakinda', { signal, token });
 }
 
 // GET /kitaplar/{id} → kitap + nüshaları + rafta sayısı; yoksa ApiHatasi (404).

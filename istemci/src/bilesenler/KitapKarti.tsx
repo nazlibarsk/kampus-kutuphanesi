@@ -20,6 +20,8 @@ export function KitapKarti({ kitap }: KitapKartiProps) {
       className="kitap-karti"
     >
       <KitapKapagi kitap={kitap} />
+      {/* Henüz gelmemiş kitap (beklenen tarihi dolu; sunucu ilk nüshada boşaltır) */}
+      {kitap.beklenenTarih !== null && <span className="rozet rozet-yakinda kart-rozeti">Yakında</span>}
       <h3>{kitap.baslik}</h3>
       <p>
         {/* Yazar ekranda yalnız kapakta (aria-hidden); ekran okuyucu buradan okur */}

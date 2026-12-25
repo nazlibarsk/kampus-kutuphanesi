@@ -16,7 +16,7 @@ import type { KitapListeOgesi } from '../tipler.ts';
 import { Yukleniyor } from './Yukleniyor.tsx';
 import { HataMesaji } from './HataMesaji.tsx';
 import { KitapKapagi } from './KitapKapagi.tsx';
-import { BOS_KITAP_FORMU, KitapFormu } from './KitapFormu.tsx';
+import { BOS_KITAP_FORMU, KitapFormu, kitapFormAlanlari } from './KitapFormu.tsx';
 
 interface Mesaj {
   tur: 'basari' | 'hata';
@@ -246,14 +246,7 @@ function KitapSatiri({ kitap, acikIs, islemSuruyor, onIsAcKapa, onGuncelle, onSi
       {acikIs === 'duzenle' && (
         <div id={duzenleId} className="panel-satir-form">
           <KitapFormu
-            baslangic={{
-              baslik: kitap.baslik,
-              yazar: kitap.yazar,
-              isbn: kitap.isbn,
-              yayinYili: String(kitap.yayinYili),
-              kategori: kitap.kategori,
-              ozet: kitap.ozet ?? '',
-            }}
+            baslangic={kitapFormAlanlari(kitap)}
             dugmeMetni="Değişiklikleri kaydet"
             onKaydet={onGuncelle}
           />
@@ -274,7 +267,8 @@ interface NushaEkleFormuProps {
 }
 
 // Tek kutulu nüsha ekleme formu; hata (ör. 409 "Bu barkod zaten kayıtlı") formun altında.
-function NushaEkleFormu({ kitapId, onEklendi }: NushaEkleFormuProps) {
+// "Yakında gelecekler" sekmesindeki "Geldi, rafa ekle" de bunu kullanır.
+export function NushaEkleFormu({ kitapId, onEklendi }: NushaEkleFormuProps) {
   const { token, oturumSuresiDoldu } = useOturum();
   const [barkod, setBarkod] = useState('');
   const [gonderiliyor, setGonderiliyor] = useState(false);
