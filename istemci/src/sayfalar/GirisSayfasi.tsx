@@ -20,6 +20,9 @@ interface GirisDurumu {
   tur?: unknown;
 }
 
+// Basit e-posta deseni (ad@alan.uzanti), sunucudaki profil e-postası deseniyle aynı.
+const EPOSTA_DESENI = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+
 // Giriş türleri. "Öğrenci" yalnız ekrandaki ad; sunucudaki rol 'uye'.
 // sifreUnuttum: "Şifreni mi unuttun?" düğmesine basınca açılan açıklama.
 const GIRIS_TURLERI: Record<
@@ -102,6 +105,17 @@ export function GirisSayfasi() {
       setHata(OKUL_NO_HATASI);
       return;
     }
+    // Personel girişi e-postayla: biçim bizim desenimizle denetlenir (form noValidate,
+    // tarayıcının kendi uyarısı çıkmaz).
+    if (tur === 'kutuphaneci' && !EPOSTA_DESENI.test(kullaniciAdi)) {
+      setHata('Geçerli bir e-posta yaz.');
+      return;
+    }
+    // noValidate required'ı da kapatır: boş şifre de burada yakalanır.
+    if (sifre === '') {
+      setHata('Şifreni yaz.');
+      return;
+    }
     setGonderiliyor(true);
     // girisYap kullanici'yı doldurduğu anda sayfa yeniden çizilir; yeniGiris o
     // çizimde hazır olsun diye istekten ÖNCE ayarlanır, hata olursa geri alınır.
@@ -180,7 +194,10 @@ export function GirisSayfasi() {
         <button type="button" className="tur-degistir" onClick={turuDegistir}>
           ‹ Giriş türünü değiştir
         </button>
-        <form className="oturum-form" onSubmit={submitEt}>
+        {/* noValidate: tarayıcının kendi (dili bize bağlı olmayan) uyarıları yerine
+            submitEt'teki Türkçe mesajlar görünür. type ve required yine durur
+            (klavye türü, ekran okuyucu "zorunlu" bilgisi). */}
+        <form className="oturum-form" onSubmit={submitEt} noValidate>
           {/* Öğrenci: öğrenci numarası (type="text" + inputMode: telefonda sayı klavyesi açılır,
               metin olarak kalır). Personel: e-posta (type="email"). Sunucuya ikisi de username. */}
           <label>
