@@ -8,7 +8,8 @@ export interface OturumBaglami {
   kullanici: OturumKullanicisi | null;
   token: string | null;
   yukleniyor: boolean;
-  girisYap: (kullaniciAdi: string, sifre: string) => Promise<void>;
+  // beklenenRol verilirse ve hesabın rolü farklıysa oturum açılmaz (GirisTuruHatasi).
+  girisYap: (kullaniciAdi: string, sifre: string, beklenenRol?: Rol) => Promise<void>;
   kayitOl: (kullaniciAdi: string, sifre: string) => Promise<void>;
   cikisYap: () => void;
   // Sunucu 401 dediğinde (token süresi doldu): çıkış + giriş sayfasında bilgi mesajı.
@@ -21,6 +22,10 @@ export const OturumContext = createContext<OturumBaglami | null>(null);
 // Kayıt oluştu ama ardından otomatik giriş başarısız oldu: KayitSayfasi bunu
 // "kayıt olmadı" sanılmasın diye ayrı ele alır.
 export class KayitSonrasiGirisHatasi extends Error {}
+
+// Şifre doğru ama hesap seçilen giriş türüne uymuyor (öğrenci formundan personel
+// hesabı ya da tersi). Mesajı giriş sayfası olduğu gibi gösterir.
+export class GirisTuruHatasi extends Error {}
 
 const TOKEN_ANAHTARI = 'oturum-token';
 const KULLANICI_ADI_ANAHTARI = 'oturum-kullanici-adi';
@@ -80,11 +85,21 @@ export function OturumProvider({ children }: OturumProviderProps) {
     setYukleniyor(false);
   }, []);
 
-  async function girisYap(kullaniciAdi: string, sifre: string) {
+  async function girisYap(kullaniciAdi: string, sifre: string, beklenenRol?: Rol) {
     const cevap = await girisYapApi(kullaniciAdi, sifre); // 401'de ApiHatasi fırlatır
     const bilgi = tokenCoz(cevap.accessToken);
     if (!bilgi) {
       throw new Error('Sunucudan beklenmeyen bir cevap geldi.');
+    }
+    // Giriş türü kontrolü YALNIZ ARAYÜZ KOLAYLIĞIDIR, güvenlik değildir: asıl yetki
+    // sunucuda (get_current_kutuphaneci / get_current_uye → 403). Rol uymazsa token
+    // state'e ve localStorage'a hiç yazılmaz, oturum açılmaz.
+    if (beklenenRol && bilgi.rol !== beklenenRol) {
+      throw new GirisTuruHatasi(
+        bilgi.rol === 'kutuphaneci'
+          ? "Bu bir personel hesabı. Lütfen Personel Girişi'ni kullanın."
+          : "Bu bir öğrenci hesabı. Lütfen Öğrenci Girişi'ni kullanın.",
+      );
     }
     setToken(cevap.accessToken);
     setKullanici({ id: bilgi.id, kullaniciAdi, rol: bilgi.rol });
