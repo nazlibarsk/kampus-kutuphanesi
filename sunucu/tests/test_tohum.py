@@ -25,9 +25,9 @@ def test_tohum_ikinci_calistirmada_bir_sey_eklemez(test_db_session_fabrikasi, ca
 
 
 def test_tohum_dolu_veritabanina_dokunmaz(test_db_session_fabrikasi):
-    """Önce arayüzden 'uye1' kayıt olduysa tohum çakışmadan atlar."""
+    """Önce arayüzden 202600001 numarasıyla kayıt olunduysa tohum çakışmadan atlar."""
     with test_db_session_fabrikasi() as db:
-        db.add(KullaniciDB(kullanici_adi="uye1", sifre_ozeti="x", rol="uye",
+        db.add(KullaniciDB(kullanici_adi="202600001", sifre_ozeti="x", rol="uye",
                            olusturma_zamani=datetime.now().isoformat()))
         db.commit()
         tohum_verisi_ekle(db)
@@ -42,6 +42,11 @@ def test_tohum_verisi_kurallarla_tutarli(test_db_session_fabrikasi):
         # Her rolden en az bir hesap (ödev §7 O9)
         roller = set(db.execute(select(KullaniciDB.rol)).scalars().all())
         assert roller == {"kutuphaneci", "uye"}
+
+        # Öğrenciler okul numarasıyla giriş yapar: kullanıcı adı 6-12 rakam ve öğrenci no ile aynı
+        for uye in db.execute(select(KullaniciDB).where(KullaniciDB.rol == "uye")).scalars():
+            assert uye.kullanici_adi.isdigit() and 6 <= len(uye.kullanici_adi) <= 12
+            assert uye.ogrenci_no == uye.kullanici_adi
 
         # En az 25 kitap: sayfalama görünsün
         assert _sayilar(db)[1] >= 25

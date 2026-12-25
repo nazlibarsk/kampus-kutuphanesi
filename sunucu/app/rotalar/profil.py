@@ -1,4 +1,5 @@
-"""Profil rotaları: üyenin KENDİ profili (ad soyad, öğrenci no, bölüm, e-posta).
+"""Profil rotaları: üyenin KENDİ profili (ad soyad, öğrenci no, bölüm, e-posta;
+öğrenci no kayıttaki okul numarasıdır, değiştirilemez).
 
 Yolda kimlik YOK: kimin profili olduğu token'dan gelir; başka bir üyenin profiline
 erişecek adres hiç yoktur. Yalnız üye (kütüphaneci 403, tokensiz 401).
@@ -29,6 +30,7 @@ def profil_guncelle(
     kullanici: KullaniciDB = Depends(get_current_uye),
     depo: Depo = Depends(get_depo),
 ) -> Profil:
-    """Dört alanı birlikte günceller; boş bırakılan alan silinir. Tekrar eden
-    öğrenci numarası 409, geçersiz değer 422."""
+    """Ad soyad, bölüm ve e-postayı birlikte günceller; boş bırakılan alan silinir.
+    Öğrenci (okul) numarası kayıtta yazılır, gövdede gelse de yok sayılır.
+    Geçersiz değer 422."""
     return depo.profil_guncelle(kullanici, veri)

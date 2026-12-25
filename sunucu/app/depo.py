@@ -176,24 +176,12 @@ class Depo:
         return self._profil_cevabi(kullanici)
 
     def profil_guncelle(self, kullanici: KullaniciDB, veri: ProfilGuncelle) -> Profil:
-        """Dört alanı birlikte yazar (boş olan None). Öğrenci numarası başka bir
-        kullanıcıda varsa 409: önce uygulama kodunda sorgulanır, aynı anda gelen
-        iki isteğe karşı son güvence veritabanındaki UNIQUE (IntegrityError → 409)."""
-        cakisma_mesaji = "Bu öğrenci numarası başka bir üyede kayıtlı"
-        if veri.ogrenci_no is not None:
-            sorgu = select(func.count()).select_from(KullaniciDB).where(
-                KullaniciDB.ogrenci_no == veri.ogrenci_no,
-                KullaniciDB.id != kullanici.id,
-            )
-            if self.db.execute(sorgu).scalar_one() > 0:
-                raise HTTPException(status_code=409, detail=cakisma_mesaji)
-        for alan, deger in veri.model_dump().items():
-            setattr(kullanici, alan, deger)
-        try:
-            self.db.commit()
-        except IntegrityError:
-            self.db.rollback()
-            raise HTTPException(status_code=409, detail=cakisma_mesaji) from None
+        """Üç alanı birlikte yazar (boş olan None). Gövdedeki `ogrenci_no` yok
+        sayılır: okul numarası kayıtta yazılır ve değiştirilemez."""
+        kullanici.ad_soyad = veri.ad_soyad
+        kullanici.bolum = veri.bolum
+        kullanici.e_posta = veri.e_posta
+        self.db.commit()
         self.db.refresh(kullanici)
         return self._profil_cevabi(kullanici)
 

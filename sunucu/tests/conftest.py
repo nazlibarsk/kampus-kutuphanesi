@@ -83,25 +83,26 @@ def _tohum_kullanicilar(test_db_session_fabrikasi):
         )
         # Üyelerin profili dolu: ödünç testleri profil kuralına takılmasın
         # (profilsiz üye test_profil.py'de kayıt uç noktasıyla açılır).
+        # Öğrencinin kullanıcı adı okul numarasıdır (tohumla aynı); ogrenci_no da odur.
         uye1 = KullaniciDB(
-            kullanici_adi="uye1",
+            kullanici_adi="202600001",
             sifre_ozeti=sifre_ozetle("uye123"),
             rol="uye",
             olusturma_zamani=simdi,
             ad_soyad="Elif Kaya",
-            ogrenci_no="2024001",
+            ogrenci_no="202600001",
             bolum="Bilgisayar Mühendisliği",
-            e_posta="uye1@example.com",
+            e_posta="elif.kaya@example.com",
         )
         uye2 = KullaniciDB(
-            kullanici_adi="uye2",
+            kullanici_adi="202600002",
             sifre_ozeti=sifre_ozetle("uye123"),
             rol="uye",
             olusturma_zamani=simdi,
             ad_soyad="Mert Aydın",
-            ogrenci_no="2024002",
+            ogrenci_no="202600002",
             bolum="İşletme",
-            e_posta="uye2@example.com",
+            e_posta="mert.aydin@example.com",
         )
         db.add_all([kutuphaneci, uye1, uye2])
         db.commit()

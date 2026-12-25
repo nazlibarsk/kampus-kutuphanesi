@@ -81,7 +81,7 @@ def test_odunc_ver_201_nusha_oduncte_14_gun(client, kutuphaneci_token, _tohum_ku
     # Ekran alanları ilişkilerden doğru doluyor:
     assert odunc["kitapBaslik"] == "Kürk Mantolu Madonna"
     assert odunc["barkod"] == "B-777"
-    assert odunc["kullaniciAdi"] == "uye1"
+    assert odunc["kullaniciAdi"] == "202600001"  # uye1'in okul numarası
     # 14 gün (Z3):
     alis = datetime.fromisoformat(odunc["alisTarihi"])
     son = datetime.fromisoformat(odunc["sonIadeTarihi"])
@@ -251,7 +251,7 @@ def test_benim_yalniz_kendi_oduncleri(client, kutuphaneci_token, uye_token, _toh
 
     benim = client.get("/oduncler/benim", headers=_baslik(uye_token))
     assert benim.status_code == 200  # 422 değil: /benim, /{odunc_id}'den önce tanımlı
-    assert {o["kullaniciAdi"] for o in benim.json()} == {"uye1"}
+    assert {o["kullaniciAdi"] for o in benim.json()} == {"202600001"}  # yalnız uye1'inkiler
     # Karar: kütüphaneci de çağırabilir, kendi (boş) listesini görür.
     kutuphaneci = client.get("/oduncler/benim", headers=_baslik(kutuphaneci_token))
     assert kutuphaneci.status_code == 200

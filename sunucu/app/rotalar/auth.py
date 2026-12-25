@@ -18,10 +18,12 @@ router = APIRouter(prefix="/auth", tags=["auth"])
 
 @router.post("/kayit", response_model=Kullanici, status_code=201)
 def auth_kayit(veri: KullaniciKayit, db: Session = Depends(get_db)) -> Kullanici:
-    """Yeni üye kaydı. Rol her zaman `uye`dir; kütüphaneci tohum verisiyle oluşur.
+    """Yeni üye kaydı: öğrenci okul numarasıyla kaydolur, örnek 202600003.
 
-    Kullanıcı adı zaten varsa veritabanının UNIQUE kısıtı `IntegrityError`
-    fırlatır; bu 409'a çevrilir.
+    `kullaniciAdi` okul numarasıdır (6-12 rakam; uymazsa 422). Rol her zaman
+    `uye`dir; kütüphaneci tohum verisiyle oluşur. Numara profildeki öğrenci
+    numarasına da yazılır. Numara zaten varsa veritabanının UNIQUE kısıtı
+    `IntegrityError` fırlatır; bu 409'a çevrilir.
     """
     if len(veri.sifre.encode("utf-8")) > SIFRE_EN_FAZLA_BAYT:
         raise HTTPException(
@@ -34,6 +36,7 @@ def auth_kayit(veri: KullaniciKayit, db: Session = Depends(get_db)) -> Kullanici
         sifre_ozeti=sifre_ozetle(veri.sifre),
         rol="uye",
         olusturma_zamani=datetime.now().isoformat(),
+        ogrenci_no=veri.kullanici_adi,  # okul numarası profile kendiliğinden yazılır
     )
     db.add(kullanici_db)
     try:
@@ -42,7 +45,7 @@ def auth_kayit(veri: KullaniciKayit, db: Session = Depends(get_db)) -> Kullanici
         db.rollback()
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
-            detail="Bu kullanıcı adı zaten kayıtlı",
+            detail="Bu okul numarası zaten kayıtlı",
         ) from None
     db.refresh(kullanici_db)
     return Kullanici.model_validate(kullanici_db, from_attributes=True)

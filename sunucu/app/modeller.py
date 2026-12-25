@@ -23,9 +23,19 @@ Rol = Literal["uye", "kutuphaneci"]
 
 
 class KullaniciKayit(KamelModel):
-    """`POST /auth/kayit` gövdesi. Rol alanı YOK: kayıt olan herkes `uye` olur."""
+    """`POST /auth/kayit` gövdesi. Rol alanı YOK: kayıt olan herkes `uye` olur.
 
-    kullanici_adi: str = Field(min_length=1)
+    Öğrenci okul numarasıyla kaydolur: `kullaniciAdi` 6-12 rakamdır, metin olarak
+    saklanır (baştaki sıfırlar korunur). Uymazsa 422. Kütüphaneci hesabı tohumla
+    açılır, bu kurala tabi değildir; giriş (`/auth/token`) bu desene bakmaz.
+    """
+
+    # /docs'taki örnek gövde geçerli bir numara içersin (oradan denenince 422 olmasın).
+    model_config = ConfigDict(
+        json_schema_extra={"examples": [{"kullaniciAdi": "202600003", "sifre": "gizli-sifre-1"}]}
+    )
+
+    kullanici_adi: str = Field(pattern=r"^[0-9]{6,12}$")  # okul numarası
     sifre: str = Field(min_length=1)
 
 
@@ -39,19 +49,20 @@ class Kullanici(KamelModel):
 
 
 class ProfilGuncelle(KamelModel):
-    """`PUT /profil` gövdesi: dört alan da gönderilir, her biri boş olabilir.
+    """`PUT /profil` gövdesi: üç alan yazılır (ad soyad, bölüm, e-posta), her biri boş olabilir.
 
-    Yalnız boşluktan oluşan metin de boş sayılır (None). Kısıtlar boşluklar
-    temizlendikten SONRA denetlenir; geçersiz değer 422 döner.
+    `ogrenciNo` gövdede kalabilir ama YOK SAYILIR: okul numarası kayıtta yazılır
+    ve değiştirilemez. Yalnız boşluktan oluşan metin de boş sayılır (None).
+    Kısıtlar boşluklar temizlendikten SONRA denetlenir; geçersiz değer 422 döner.
     """
 
     ad_soyad: str | None = Field(default=None, max_length=100)
-    ogrenci_no: str | None = Field(default=None, max_length=20, pattern=r"^[0-9]+$")  # yalnız rakam
+    ogrenci_no: str | None = None  # yok sayılır (gövde eskisiyle aynı kalsın diye duruyor)
     bolum: str | None = Field(default=None, max_length=100)
     # Basit desen (ad@alan.uzanti). EmailStr ek paket (email-validator) istediği için kullanılmadı.
     e_posta: str | None = Field(default=None, max_length=254, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
-    @field_validator("ad_soyad", "ogrenci_no", "bolum", "e_posta", mode="before")
+    @field_validator("ad_soyad", "bolum", "e_posta", mode="before")
     @classmethod
     def bosluklari_temizle(cls, deger: object) -> object:
         """Baştaki/sondaki boşlukları siler; geriye bir şey kalmazsa None yapar."""
@@ -68,7 +79,7 @@ class Profil(KamelModel):
     ogrenci_no: str | None = None
     bolum: str | None = None
     e_posta: str | None = None
-    tamam: bool  # dört alan da dolu mu (ödünç alabilmek için gerekli)
+    tamam: bool  # dört alan da dolu mu (okul numarası kayıttan gelir; üçünü üye doldurur)
 
 
 class Token(BaseModel):
