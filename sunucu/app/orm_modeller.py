@@ -26,11 +26,14 @@ class KullaniciDB(Base):
     rol: Mapped[str] = mapped_column(default="uye")
     olusturma_zamani: Mapped[str]
 
-    # Profil (yalnız üye doldurur; kayıtta boş). Dördü de doluysa üye ödünç alabilir.
+    # Profil (yalnız üye doldurur; öğrenci no kayıtta yazılır, gerisi boş). Hepsi doluysa
+    # üye ödünç alabilir. Fakülte/bölüm/sınıf `akademik.py` listesinden (doğrulama Pydantic'te).
     # Öğrenci numarası benzersiz: SQLite birden çok NULL'a izin verir, boş profiller çakışmaz.
     ad_soyad: Mapped[str | None]
     ogrenci_no: Mapped[str | None] = mapped_column(unique=True)
+    fakulte: Mapped[str | None]
     bolum: Mapped[str | None]
+    sinif: Mapped[str | None]
     e_posta: Mapped[str | None]
 
     # cascade YOK: kullanıcı silme rotası yoktur; geçmiş kayıtlar korunur.

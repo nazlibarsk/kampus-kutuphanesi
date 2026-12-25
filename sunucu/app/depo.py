@@ -160,16 +160,26 @@ class Depo:
 
     @staticmethod
     def profil_tamam_mi(kullanici: KullaniciDB) -> bool:
-        """Dört alan da dolu mu? Boşluk zaten girişte None'a çevrilir; yine de
-        metin boşsa eksik sayılır (ör. /docs dışından elle yazılmış veri)."""
-        alanlar = (kullanici.ad_soyad, kullanici.ogrenci_no, kullanici.bolum, kullanici.e_posta)
+        """Altı alan da dolu mu (ad soyad, öğrenci no, fakülte, bölüm, sınıf, e-posta)?
+        Boşluk zaten girişte None'a çevrilir; yine de metin boşsa eksik sayılır
+        (ör. /docs dışından elle yazılmış veri)."""
+        alanlar = (
+            kullanici.ad_soyad,
+            kullanici.ogrenci_no,
+            kullanici.fakulte,
+            kullanici.bolum,
+            kullanici.sinif,
+            kullanici.e_posta,
+        )
         return all(alan is not None and alan.strip() != "" for alan in alanlar)
 
     def _profil_cevabi(self, kullanici: KullaniciDB) -> Profil:
         return Profil(
             ad_soyad=kullanici.ad_soyad,
             ogrenci_no=kullanici.ogrenci_no,
+            fakulte=kullanici.fakulte,
             bolum=kullanici.bolum,
+            sinif=kullanici.sinif,
             e_posta=kullanici.e_posta,
             tamam=self.profil_tamam_mi(kullanici),
         )
@@ -178,10 +188,13 @@ class Depo:
         return self._profil_cevabi(kullanici)
 
     def profil_guncelle(self, kullanici: KullaniciDB, veri: ProfilGuncelle) -> Profil:
-        """Üç alanı birlikte yazar (boş olan None). Gövdedeki `ogrenci_no` yok
-        sayılır: öğrenci numarası kayıtta yazılır ve değiştirilemez."""
+        """Beş alanı birlikte yazar (boş olan None). Liste ve fakülte-bölüm uyumu
+        `ProfilGuncelle`'de denetlendi. Gövdedeki `ogrenci_no` yok sayılır:
+        öğrenci numarası kayıtta yazılır ve değiştirilemez."""
         kullanici.ad_soyad = veri.ad_soyad
+        kullanici.fakulte = veri.fakulte
         kullanici.bolum = veri.bolum
+        kullanici.sinif = veri.sinif
         kullanici.e_posta = veri.e_posta
         self.db.commit()
         self.db.refresh(kullanici)

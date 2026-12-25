@@ -7,8 +7,10 @@ Girdi modelleri `...Olustur`, sunucunun döndürdüğü çıktı modelleri yalı
 
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 from pydantic.alias_generators import to_camel
+
+from app.akademik import FAKULTELER, SINIFLAR
 
 
 class KamelModel(BaseModel):
@@ -76,20 +78,25 @@ class SifreDegistir(KamelModel):
 
 
 class ProfilGuncelle(KamelModel):
-    """`PUT /profil` gövdesi: üç alan yazılır (ad soyad, bölüm, e-posta), her biri boş olabilir.
+    """`PUT /profil` gövdesi: beş alan yazılır (ad soyad, fakülte, bölüm, sınıf, e-posta),
+    her biri boş olabilir.
 
     `ogrenciNo` gövdede kalabilir ama YOK SAYILIR: öğrenci numarası kayıtta yazılır
     ve değiştirilemez. Yalnız boşluktan oluşan metin de boş sayılır (None).
-    Kısıtlar boşluklar temizlendikten SONRA denetlenir; geçersiz değer 422 döner.
+    Fakülte, bölüm ve sınıf `akademik.py` listesinden olmalı; bölüm seçilen fakülteye
+    ait olmalı (fakültesiz bölüm de olmaz). Kısıtlar boşluklar temizlendikten SONRA
+    denetlenir; geçersiz değer 422 döner.
     """
 
     ad_soyad: str | None = Field(default=None, max_length=100)
     ogrenci_no: str | None = None  # yok sayılır (gövde eskisiyle aynı kalsın diye duruyor)
-    bolum: str | None = Field(default=None, max_length=100)
+    fakulte: str | None = None
+    bolum: str | None = None
+    sinif: str | None = None
     # Basit desen (ad@alan.uzanti). EmailStr ek paket (email-validator) istediği için kullanılmadı.
     e_posta: str | None = Field(default=None, max_length=254, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
-    @field_validator("ad_soyad", "bolum", "e_posta", mode="before")
+    @field_validator("ad_soyad", "fakulte", "bolum", "sinif", "e_posta", mode="before")
     @classmethod
     def bosluklari_temizle(cls, deger: object) -> object:
         """Baştaki/sondaki boşlukları siler; geriye bir şey kalmazsa None yapar."""
@@ -98,15 +105,48 @@ class ProfilGuncelle(KamelModel):
             return deger or None
         return deger
 
+    @field_validator("sinif")
+    @classmethod
+    def sinif_listede(cls, deger: str | None) -> str | None:
+        if deger is not None and deger not in SINIFLAR:
+            raise ValueError("Listede olmayan sınıf")
+        return deger
+
+    @model_validator(mode="after")
+    def fakulte_ve_bolum_uyumlu(self) -> "ProfilGuncelle":
+        """İki alan birlikte denetlenir (bölümün geçerliliği fakülteye bağlı)."""
+        if self.fakulte is not None and self.fakulte not in FAKULTELER:
+            raise ValueError("Listede olmayan fakülte")
+        if self.bolum is not None:
+            if self.fakulte is None or self.bolum not in FAKULTELER[self.fakulte]:
+                raise ValueError("Bölüm seçilen fakülteye ait değil")
+        return self
+
 
 class Profil(KamelModel):
     """`GET/PUT /profil` cevabı. Yalnız profilin SAHİBİNE döner; başka hiçbir cevapta yok."""
 
     ad_soyad: str | None = None
     ogrenci_no: str | None = None
+    fakulte: str | None = None
     bolum: str | None = None
+    sinif: str | None = None
     e_posta: str | None = None
-    tamam: bool  # dört alan da dolu mu (öğrenci numarası kayıttan gelir; üçünü üye doldurur)
+    tamam: bool  # altı alan da dolu mu (öğrenci numarası kayıttan gelir; beşini üye doldurur)
+
+
+class Fakulte(KamelModel):
+    """Bir fakülte ve bölümleri (`GET /secenekler` içinde)."""
+
+    ad: str
+    bolumler: list[str]
+
+
+class ProfilSecenekleri(KamelModel):
+    """`GET /secenekler` cevabı (girişsiz): Profilim'deki seçim kutularının listeleri."""
+
+    fakulteler: list[Fakulte]
+    siniflar: list[str]
 
 
 class Token(BaseModel):

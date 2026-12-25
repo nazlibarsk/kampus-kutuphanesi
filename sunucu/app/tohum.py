@@ -258,11 +258,13 @@ def tohum_verisi_ekle(db: Session) -> None:
     uye1 = KullaniciDB(kullanici_adi="260001", sifre_ozeti=sifre_ozetle("uye123"),
                        rol="uye", olusturma_zamani=simdi.isoformat(),
                        ad_soyad="Elif Kaya", ogrenci_no="260001",
-                       bolum="Bilgisayar Mühendisliği", e_posta="elif.kaya@example.com")
+                       fakulte="Mühendislik Fakültesi", bolum="Bilgisayar Mühendisliği",
+                       sinif="3. sınıf", e_posta="elif.kaya@example.com")
     uye2 = KullaniciDB(kullanici_adi="260002", sifre_ozeti=sifre_ozetle("uye123"),
                        rol="uye", olusturma_zamani=simdi.isoformat(),
                        ad_soyad="Mert Aydın", ogrenci_no="260002",
-                       bolum="İşletme", e_posta="mert.aydin@example.com")
+                       fakulte="İktisadi ve İdari Bilimler Fakültesi", bolum="İşletme",
+                       sinif="2. sınıf", e_posta="mert.aydin@example.com")
     db.add_all([kutuphaneci, uye1, uye2])
 
     # --- Kitaplar ve nüshalar (ISBN'ler örnektir, gerçek değildir) ---

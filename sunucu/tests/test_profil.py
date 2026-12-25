@@ -1,21 +1,32 @@
 """Profil uç noktaları ve "profili eksik üyeye ödünç verilmez" kuralı için testler.
 
-Öğrenci numarası kayıtta girilen numaradır; üye yalnız üç bilgiyi (ad soyad, bölüm,
-e-posta) yazar. PUT gövdesindeki `ogrenciNo` yok sayılır.
+Öğrenci numarası kayıtta girilen numaradır; üye beş bilgiyi (ad soyad, fakülte, bölüm,
+sınıf, e-posta) yazar. PUT gövdesindeki `ogrenciNo` yok sayılır. Fakülte, bölüm ve sınıf
+`app/akademik.py` listesinden olmalı.
 """
+
+from app.akademik import FAKULTELER, SINIFLAR
 
 NUMARA = "260010"  # _yeni_uye'nin öğrenci numarası
 
 PROFIL = {
     "adSoyad": "Deniz Yılmaz",
+    "fakulte": "Fen Edebiyat Fakültesi",
     "bolum": "Fizik",
+    "sinif": "2. sınıf",
     "ePosta": "deniz@example.com",
 }
 
-# Üç bilgi doldurulunca beklenen cevap (öğrenci no kayıttan gelir)
+# Beş bilgi doldurulunca beklenen cevap (öğrenci no kayıttan gelir)
 TAM_PROFIL = {**PROFIL, "ogrenciNo": NUMARA, "tamam": True}
 
-PROFIL_ALANLARI = {"adSoyad", "ogrenciNo", "bolum", "ePosta", "ad_soyad", "ogrenci_no", "e_posta"}
+# Kayıttan hemen sonraki profil: yalnız öğrenci numarası dolu
+BOS_PROFIL = {"adSoyad": None, "ogrenciNo": NUMARA, "fakulte": None, "bolum": None,
+              "sinif": None, "ePosta": None, "tamam": False}
+BOS_GOVDE = {"adSoyad": None, "fakulte": None, "bolum": None, "sinif": None, "ePosta": None}
+
+PROFIL_ALANLARI = {"adSoyad", "ogrenciNo", "fakulte", "bolum", "sinif", "ePosta",
+                   "ad_soyad", "ogrenci_no", "e_posta"}
 
 
 def _baslik(token):
@@ -62,7 +73,7 @@ def test_eksik_profille_odunc_409(client, kutuphaneci_token):
 def test_profil_tamamlaninca_odunc_201(client, kutuphaneci_token):
     uye_id, token = _yeni_uye(client)
     ilk = client.get("/profil", headers=_baslik(token)).json()
-    assert ilk == {"adSoyad": None, "ogrenciNo": NUMARA, "bolum": None, "ePosta": None, "tamam": False}
+    assert ilk == BOS_PROFIL
 
     cevap = client.put("/profil", json=PROFIL, headers=_baslik(token))
     assert cevap.status_code == 200
@@ -79,15 +90,27 @@ def test_bir_alan_eksikse_odunc_409(client, kutuphaneci_token):
     assert _odunc_ver(client, kutuphaneci_token, nusha["id"], uye_id).status_code == 409
 
 
+def test_her_alan_dolu_olmadan_profil_tamam_sayilmaz(client):
+    # Ad soyad, fakülte, bölüm, sınıf ve e-postanın her biri zorunlu.
+    # (Fakülte boşsa bölüm de boş gönderilir: fakültesiz bölüm 422'dir.)
+    _, token = _yeni_uye(client)
+    for eksik in ({"adSoyad": None}, {"fakulte": None, "bolum": None}, {"bolum": None},
+                  {"sinif": None}, {"ePosta": None}):
+        cevap = client.put("/profil", json={**PROFIL, **eksik}, headers=_baslik(token))
+        assert cevap.status_code == 200, eksik
+        assert cevap.json()["tamam"] is False, eksik
+    assert client.put("/profil", json=PROFIL, headers=_baslik(token)).json()["tamam"] is True
+
+
 def test_yalniz_bosluk_bos_sayilir(client):
     _, token = _yeni_uye(client)
     cevap = client.put(
         "/profil",
-        json={"adSoyad": "   ", "bolum": "\t", "ePosta": ""},
+        json={"adSoyad": "   ", "fakulte": " ", "bolum": "\t", "sinif": "", "ePosta": ""},
         headers=_baslik(token),
     )
     assert cevap.status_code == 200
-    assert cevap.json() == {"adSoyad": None, "ogrenciNo": NUMARA, "bolum": None, "ePosta": None, "tamam": False}
+    assert cevap.json() == BOS_PROFIL
 
 
 def test_herkes_yalniz_kendi_profilini_gorur(client, uye_token, uye2_token, kutuphaneci_token):
@@ -133,9 +156,53 @@ def test_gecersiz_profil_degeri_422(client):
         {"ePosta": "adres-degil"},
         {"ePosta": "a b@example.com"},
         {"adSoyad": "x" * 101},
-        {"bolum": "x" * 101},
     ):
         assert client.put("/profil", json={**PROFIL, **degisiklik}, headers=baslik).status_code == 422
+
+
+def test_listede_olmayan_secenek_422(client):
+    _, token = _yeni_uye(client)
+    baslik = _baslik(token)
+    for degisiklik in (
+        {"fakulte": "Hukuk Fakültesi", "bolum": None},  # listede olmayan fakülte
+        {"bolum": "Astronomi"},  # fakültenin listesinde olmayan bölüm
+        {"sinif": "5. sınıf"},  # listede olmayan sınıf
+        {"sinif": "1"},
+    ):
+        cevap = client.put("/profil", json={**PROFIL, **degisiklik}, headers=baslik)
+        assert cevap.status_code == 422, degisiklik
+    # Hiçbir şey yazılmadı
+    assert client.get("/profil", headers=baslik).json() == BOS_PROFIL
+
+
+def test_fakulteye_ait_olmayan_bolum_422(client):
+    _, token = _yeni_uye(client)
+    baslik = _baslik(token)
+    # İşletme var ama Mühendislik Fakültesi'nin bölümü değil
+    yanlis = {**PROFIL, "fakulte": "Mühendislik Fakültesi", "bolum": "İşletme"}
+    assert client.put("/profil", json=yanlis, headers=baslik).status_code == 422
+    # Fakülte seçilmeden bölüm de olmaz
+    fakultesiz = {**PROFIL, "fakulte": None, "bolum": "Fizik"}
+    assert client.put("/profil", json=fakultesiz, headers=baslik).status_code == 422
+    # Bölümsüz fakülte olur (yarım kayıt; profil tamam sayılmaz)
+    bolumsuz = client.put("/profil", json={**PROFIL, "bolum": None}, headers=baslik)
+    assert bolumsuz.status_code == 200
+    assert bolumsuz.json()["fakulte"] == "Fen Edebiyat Fakültesi"
+
+
+def test_secenekler_girissiz_200(client):
+    cevap = client.get("/secenekler")
+    assert cevap.status_code == 200
+    govde = cevap.json()
+    # Liste akademik.py ile aynı: 6 fakülte, her birinde 4-6 bölüm, 7 sınıf
+    assert [f["ad"] for f in govde["fakulteler"]] == list(FAKULTELER)
+    assert len(govde["fakulteler"]) == 6
+    for fakulte in govde["fakulteler"]:
+        assert 4 <= len(fakulte["bolumler"]) <= 6
+        assert fakulte["bolumler"] == FAKULTELER[fakulte["ad"]]
+    assert govde["siniflar"] == SINIFLAR
+    assert govde["siniflar"] == ["Hazırlık", "1. sınıf", "2. sınıf", "3. sınıf", "4. sınıf",
+                                 "Yüksek lisans", "Doktora"]
 
 
 def _nushasiz_kitap(client, kutuphaneci_token):
@@ -170,7 +237,7 @@ def test_profil_sonradan_bosalinca_iptal_ve_listeleme_etkilenmez(client, kutupha
     kitap = _nushasiz_kitap(client, kutuphaneci_token)
     client.put("/profil", json=PROFIL, headers=_baslik(token))
     rez = client.post("/rezervasyonlar", json={"kitapId": kitap["id"]}, headers=_baslik(token)).json()
-    bos = {"adSoyad": None, "bolum": None, "ePosta": None}
+    bos = BOS_GOVDE
     client.put("/profil", json=bos, headers=_baslik(token))
     assert len(client.get("/rezervasyonlar/benim", headers=_baslik(token)).json()) == 1
     assert client.delete(f"/rezervasyonlar/{rez['id']}", headers=_baslik(token)).status_code == 204
@@ -181,6 +248,6 @@ def test_profil_sonradan_bosalinca_sure_uzatma_etkilenmez(client, kutuphaneci_to
     client.put("/profil", json=PROFIL, headers=_baslik(token))
     nusha = _nusha_hazirla(client, kutuphaneci_token)
     odunc = _odunc_ver(client, kutuphaneci_token, nusha["id"], uye_id).json()
-    bos = {"adSoyad": None, "bolum": None, "ePosta": None}
+    bos = BOS_GOVDE
     assert client.put("/profil", json=bos, headers=_baslik(token)).json()["tamam"] is False
     assert client.post(f"/oduncler/{odunc['id']}/uzat", headers=_baslik(token)).status_code == 200

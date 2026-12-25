@@ -47,8 +47,9 @@ def _ucuncu_uye(client):
     token = client.post(
         "/auth/token", data={"username": "260003", "password": "uye123"}
     ).json()["access_token"]
-    # Öğrenci numarası kayıttan gelir; üç bilgi doldurulur.
-    profil = {"adSoyad": "Can Öz", "bolum": "Fizik", "ePosta": "can.oz@example.com"}
+    # Öğrenci numarası kayıttan gelir; öteki bilgiler doldurulur.
+    profil = {"adSoyad": "Can Öz", "fakulte": "Fen Edebiyat Fakültesi", "bolum": "Fizik",
+              "sinif": "1. sınıf", "ePosta": "can.oz@example.com"}
     assert client.put("/profil", json=profil, headers=_baslik(token)).status_code == 200
     return cevap.json()["id"]
 

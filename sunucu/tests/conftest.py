@@ -91,7 +91,9 @@ def _tohum_kullanicilar(test_db_session_fabrikasi):
             olusturma_zamani=simdi,
             ad_soyad="Elif Kaya",
             ogrenci_no="260001",
+            fakulte="Mühendislik Fakültesi",
             bolum="Bilgisayar Mühendisliği",
+            sinif="3. sınıf",
             e_posta="elif.kaya@example.com",
         )
         uye2 = KullaniciDB(
@@ -101,7 +103,9 @@ def _tohum_kullanicilar(test_db_session_fabrikasi):
             olusturma_zamani=simdi,
             ad_soyad="Mert Aydın",
             ogrenci_no="260002",
+            fakulte="İktisadi ve İdari Bilimler Fakültesi",
             bolum="İşletme",
+            sinif="2. sınıf",
             e_posta="mert.aydin@example.com",
         )
         db.add_all([kutuphaneci, uye1, uye2])
