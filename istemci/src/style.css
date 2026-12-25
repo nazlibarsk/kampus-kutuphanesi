@@ -89,3 +89,72 @@ button:focus {
   padding: 1.5rem 0;
   text-align: center;
 }
+
+.oturum-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  max-width: 320px;
+}
+
+.oturum-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.oturum-form input {
+  font: inherit;
+  padding: 0.5rem;
+  border: 1px solid var(--renk-gri);
+  border-radius: 0.25rem;
+}
+
+.oturum-form button {
+  font: inherit;
+  padding: 0.5rem 1rem;
+  border: none;
+  border-radius: 0.25rem;
+  background-color: var(--renk-mavi);
+  color: #FFFFFF;
+  cursor: pointer;
+  align-self: flex-start;
+}
+
+.nav-oturum {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.nav-oturum button {
+  font: inherit;
+  padding: 0.35rem 0.75rem;
+  border: 1px solid var(--renk-mavi);
+  border-radius: 0.25rem;
+  background-color: #FFFFFF;
+  color: var(--renk-mavi);
+  cursor: pointer;
+}
+
+/* Ders .bilet-formu .hata kalıbı: form içi hata mesajı */
+.oturum-form .hata {
+  color: var(--renk-bordo);
+  font-weight: bold;
+  margin: 0;
+}
+
+.oturum-form button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* Bilgi mesajı (ör. "Kaydınız oluşturuldu, lütfen giriş yapın."); ders .giris-uyarisi kalıbı, yeşil */
+.bilgi {
+  padding: 0.75rem 1rem;
+  margin: 1rem 0;
+  background-color: var(--renk-acikgri);
+  border-left: 4px solid var(--renk-yesil);
+  color: var(--renk-yesil);
+  font-weight: bold;
+}

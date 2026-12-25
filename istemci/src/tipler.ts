@@ -61,3 +61,10 @@ export interface Rezervasyon {
   durum: RezervasyonDurumu;
   kitapBaslik: string; // yalnız okunur ekran alanı
 }
+
+// Oturumdaki kullanıcı: id ve rol token'dan (sub, rol), kullaniciAdi giriş formundan.
+export interface OturumKullanicisi {
+  id: number; // üye numarası
+  kullaniciAdi: string;
+  rol: Rol;
+}

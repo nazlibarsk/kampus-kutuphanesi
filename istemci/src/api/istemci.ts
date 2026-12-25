@@ -53,7 +53,7 @@ export async function istekGonder(yol: string, ayarlar: RequestInit): Promise<Re
   }
 }
 
-async function cevabiIsle<T>(response: Response): Promise<T> {
+export async function cevabiIsle<T>(response: Response): Promise<T> {
   if (!response.ok) {
     // response.ok false olsa da bu bir AĞ hatası DEĞİLDİR — sunucu bir
     // cevap ÜRETMİŞTİR (401/403/404/409/422 vb.); gövdeyi hata detayı olarak okur.

@@ -1,20 +1,48 @@
 import { BrowserRouter, Route, Routes } from 'react-router';
+import { OturumProvider } from './context/OturumContext.tsx';
 import { Duzen } from './bilesenler/Duzen.tsx';
+import { KorumaliRota } from './bilesenler/KorumaliRota.tsx';
 import { KatalogSayfasi } from './sayfalar/KatalogSayfasi.tsx';
+import { GirisSayfasi } from './sayfalar/GirisSayfasi.tsx';
+import { KayitSayfasi } from './sayfalar/KayitSayfasi.tsx';
+import { HesabimSayfasi } from './sayfalar/HesabimSayfasi.tsx';
+import { KutuphaneciPaneli } from './sayfalar/KutuphaneciPaneli.tsx';
 import { BulunamadiSayfasi } from './sayfalar/BulunamadiSayfasi.tsx';
 
-// Bildirimsel router: tüm sayfalar ortak Duzen'in (nav + <Outlet />) içinde.
-// Kitap detayı, giriş/kayıt, Hesabım ve Kütüphaneci Paneli rotaları
-// sonraki adımlarda eklenecek (OturumProvider Adım 10'da dışa sarılacak).
+// OturumProvider dışta: useOturum() her rotada (ör. Duzen'in nav'ı) kullanılabilsin.
+// useTransitions={false}: React Router 8 adres değişikliğini varsayılan olarak
+// startTransition ile (bekletilebilir) yapar. Çıkışta cikisYap() acil güncelleme
+// olduğu için korumalı sayfa bir an "kullanıcı yok" haliyle çizilip /giris'e
+// (geldigiYer ile) yönlendiriyordu. Kapatınca çıkış ve yönlendirme tek seferde çizilir.
 export function App() {
   return (
-    <BrowserRouter>
-      <Routes>
-        <Route element={<Duzen />}>
-          <Route index element={<KatalogSayfasi />} />
-          <Route path="*" element={<BulunamadiSayfasi />} />
-        </Route>
-      </Routes>
+    <BrowserRouter useTransitions={false}>
+      <OturumProvider>
+        <Routes>
+          <Route element={<Duzen />}>
+            <Route index element={<KatalogSayfasi />} />
+            <Route path="giris" element={<GirisSayfasi />} />
+            <Route path="kayit" element={<KayitSayfasi />} />
+            <Route
+              path="hesabim"
+              element={
+                <KorumaliRota>
+                  <HesabimSayfasi />
+                </KorumaliRota>
+              }
+            />
+            <Route
+              path="kutuphaneci"
+              element={
+                <KorumaliRota rolGerekli="kutuphaneci">
+                  <KutuphaneciPaneli />
+                </KorumaliRota>
+              }
+            />
+            <Route path="*" element={<BulunamadiSayfasi />} />
+          </Route>
+        </Routes>
+      </OturumProvider>
     </BrowserRouter>
   );
 }

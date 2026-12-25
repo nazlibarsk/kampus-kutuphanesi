@@ -1,0 +1,109 @@
+import { createContext, useEffect, useState, type ReactNode } from 'react';
+import type { OturumKullanicisi, Rol } from '../tipler.ts';
+import { girisYap as girisYapApi, kayitOl as kayitOlApi } from '../api/auth.ts';
+
+// Token React state'te tutulur, sayfa yenilemede kaybolmasın diye localStorage'a
+// yedeklenir (ders Hf.10 §10.4.1; XSS riski raporda belirtilir).
+export interface OturumBaglami {
+  kullanici: OturumKullanicisi | null;
+  token: string | null;
+  yukleniyor: boolean;
+  girisYap: (kullaniciAdi: string, sifre: string) => Promise<void>;
+  kayitOl: (kullaniciAdi: string, sifre: string) => Promise<void>;
+  cikisYap: () => void;
+}
+
+export const OturumContext = createContext<OturumBaglami | null>(null);
+
+// Kayıt oluştu ama ardından otomatik giriş başarısız oldu: KayitSayfasi bunu
+// "kayıt olmadı" sanılmasın diye ayrı ele alır.
+export class KayitSonrasiGirisHatasi extends Error {}
+
+const TOKEN_ANAHTARI = 'oturum-token';
+const KULLANICI_ADI_ANAHTARI = 'oturum-kullanici-adi';
+
+interface TokenBilgisi {
+  id: number;
+  rol: Rol;
+  exp: number; // saniye cinsinden son geçerlilik zamanı
+}
+
+// JWT'nin orta parçasını (payload) base64url çözer. Bu bir DOĞRULAMA değildir:
+// imzayı yalnız sunucu denetler. Biçim bozuksa ya da beklenen alanlar yoksa
+// çökmek yerine null döner (localStorage elle bozulmuş olabilir).
+function tokenCoz(token: string): TokenBilgisi | null {
+  try {
+    const [, payloadBolumu] = token.split('.');
+    const veri = JSON.parse(atob(payloadBolumu.replace(/-/g, '+').replace(/_/g, '/')));
+    const id = Number(veri.sub);
+    if (!Number.isInteger(id) || id <= 0) return null;
+    if (veri.rol !== 'uye' && veri.rol !== 'kutuphaneci') return null;
+    if (typeof veri.exp !== 'number') return null;
+    return { id, rol: veri.rol, exp: veri.exp };
+  } catch {
+    return null;
+  }
+}
+
+function suresiDolmus(exp: number): boolean {
+  return exp * 1000 <= Date.now(); // exp saniye, Date.now() milisaniye
+}
+
+interface OturumProviderProps {
+  children: ReactNode;
+}
+
+export function OturumProvider({ children }: OturumProviderProps) {
+  const [kullanici, setKullanici] = useState<OturumKullanicisi | null>(null);
+  const [token, setToken] = useState<string | null>(null);
+  const [yukleniyor, setYukleniyor] = useState(true);
+
+  // İlk açılışta yedekten geri yükle. Kayıt eksik, bozuk ya da süresi
+  // dolmuşsa yedek silinir ve kullanıcı çıkış yapmış sayılır.
+  useEffect(() => {
+    const kayitliToken = localStorage.getItem(TOKEN_ANAHTARI);
+    const kayitliAd = localStorage.getItem(KULLANICI_ADI_ANAHTARI);
+    const bilgi = kayitliToken ? tokenCoz(kayitliToken) : null;
+    if (kayitliToken && kayitliAd && bilgi && !suresiDolmus(bilgi.exp)) {
+      setToken(kayitliToken);
+      setKullanici({ id: bilgi.id, kullaniciAdi: kayitliAd, rol: bilgi.rol });
+    } else {
+      localStorage.removeItem(TOKEN_ANAHTARI);
+      localStorage.removeItem(KULLANICI_ADI_ANAHTARI);
+    }
+    setYukleniyor(false);
+  }, []);
+
+  async function girisYap(kullaniciAdi: string, sifre: string) {
+    const cevap = await girisYapApi(kullaniciAdi, sifre); // 401'de ApiHatasi fırlatır
+    const bilgi = tokenCoz(cevap.accessToken);
+    if (!bilgi) {
+      throw new Error('Sunucudan beklenmeyen bir cevap geldi.');
+    }
+    setToken(cevap.accessToken);
+    setKullanici({ id: bilgi.id, kullaniciAdi, rol: bilgi.rol });
+    localStorage.setItem(TOKEN_ANAHTARI, cevap.accessToken);
+    localStorage.setItem(KULLANICI_ADI_ANAHTARI, kullaniciAdi);
+  }
+
+  // Kayıttan sonra otomatik giriş (ders kodundaki gibi).
+  async function kayitOl(kullaniciAdi: string, sifre: string) {
+    await kayitOlApi({ kullaniciAdi, sifre }); // 409/422'de ApiHatasi fırlatır
+    try {
+      await girisYap(kullaniciAdi, sifre);
+    } catch {
+      throw new KayitSonrasiGirisHatasi();
+    }
+  }
+
+  function cikisYap() {
+    setToken(null);
+    setKullanici(null);
+    localStorage.removeItem(TOKEN_ANAHTARI);
+    localStorage.removeItem(KULLANICI_ADI_ANAHTARI);
+  }
+
+  const deger: OturumBaglami = { kullanici, token, yukleniyor, girisYap, kayitOl, cikisYap };
+
+  return <OturumContext.Provider value={deger}>{children}</OturumContext.Provider>;
+}
