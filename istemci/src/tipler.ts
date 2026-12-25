@@ -1,0 +1,63 @@
+// Sunucunun döndürdüğü kayıtların tipleri. Alan adları arka uçtaki Pydantic
+// çıktı modellerinin (sunucu/app/modeller.py) camelCase JSON karşılıklarıdır.
+// Girdi tipleri (ör. KitapOlusturGirdisi) ilgili api/*.ts dosyasında tanımlanır.
+
+export type Rol = 'uye' | 'kutuphaneci';
+
+export interface Kullanici {
+  id: number; // Üye numarası (Hesabım'da gösterilir, ödünç formuna yazılır)
+  kullaniciAdi: string;
+  rol: Rol;
+  olusturmaZamani: string; // ISO 8601 zaman damgası
+}
+
+export interface Kitap {
+  id: number;
+  baslik: string;
+  yazar: string;
+  isbn: string;
+  yayinYili: number;
+  kategori: string;
+}
+
+export type NushaDurumu = 'rafta' | 'oduncte' | 'kayip';
+
+export interface Nusha {
+  id: number;
+  kitapId: number;
+  barkod: string;
+  durum: NushaDurumu;
+}
+
+// GET /kitaplar/{id}: kitap + nüshaları + rafta sayısı
+export interface KitapDetay extends Kitap {
+  nushalar: Nusha[];
+  raftaSayisi: number;
+}
+
+export type OduncDurumu = 'aktif' | 'iade_edildi';
+
+export interface Odunc {
+  id: number;
+  nushaId: number;
+  kullaniciId: number;
+  alisTarihi: string; // ISO 8601
+  sonIadeTarihi: string; // ISO 8601; geçmişse ve durum 'aktif'se gecikmiş
+  iadeTarihi: string | null; // iade edilmemişse null
+  durum: OduncDurumu;
+  // Yalnız okunur ekran alanları (sunucu ilişkilerden doldurur)
+  barkod: string;
+  kitapBaslik: string;
+  kullaniciAdi: string;
+}
+
+export type RezervasyonDurumu = 'bekliyor' | 'hazir' | 'iptal' | 'tamamlandi';
+
+export interface Rezervasyon {
+  id: number;
+  kitapId: number;
+  kullaniciId: number;
+  olusturmaZamani: string; // ISO 8601
+  durum: RezervasyonDurumu;
+  kitapBaslik: string; // yalnız okunur ekran alanı
+}
