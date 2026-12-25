@@ -49,7 +49,7 @@ export function KatalogSayfasi() {
   return (
     <section className="bolum">
       <h2>Katalog</h2>
-      {typeof bilgi === 'string' && <p className="bilgi">{bilgi}</p>}
+      {typeof bilgi === 'string' && <p className="bilgi" role="status">{bilgi}</p>}
 
       <label className="katalog-filtre">
         Kategori

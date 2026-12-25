@@ -35,7 +35,9 @@ export function KitapDetaySayfasi() {
     return (
       <section className="bolum">
         <HataMesaji mesaj="Kitap bulunamadı." />
-        <Link to={katalogAdresi}>‹ Kataloğa dön</Link>
+        <Link to={katalogAdresi} className="geri-baglanti">
+          ‹ Kataloğa dön
+        </Link>
       </section>
     );
   }
@@ -84,11 +86,14 @@ function KitapDetayi({ id, katalogAdresi }: KitapDetayiProps) {
     }
   }
 
-  // Rezervasyon alanı: rafta nüsha varsa bilgi; yoksa üyeye düğme, ziyaretçiye giriş
-  // bağlantısı (girişten sonra bu kitaba döner), kütüphaneciye düğme yok (sunucu 403).
+  // Rezervasyon alanı: rafta nüsha varsa bilgi (kütüphaneciye değil: ödünç alan o değil);
+  // yoksa üyeye düğme, ziyaretçiye giriş bağlantısı (girişten sonra bu kitaba döner),
+  // kütüphaneciye düğme yok (sunucu 403).
   function rezervasyonAlani(kitap: KitapDetay) {
     if (kitap.raftaSayisi > 0) {
-      return <p>Rafta nüsha var, kütüphaneden ödünç alabilirsiniz.</p>;
+      return kullanici?.rol === 'kutuphaneci' ? null : (
+        <p>Rafta nüsha var, kütüphaneden ödünç alabilirsiniz.</p>
+      );
     }
     if (kullanici === null) {
       return (
@@ -115,24 +120,34 @@ function KitapDetayi({ id, katalogAdresi }: KitapDetayiProps) {
 
   return (
     <section className="bolum">
-      <Link to={katalogAdresi}>‹ Kataloğa dön</Link>
+      <Link to={katalogAdresi} className="geri-baglanti">
+        ‹ Kataloğa dön
+      </Link>
 
-      {mesaj && <p className={mesaj.tur === 'basari' ? 'bilgi' : 'sayfa-hata'}>{mesaj.metin}</p>}
+      {mesaj && (
+        <p
+          className={mesaj.tur === 'basari' ? 'bilgi' : 'sayfa-hata'}
+          role={mesaj.tur === 'basari' ? 'status' : 'alert'}
+        >
+          {mesaj.metin}
+        </p>
+      )}
 
       {durum.tur === 'yukleniyor' && <Yukleniyor />}
       {durum.tur === 'hata' && <HataMesaji mesaj={durum.mesaj} />}
       {durum.tur === 'basarili' && (
         <>
-          <h2>{durum.veri.baslik}</h2>
-          <p>
-            {durum.veri.yazar} · {durum.veri.yayinYili} · {durum.veri.kategori}
-          </p>
-          <p>ISBN: {durum.veri.isbn}</p>
-          <p>
-            Rafta: {durum.veri.raftaSayisi} / {durum.veri.nushalar.length} nüsha
-          </p>
-
-          {rezervasyonAlani(durum.veri)}
+          <div className="kart kitap-bilgisi">
+            <h2>{durum.veri.baslik}</h2>
+            <p>
+              {durum.veri.yazar} · {durum.veri.yayinYili} · {durum.veri.kategori}
+            </p>
+            <p>ISBN: {durum.veri.isbn}</p>
+            <p>
+              Rafta: {durum.veri.raftaSayisi} / {durum.veri.nushalar.length} nüsha
+            </p>
+            {rezervasyonAlani(durum.veri)}
+          </div>
 
           {/* Kütüphaneciye düğmeli nüsha tablosu yönetim kutusunda; diğerlerine düz tablo */}
           {kullanici?.rol === 'kutuphaneci' ? (
@@ -158,7 +173,9 @@ function KitapDetayi({ id, katalogAdresi }: KitapDetayiProps) {
                   {durum.veri.nushalar.map((nusha) => (
                     <tr key={nusha.id}>
                       <td>{nusha.barkod}</td>
-                      <td>{DURUM_ETIKETI[nusha.durum]}</td>
+                      <td>
+                        <span className={`rozet rozet-${nusha.durum}`}>{DURUM_ETIKETI[nusha.durum]}</span>
+                      </td>
                     </tr>
                   ))}
                 </tbody>

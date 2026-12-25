@@ -29,7 +29,7 @@ export function KorumaliRota({ children, rolGerekli }: KorumaliRotaProps) {
 
   if (rolGerekli && kullanici.rol !== rolGerekli) {
     return (
-      <p className="sayfa-hata">
+      <p className="sayfa-hata" role="alert">
         Bu sayfayı görüntülemek için kütüphaneci yetkisine sahip olmalısınız.
       </p>
     );

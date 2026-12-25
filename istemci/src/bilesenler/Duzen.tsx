@@ -1,9 +1,12 @@
-import { Link, Outlet, useNavigate } from 'react-router';
+import { NavLink, Outlet, useNavigate } from 'react-router';
 import { useOturum } from '../hooks/useOturum.ts';
 
-// Tüm sayfaların ortak çerçevesi: nav çubuğu ve altında <Outlet />.
-// Nav oturuma göre değişir: giriş yoksa "Giriş Yap"/"Kayıt Ol"; varsa
-// "Hesabım", kullanıcı adı ve "Çıkış Yap"; kütüphaneciye ayrıca "Kütüphaneci Paneli".
+// Tüm sayfaların ortak çerçevesi: üst çubuk (<header>: site adı <h1> + <nav>) ve
+// altında <main> içinde <Outlet />. Nav oturuma göre değişir: giriş yoksa
+// "Giriş Yap"/"Kayıt Ol"; varsa "Hesabım", kullanıcı adı ve "Çıkış Yap";
+// kütüphaneciye ayrıca "Kütüphaneci Paneli".
+// NavLink (react-router) açık sayfanın bağlantısına aria-current="page" ekler:
+// CSS onu işaretler, ekran okuyucu "geçerli sayfa" der.
 // Bağlantıyı gizlemek yetki DEĞİLDİR; asıl denetim sunucuda (ödev O2).
 export function Duzen() {
   const { kullanici, cikisYap } = useOturum();
@@ -18,28 +21,35 @@ export function Duzen() {
 
   return (
     <div className="duzen">
-      <nav className="duzen-nav">
-        <span className="duzen-baslik">Kampüs Kütüphanesi</span>
-        <Link to="/">Katalog</Link>
-        {kullanici && <Link to="/hesabim">Hesabım</Link>}
-        {kullanici?.rol === 'kutuphaneci' && <Link to="/kutuphaneci">Kütüphaneci Paneli</Link>}
-        <span className="nav-oturum">
-          {kullanici ? (
-            <>
-              <span>{kullanici.kullaniciAdi}</span>
-              <button type="button" onClick={cikisYapVeYonlendir}>
-                Çıkış Yap
-              </button>
-            </>
-          ) : (
-            <>
-              <Link to="/giris">Giriş Yap</Link>
-              <Link to="/kayit">Kayıt Ol</Link>
-            </>
-          )}
-        </span>
-      </nav>
-      <main>
+      <header className="ust-cubuk">
+        <div className="ust-cubuk-ic">
+          <h1 className="duzen-baslik">Kampüs Kütüphanesi</h1>
+          <nav className="duzen-nav" aria-label="Ana menü">
+            {/* end: yalnız tam "/" adresinde işaretli olsun, her sayfada değil */}
+            <NavLink to="/" end>
+              Katalog
+            </NavLink>
+            {kullanici && <NavLink to="/hesabim">Hesabım</NavLink>}
+            {kullanici?.rol === 'kutuphaneci' && <NavLink to="/kutuphaneci">Kütüphaneci Paneli</NavLink>}
+          </nav>
+          <div className="nav-oturum">
+            {kullanici ? (
+              <>
+                <span className="nav-kullanici">{kullanici.kullaniciAdi}</span>
+                <button type="button" onClick={cikisYapVeYonlendir}>
+                  Çıkış Yap
+                </button>
+              </>
+            ) : (
+              <>
+                <NavLink to="/giris">Giriş Yap</NavLink>
+                <NavLink to="/kayit">Kayıt Ol</NavLink>
+              </>
+            )}
+          </div>
+        </div>
+      </header>
+      <main className="icerik">
         <Outlet />
       </main>
     </div>

@@ -73,7 +73,7 @@ export function KitapFormu({ baslangic, dugmeMetni, onKaydet }: KitapFormuProps)
   }
 
   return (
-    <form className="panel-form" onSubmit={gonder}>
+    <form className="panel-form kitap-formu" onSubmit={gonder}>
       <label>
         Başlık
         <input value={alanlar.baslik} onChange={(e) => alanDegistir('baslik', e.target.value)} required />
@@ -111,7 +111,7 @@ export function KitapFormu({ baslangic, dugmeMetni, onKaydet }: KitapFormuProps)
           ))}
         </select>
       </label>
-      {hata && <p className="hata">{hata}</p>}
+      {hata && <p className="hata" role="alert">{hata}</p>}
       <button type="submit" disabled={gonderiliyor}>
         {gonderiliyor ? 'Kaydediliyor...' : dugmeMetni}
       </button>

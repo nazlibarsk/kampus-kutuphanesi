@@ -172,7 +172,7 @@ export function KitapYonetimi({ kitap, katalogAdresi, onMesaj, onDegisti }: Kita
           Barkod
           <input value={barkod} onChange={(e) => setBarkod(e.target.value)} required />
         </label>
-        {nushaHatasi && <p className="hata">{nushaHatasi}</p>}
+        {nushaHatasi && <p className="hata" role="alert">{nushaHatasi}</p>}
         <button type="submit" disabled={islemSuruyor}>
           Nüsha ekle
         </button>
@@ -197,7 +197,9 @@ export function KitapYonetimi({ kitap, katalogAdresi, onMesaj, onDegisti }: Kita
                 return (
                   <tr key={nusha.id}>
                     <td>{nusha.barkod}</td>
-                    <td>{DURUM_ETIKETI[nusha.durum]}</td>
+                    <td>
+                      <span className={`rozet rozet-${nusha.durum}`}>{DURUM_ETIKETI[nusha.durum]}</span>
+                    </td>
                     <td>
                       <div className="yonetim-dugmeleri">
                         <button

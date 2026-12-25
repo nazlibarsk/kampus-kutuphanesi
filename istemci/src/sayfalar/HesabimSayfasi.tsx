@@ -93,50 +93,65 @@ export function HesabimSayfasi() {
         </p>
       )}
 
-      <h3>Ödünçlerim</h3>
-      {oduncler.tur === 'yukleniyor' && <Yukleniyor />}
-      {oduncler.tur === 'hata' && <HataMesaji mesaj={oduncler.mesaj} />}
-      {oduncler.tur === 'basarili' && <OduncTablolari oduncler={oduncler.veri} />}
+      <section className="kart">
+        <h3>Ödünçlerim</h3>
+        {oduncler.tur === 'yukleniyor' && <Yukleniyor />}
+        {oduncler.tur === 'hata' && <HataMesaji mesaj={oduncler.mesaj} />}
+        {oduncler.tur === 'basarili' && <OduncTablolari oduncler={oduncler.veri} />}
+      </section>
 
-      <h3>Rezervasyonlarım</h3>
-      {mesaj && <p className={mesaj.tur === 'basari' ? 'bilgi' : 'sayfa-hata'}>{mesaj.metin}</p>}
-      {rezervasyonlar.tur === 'yukleniyor' && <Yukleniyor />}
-      {rezervasyonlar.tur === 'hata' && <HataMesaji mesaj={rezervasyonlar.mesaj} />}
-      {rezervasyonlar.tur === 'basarili' &&
-        (rezervasyonlar.veri.length === 0 ? (
-          <p>Rezervasyonunuz yok.</p>
-        ) : (
-          <div className="tablo-kaydirma">
-            <table className="liste-tablosu">
-              <thead>
-                <tr>
-                  <th scope="col">Kitap</th>
-                  <th scope="col">Tarih</th>
-                  <th scope="col">Durum</th>
-                  <th scope="col">İşlem</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rezervasyonlar.veri.map((rezervasyon) => (
-                  <tr key={rezervasyon.id}>
-                    <td>
-                      <Link to={`/kitaplar/${rezervasyon.kitapId}`}>{rezervasyon.kitapBaslik}</Link>
-                    </td>
-                    <td>{tarihGoster(rezervasyon.olusturmaZamani)}</td>
-                    <td>{REZERVASYON_ETIKETI[rezervasyon.durum]}</td>
-                    <td>
-                      {aktifRezervasyonMu(rezervasyon) && (
-                        <button type="button" disabled={iptalSuruyor} onClick={() => iptalEt(rezervasyon)}>
-                          İptal et
-                        </button>
-                      )}
-                    </td>
+      <section className="kart">
+        <h3>Rezervasyonlarım</h3>
+        {mesaj && (
+          <p
+            className={mesaj.tur === 'basari' ? 'bilgi' : 'sayfa-hata'}
+            role={mesaj.tur === 'basari' ? 'status' : 'alert'}
+          >
+            {mesaj.metin}
+          </p>
+        )}
+        {rezervasyonlar.tur === 'yukleniyor' && <Yukleniyor />}
+        {rezervasyonlar.tur === 'hata' && <HataMesaji mesaj={rezervasyonlar.mesaj} />}
+        {rezervasyonlar.tur === 'basarili' &&
+          (rezervasyonlar.veri.length === 0 ? (
+            <p>Rezervasyonunuz yok.</p>
+          ) : (
+            <div className="tablo-kaydirma">
+              <table className="liste-tablosu">
+                <thead>
+                  <tr>
+                    <th scope="col">Kitap</th>
+                    <th scope="col">Tarih</th>
+                    <th scope="col">Durum</th>
+                    <th scope="col">İşlem</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        ))}
+                </thead>
+                <tbody>
+                  {rezervasyonlar.veri.map((rezervasyon) => (
+                    <tr key={rezervasyon.id}>
+                      <td>
+                        <Link to={`/kitaplar/${rezervasyon.kitapId}`}>{rezervasyon.kitapBaslik}</Link>
+                      </td>
+                      <td>{tarihGoster(rezervasyon.olusturmaZamani)}</td>
+                      <td>
+                        <span className={`rozet rozet-${rezervasyon.durum}`}>
+                          {REZERVASYON_ETIKETI[rezervasyon.durum]}
+                        </span>
+                      </td>
+                      <td>
+                        {aktifRezervasyonMu(rezervasyon) && (
+                          <button type="button" disabled={iptalSuruyor} onClick={() => iptalEt(rezervasyon)}>
+                            İptal et
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ))}
+      </section>
     </section>
   );
 }
@@ -178,7 +193,13 @@ function OduncTablolari({ oduncler }: OduncTablolariProps) {
                   <td>{odunc.barkod}</td>
                   <td>{tarihGoster(odunc.alisTarihi)}</td>
                   <td>{tarihGoster(odunc.sonIadeTarihi)}</td>
-                  <td>{gecikmisMi(odunc) ? <strong>Gecikmiş</strong> : 'Süresi içinde'}</td>
+                  <td>
+                    {gecikmisMi(odunc) ? (
+                      <span className="rozet rozet-gecikmis">Gecikmiş</span>
+                    ) : (
+                      <span className="rozet rozet-suresinde">Süresi içinde</span>
+                    )}
+                  </td>
                 </tr>
               ))}
             </tbody>

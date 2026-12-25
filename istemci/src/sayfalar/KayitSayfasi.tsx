@@ -74,7 +74,7 @@ export function KayitSayfasi() {
             onChange={(e) => setSifre(e.target.value)}
           />
         </label>
-        {hata && <p className="hata">{hata}</p>}
+        {hata && <p className="hata" role="alert">{hata}</p>}
         <button type="submit" disabled={gonderiliyor}>
           {gonderiliyor ? 'Kaydediliyor…' : 'Kayıt Ol'}
         </button>

@@ -4,5 +4,5 @@ interface HataMesajiProps {
 }
 
 export function HataMesaji({ mesaj }: HataMesajiProps) {
-  return <p className="sayfa-hata">{mesaj}</p>;
+  return <p className="sayfa-hata" role="alert">{mesaj}</p>;
 }

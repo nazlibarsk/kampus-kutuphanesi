@@ -1,15 +1,33 @@
-/* Ortak temel stiller (hafta10 style.css'ten). Kart listesi, formlar,
-   duyarlı tasarım ve erişilebilirlik ayrıntıları Adım 14'te eklenecek. */
+/* Kampüs Kütüphanesi stilleri — düz CSS (Flexbox, Grid), paket yok.
+   Görünüm: açık gri sayfa zemini + beyaz kartlar (Adım 14, B seçeneği).
+   Mobil-önce (ders Hafta02 §2.4.3): temel kurallar dar ekran içindir;
+   @media (min-width: 768px) yalnız geniş ekranda ek kurallar getirir.
+   Renk çiftlerinin kontrastı hesaplandı, metinlerin hepsi en az 4.5:1
+   (sonuçlar CLAUDE.md "Adım 14" notunda). */
 
 :root {
-  --renk-lacivert: #003160;
-  --renk-mavi: #2E6DA4;
-  --renk-acikmavi: #E8F0F7;
-  --renk-gri: #5A6B7A;
-  --renk-acikgri: #F2F4F6;
-  --renk-yesil: #2E7D52;
-  --renk-kehribar: #B0681B;
-  --renk-bordo: #7A1F2B;
+  --renk-lacivert: #003160; /* ana metin */
+  --renk-mavi: #2E6DA4; /* bağlantı, ana düğme */
+  --renk-acikmavi: #E8F0F7; /* tablo başlığı */
+  --renk-gri: #5A6B7A; /* ikincil metin, girdi kenarı */
+  --renk-acikgri: #E6EAEE;
+  --renk-yesil: #1E6B43;
+  --renk-kehribar: #B0681B; /* klavye odak çizgisi */
+  --renk-bordo: #7A1F2B; /* hata, geri alınamayan işlem */
+  --renk-zemin: #F4F6F9; /* sayfa zemini */
+  --renk-kart: #FFFFFF;
+  --golge: 0 1px 3px rgba(0, 49, 96, 0.12);
+  --kose: 0.5rem;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+/* Kaydırma çubuğunun yeri her sayfada ayrılır: çubuğu olan ve olmayan
+   sayfalar arasında geçerken içerik ve menü yana kaymaz. */
+html {
+  scrollbar-gutter: stable;
 }
 
 body {
@@ -17,23 +35,101 @@ body {
   font-size: 1rem;
   line-height: 1.5;
   color: var(--renk-lacivert);
-  background-color: #FFFFFF;
+  background-color: var(--renk-zemin);
   margin: 0;
 }
 
-* {
-  box-sizing: border-box;
+a {
+  color: var(--renk-mavi);
 }
 
-#root {
-  padding: 1rem;
-  max-width: 960px;
-  margin: 0 auto;
-}
-
-button:focus {
+/* Klavye odağı: :focus-visible yalnız klavyeyle gezerken görünür, fareyle
+   tıklayınca çıkmaz. Bağlantı, düğme, girdi ve seçicilerin hepsinde. */
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible {
   outline: 3px solid var(--renk-kehribar);
   outline-offset: 2px;
+}
+
+/* ---------- Üst çubuk (header + nav) ---------- */
+
+.ust-cubuk {
+  background-color: var(--renk-kart);
+  border-bottom: 1px solid var(--renk-acikgri);
+  box-shadow: var(--golge);
+}
+
+/* Dar ekranda öğeler alt satıra geçer (flex-wrap); hiçbir şey taşmaz */
+.ust-cubuk-ic {
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 0.75rem 1rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.25rem;
+}
+
+.duzen-baslik {
+  font-size: 1.25rem;
+  margin: 0;
+  flex-basis: 100%; /* dar ekranda site adı tek başına ilk satırda */
+}
+
+.duzen-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+}
+
+.duzen-nav a,
+.nav-oturum a {
+  font-weight: 600;
+  text-decoration: none;
+  padding: 0.25rem 0;
+  border-bottom: 3px solid transparent;
+}
+
+.duzen-nav a:hover,
+.nav-oturum a:hover {
+  border-bottom-color: var(--renk-acikmavi);
+}
+
+/* NavLink açık sayfanın bağlantısına aria-current="page" koyar */
+.duzen-nav a[aria-current="page"],
+.nav-oturum a[aria-current="page"] {
+  border-bottom-color: var(--renk-mavi);
+}
+
+.nav-oturum {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+}
+
+.nav-kullanici {
+  color: var(--renk-gri);
+}
+
+.nav-oturum button {
+  font: inherit;
+  padding: 0.3rem 0.75rem;
+  border: 1px solid var(--renk-mavi);
+  border-radius: var(--kose);
+  background-color: var(--renk-kart);
+  color: var(--renk-mavi);
+  cursor: pointer;
+}
+
+/* ---------- Sayfa içeriği ---------- */
+
+.icerik {
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 0 1rem 2rem;
 }
 
 .bolum {
@@ -41,48 +137,48 @@ button:focus {
 }
 
 .bolum h2 {
-  border-bottom: 2px solid var(--renk-mavi);
-  padding-bottom: 0.25rem;
+  margin: 0 0 1rem;
+  font-size: 1.5rem;
 }
 
-.duzen-nav {
-  display: flex;
-  align-items: center;
-  gap: 1.5rem;
-  padding: 1rem 0;
+/* Beyaz kart: panel bölümleri vb. */
+.kart {
+  background-color: var(--renk-kart);
+  border-radius: var(--kose);
+  box-shadow: var(--golge);
+  padding: 1rem;
   margin-bottom: 1rem;
-  border-bottom: 2px solid var(--renk-lacivert);
 }
 
-.duzen-baslik {
-  font-weight: bold;
-  color: var(--renk-lacivert);
-  margin-right: auto;
-}
-
-.duzen-nav a {
-  color: var(--renk-mavi);
-  text-decoration: none;
-  font-weight: bold;
-}
-
-.duzen-nav a:hover {
-  text-decoration: underline;
+.kart h3 {
+  margin-top: 0;
 }
 
 .sayfa-yukleniyor {
-  padding: 1rem;
+  padding: 1rem 0;
   color: var(--renk-gri);
   font-style: italic;
 }
 
-.sayfa-hata {
+/* Sayfa düzeyi mesajlar: hata (bordo) ve bilgi/başarı (yeşil) */
+.sayfa-hata,
+.bilgi {
   padding: 0.75rem 1rem;
   margin: 1rem 0;
-  background-color: var(--renk-acikgri);
+  border-radius: var(--kose);
+  font-weight: 600;
+}
+
+.sayfa-hata {
+  background-color: #FBEAEC;
   border-left: 4px solid var(--renk-bordo);
   color: var(--renk-bordo);
-  font-weight: bold;
+}
+
+.bilgi {
+  background-color: #EAF5EF;
+  border-left: 4px solid var(--renk-yesil);
+  color: var(--renk-yesil);
 }
 
 .bulunamadi {
@@ -90,178 +186,206 @@ button:focus {
   text-align: center;
 }
 
+/* ---------- Formlar (giriş/kayıt ve panel) ---------- */
+
 .oturum-form {
+  background-color: var(--renk-kart);
+  border-radius: var(--kose);
+  box-shadow: var(--golge);
+  padding: 1.25rem;
+  max-width: 360px;
+}
+
+.oturum-form,
+.panel-form {
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
-  max-width: 320px;
 }
 
-.oturum-form label {
+.panel-form {
+  max-width: 360px;
+}
+
+.oturum-form label,
+.panel-form label {
   display: flex;
   flex-direction: column;
   gap: 0.25rem;
+  font-weight: 600;
 }
 
-.oturum-form input {
+.oturum-form input,
+.panel-form input,
+.panel-form select,
+.katalog-filtre select {
   font: inherit;
+  font-weight: normal;
   padding: 0.5rem;
   border: 1px solid var(--renk-gri);
-  border-radius: 0.25rem;
+  border-radius: var(--kose);
+  background-color: var(--renk-kart);
+  color: var(--renk-lacivert);
 }
 
-.oturum-form button {
-  font: inherit;
-  padding: 0.5rem 1rem;
-  border: none;
-  border-radius: 0.25rem;
-  background-color: var(--renk-mavi);
-  color: #FFFFFF;
-  cursor: pointer;
-  align-self: flex-start;
-}
-
-.nav-oturum {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-}
-
-.nav-oturum button {
-  font: inherit;
-  padding: 0.35rem 0.75rem;
-  border: 1px solid var(--renk-mavi);
-  border-radius: 0.25rem;
-  background-color: #FFFFFF;
-  color: var(--renk-mavi);
-  cursor: pointer;
-}
-
-/* Ders .bilet-formu .hata kalıbı: form içi hata mesajı */
-.oturum-form .hata {
-  color: var(--renk-bordo);
-  font-weight: bold;
+/* Form içi mesajlar */
+.oturum-form .hata,
+.panel-form .hata,
+.panel-form .basari {
+  font-weight: 600;
   margin: 0;
 }
 
-.oturum-form button:disabled {
-  opacity: 0.6;
+.oturum-form .hata,
+.panel-form .hata {
+  color: var(--renk-bordo);
+}
+
+.panel-form .basari {
+  color: var(--renk-yesil);
+}
+
+/* ---------- Düğmeler ---------- */
+
+/* Tüm düğmelerin ortak temeli: sayfanın yazı tipi, yuvarlak köşe, el imleci */
+button {
+  font: inherit;
+  border-radius: var(--kose);
+  cursor: pointer;
+}
+
+/* Ana düğme: mavi zemin, beyaz yazı (5.47:1) */
+.oturum-form button,
+.panel-form button,
+.sayfalama button,
+.bolum p > button,
+.kitap-yonetimi .yonetim-dugmeleri button,
+.liste-tablosu button {
+  padding: 0.45rem 1rem;
+  border: 1px solid var(--renk-mavi);
+  background-color: var(--renk-mavi);
+  color: #FFFFFF;
+}
+
+.oturum-form button,
+.panel-form button {
+  align-self: flex-start;
+}
+
+/* İkincil düğme: beyaz zemin, mavi yazı ("Kayıp yap", "Vazgeç") */
+.kitap-yonetimi button.ikincil {
+  background-color: var(--renk-kart);
+  color: var(--renk-mavi);
+}
+
+/* Bordo yalnız silmede: "Kitabı sil" ve nüsha tablosundaki "Sil" */
+.kitap-yonetimi button.tehlikeli,
+.kitap-yonetimi td .yonetim-dugmeleri button:not(.ikincil) {
+  background-color: var(--renk-bordo);
+  border-color: var(--renk-bordo);
+  color: #FFFFFF;
+}
+
+button:disabled {
+  opacity: 0.5;
   cursor: not-allowed;
 }
 
-/* Bilgi mesajı (ör. "Kaydınız oluşturuldu, lütfen giriş yapın."); ders .giris-uyarisi kalıbı, yeşil */
-.bilgi {
-  padding: 0.75rem 1rem;
-  margin: 1rem 0;
-  background-color: var(--renk-acikgri);
-  border-left: 4px solid var(--renk-yesil);
-  color: var(--renk-yesil);
-  font-weight: bold;
-}
+/* ---------- Katalog ---------- */
 
-/* Katalog (ders .etkinlik-listesi / .etkinlik-karti kalıbı); duyarlı ızgara Adım 14'te */
 .katalog-filtre {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem;
   margin-bottom: 1rem;
+  font-weight: 600;
 }
 
-.katalog-filtre select {
-  font: inherit;
-  padding: 0.35rem 0.5rem;
-  border: 1px solid var(--renk-gri);
-  border-radius: 0.25rem;
-}
-
+/* Kart ızgarası (ders Hafta02): sığdığı kadar sütun, her biri en az 14rem.
+   Dar ekranda kendiliğinden tek sütun. */
 .kitap-listesi {
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
   gap: 1rem;
   margin: 1rem 0;
 }
 
 .kitap-karti {
-  border: 1px solid var(--renk-gri);
-  border-radius: 0.5rem;
+  background-color: var(--renk-kart);
+  border-radius: var(--kose);
+  box-shadow: var(--golge);
+  border-top: 4px solid var(--renk-mavi);
   padding: 1rem;
-  background-color: var(--renk-acikgri);
 }
 
 .kitap-karti h3 {
   margin: 0 0 0.5rem;
+  font-size: 1.1rem;
 }
 
 .kitap-karti p {
   margin: 0.25rem 0;
-}
-
-.kitap-karti a {
-  color: var(--renk-mavi);
+  color: var(--renk-gri);
 }
 
 .sayfalama {
   display: flex;
   align-items: center;
   gap: 1rem;
+  margin: 1.5rem 0;
+}
+
+/* ---------- Tablolar ---------- */
+
+/* Tablo dar ekranda kendi içinde yana kayar; sayfanın tamamı kaymaz.
+   Beyaz kart görünümü burada (tablonun kendisinde değil). */
+.tablo-kaydirma {
+  overflow-x: auto;
+  max-width: 100%;
+  background-color: var(--renk-kart);
+  border-radius: var(--kose);
+  box-shadow: var(--golge);
   margin: 1rem 0;
 }
 
-/* Sayfalama ve rezervasyon düğmeleri (ders .oturum-form button kalıbı) */
-.sayfalama button,
-.bolum p > button {
-  font: inherit;
-  padding: 0.35rem 0.75rem;
-  border: none;
-  border-radius: 0.25rem;
-  background-color: var(--renk-mavi);
-  color: #FFFFFF;
-  cursor: pointer;
+/* Kartın içindeki tabloya ikinci gölge gerekmez */
+.kart .tablo-kaydirma,
+.kitap-yonetimi .tablo-kaydirma {
+  box-shadow: none;
+  border: 1px solid var(--renk-acikgri);
 }
 
-.sayfalama button:disabled,
-.bolum p > button:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-/* Kitap detayı: nüsha tablosu */
 .nusha-tablosu,
 .liste-tablosu {
   border-collapse: collapse;
-  margin: 1rem 0;
   min-width: 280px;
+}
+
+.nusha-tablosu,
+.liste-tablosu {
+  width: 100%;
 }
 
 .nusha-tablosu caption,
 .liste-tablosu caption {
   text-align: left;
-  font-weight: bold;
-  margin-bottom: 0.25rem;
+  font-weight: 600;
+  padding: 0.5rem 0.75rem;
 }
 
 .nusha-tablosu th,
 .liste-tablosu th,
 .nusha-tablosu td,
 .liste-tablosu td {
-  border: 1px solid var(--renk-gri);
-  padding: 0.4rem 0.75rem;
+  border-bottom: 1px solid var(--renk-acikgri);
+  padding: 0.5rem 0.75rem;
   text-align: left;
 }
 
 .nusha-tablosu th,
 .liste-tablosu th {
   background-color: var(--renk-acikmavi);
-}
-
-/* Tablo dar ekranda kendi içinde yana kayar; sayfanın tamamı kaymaz */
-.tablo-kaydirma {
-  overflow-x: auto;
-  max-width: 100%;
-}
-
-.liste-tablosu {
-  width: 100%;
 }
 
 .liste-tablosu td,
@@ -269,132 +393,127 @@ button:focus {
   white-space: nowrap;
 }
 
-/* Gecikmiş ödünç: renk + "Gecikmiş" yazısı (renk tek başına işaret değil) */
+/* Gecikmiş ödünç: satır rengi + "Gecikmiş" rozeti (renk tek başına işaret değil) */
 .liste-tablosu tr.gecikmis td {
   background-color: #FBEAEC;
   color: var(--renk-bordo);
 }
 
+/* Tablo satırındaki düğmeler biraz daha küçük */
 .liste-tablosu button {
-  font: inherit;
-  padding: 0.25rem 0.6rem;
-  border: none;
-  border-radius: 0.25rem;
-  background-color: var(--renk-bordo);
-  color: #FFFFFF;
-  cursor: pointer;
+  padding: 0.25rem 0.75rem;
 }
 
-.liste-tablosu button:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
+/* ---------- Durum rozetleri ----------
+   Yazı her zaman var (Rafta, Gecikmiş ...); renk yalnız yardımcı. */
+.rozet {
+  display: inline-block;
+  padding: 0.1rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.875rem;
+  font-weight: 600;
 }
 
-.liste-tablosu a {
-  color: var(--renk-mavi);
+.rozet-rafta,
+.rozet-suresinde,
+.rozet-hazir {
+  background-color: #DFF1E6;
+  color: #1E5C3A;
 }
 
-/* Kütüphaneci paneli formları (.oturum-form kalıbı) */
-.panel-form {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-  max-width: 360px;
+.rozet-oduncte,
+.rozet-bekliyor {
+  background-color: #FBEBD3;
+  color: #7A4512;
 }
 
-.panel-form label {
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
+.rozet-kayip,
+.rozet-iptal {
+  background-color: #E6EAEE;
+  color: #46525E;
 }
 
-.panel-form input,
-.panel-form select {
-  font: inherit;
-  padding: 0.5rem;
-  border: 1px solid var(--renk-gri);
-  border-radius: 0.25rem;
-}
-
-.panel-form button {
-  font: inherit;
-  padding: 0.5rem 1rem;
-  border: none;
-  border-radius: 0.25rem;
-  background-color: var(--renk-mavi);
-  color: #FFFFFF;
-  cursor: pointer;
-  align-self: flex-start;
-}
-
-.panel-form button:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
-
-.panel-form .hata {
+.rozet-gecikmis {
+  background-color: #F6D5DA;
   color: var(--renk-bordo);
-  font-weight: bold;
-  margin: 0;
 }
 
-.panel-form .basari {
-  color: var(--renk-yesil);
-  font-weight: bold;
-  margin: 0;
+.rozet-tamamlandi {
+  background-color: #DDE9F5;
+  color: #1F4E7A;
 }
 
-/* Kitap detayında yalnız kütüphaneciye görünen "Kitap yönetimi" kutusu */
+/* ---------- Kütüphaneci paneli ve kitap yönetimi ---------- */
+
+/* Dar ekranda alt alta; geniş ekranda 1. ve 2. bölüm yan yana (medya sorgusu aşağıda) */
+.panel-izgara {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0 1rem;
+}
+
 .kitap-yonetimi {
-  border: 2px solid var(--renk-mavi);
-  border-radius: 0.5rem;
+  background-color: var(--renk-kart);
+  border-radius: var(--kose);
+  box-shadow: var(--golge);
+  border-top: 4px solid var(--renk-mavi);
   padding: 0 1rem 1rem;
   margin: 1.5rem 0;
-  background-color: var(--renk-acikmavi);
 }
 
 .kitap-yonetimi .panel-form {
   margin-bottom: 1rem;
 }
 
+/* Kitap ekleme/düzenleme formu: dar ekranda tek sütun, geniş ekranda iki sütun
+   (medya sorgusu aşağıda). Hata mesajı ve düğme her zaman tam satır. */
+.panel-form.kitap-formu {
+  display: grid;
+  grid-template-columns: 1fr;
+}
+
+.kitap-formu .hata,
+.kitap-formu button {
+  grid-column: 1 / -1;
+  justify-self: start;
+}
+
+/* Kitap detayı: "Kataloğa dön" ile kitap kartı arasında boşluk */
+.geri-baglanti {
+  display: inline-block;
+  margin-bottom: 1rem;
+}
+
+.kitap-bilgisi p {
+  margin: 0.4rem 0;
+}
+
 /* Yan yana düğmeler (Kitabı düzenle / Kitabı sil; Kayıp yap / Sil) */
 .yonetim-dugmeleri {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.5rem;
 }
 
-.kitap-yonetimi .yonetim-dugmeleri button,
-.kitap-yonetimi p > button {
-  font: inherit;
-  padding: 0.35rem 0.75rem;
-  border: none;
-  border-radius: 0.25rem;
-  background-color: var(--renk-mavi);
-  color: #FFFFFF;
-  cursor: pointer;
-}
+/* ---------- Geniş ekran (en az 768px) ---------- */
 
-.kitap-yonetimi button.tehlikeli {
-  background-color: var(--renk-bordo);
-}
+@media (min-width: 768px) {
+  .duzen-baslik {
+    flex-basis: auto;
+    margin-right: 1rem;
+  }
 
-.kitap-yonetimi button.ikincil {
-  background-color: #FFFFFF;
-  color: var(--renk-mavi);
-  border: 1px solid var(--renk-mavi);
-}
+  .nav-oturum {
+    margin-left: auto; /* oturum bilgisi sağa yaslanır */
+  }
 
-.kitap-yonetimi button:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
+  .panel-izgara {
+    grid-template-columns: 1fr 1fr;
+  }
 
-/* Nüsha tablosundaki "Sil" düğmesi (geri alınamaz): bordo */
-.kitap-yonetimi td .yonetim-dugmeleri button:not(.ikincil) {
-  background-color: var(--renk-bordo);
-}
-
-/* Panelde numaralı bölüm başlıkları birbirinden ayrık dursun */
-.panel h3 {
-  margin-top: 2rem;
+  .panel-form.kitap-formu {
+    grid-template-columns: 1fr 1fr;
+    column-gap: 1rem;
+    max-width: 720px;
+  }
 }

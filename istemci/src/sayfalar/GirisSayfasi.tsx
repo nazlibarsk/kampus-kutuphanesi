@@ -63,8 +63,8 @@ export function GirisSayfasi() {
   return (
     <section className="bolum">
       <h2>Giriş Yap</h2>
-      {sureDoldu && <p className="sayfa-hata">Oturumunuzun süresi doldu, lütfen tekrar giriş yapın.</p>}
-      {typeof durum.bilgi === 'string' && <p className="bilgi">{durum.bilgi}</p>}
+      {sureDoldu && <p className="sayfa-hata" role="alert">Oturumunuzun süresi doldu, lütfen tekrar giriş yapın.</p>}
+      {typeof durum.bilgi === 'string' && <p className="bilgi" role="status">{durum.bilgi}</p>}
       <form className="oturum-form" onSubmit={submitEt}>
         <label>
           Kullanıcı adı
@@ -86,7 +86,7 @@ export function GirisSayfasi() {
             onChange={(e) => setSifre(e.target.value)}
           />
         </label>
-        {hata && <p className="hata">{hata}</p>}
+        {hata && <p className="hata" role="alert">{hata}</p>}
         <button type="submit" disabled={gonderiliyor}>
           {gonderiliyor ? 'Giriş yapılıyor…' : 'Giriş Yap'}
         </button>

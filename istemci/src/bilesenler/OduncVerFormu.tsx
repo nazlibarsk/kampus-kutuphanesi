@@ -61,8 +61,8 @@ export function OduncVerFormu({ onDegisti }: OduncVerFormuProps) {
           required
         />
       </label>
-      {hata && <p className="hata">{hata}</p>}
-      {basari && <p className="basari">{basari}</p>}
+      {hata && <p className="hata" role="alert">{hata}</p>}
+      {basari && <p className="basari" role="status">{basari}</p>}
       <button type="submit" disabled={gonderiliyor}>
         {gonderiliyor ? 'Veriliyor...' : 'Ödünç ver'}
       </button>

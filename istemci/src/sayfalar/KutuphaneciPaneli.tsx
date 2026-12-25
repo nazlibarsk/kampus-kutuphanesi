@@ -87,52 +87,68 @@ export function KutuphaneciPaneli() {
     <section className="bolum panel">
       <h2>Kütüphaneci Paneli</h2>
 
-      <h3>1. Ödünç ver</h3>
-      <OduncVerFormu onDegisti={listeleriYenile} />
+      {/* Her bölüm beyaz bir kart; geniş ekranda 1 ve 2 yan yana (panel-izgara) */}
+      <div className="panel-izgara">
+        <section className="kart">
+          <h3>1. Ödünç ver</h3>
+          <OduncVerFormu onDegisti={listeleriYenile} />
+        </section>
 
-      <h3>2. İade al</h3>
-      <IadeFormu onDegisti={listeleriYenile} />
+        <section className="kart">
+          <h3>2. İade al</h3>
+          <IadeFormu onDegisti={listeleriYenile} />
+        </section>
+      </div>
 
-      <h3>3. Ödünç listeleri</h3>
-      {listeMesaji && (
-        <p className={listeMesaji.tur === 'basari' ? 'bilgi' : 'sayfa-hata'}>{listeMesaji.metin}</p>
-      )}
+      <section className="kart">
+        <h3>3. Ödünç listeleri</h3>
+        {listeMesaji && (
+          <p
+            className={listeMesaji.tur === 'basari' ? 'bilgi' : 'sayfa-hata'}
+            role={listeMesaji.tur === 'basari' ? 'status' : 'alert'}
+          >
+            {listeMesaji.metin}
+          </p>
+        )}
 
-      <h4>Gecikmiş ödünçler</h4>
-      {gecikmisler.tur === 'yukleniyor' && <Yukleniyor />}
-      {gecikmisler.tur === 'hata' && <HataMesaji mesaj={gecikmisler.mesaj} />}
-      {gecikmisler.tur === 'basarili' && (
-        <OduncTablosu
-          oduncler={gecikmisler.veri}
-          bosMesaj="Gecikmiş ödünç yok."
-          iadeSuruyor={iadeSuruyor}
-          onIade={satirdanIadeAl}
-        />
-      )}
+        <h4>Gecikmiş ödünçler</h4>
+        {gecikmisler.tur === 'yukleniyor' && <Yukleniyor />}
+        {gecikmisler.tur === 'hata' && <HataMesaji mesaj={gecikmisler.mesaj} />}
+        {gecikmisler.tur === 'basarili' && (
+          <OduncTablosu
+            oduncler={gecikmisler.veri}
+            bosMesaj="Gecikmiş ödünç yok."
+            iadeSuruyor={iadeSuruyor}
+            onIade={satirdanIadeAl}
+          />
+        )}
 
-      <h4>Aktif ödünçler</h4>
-      {tumOduncler.tur === 'yukleniyor' && <Yukleniyor />}
-      {tumOduncler.tur === 'hata' && <HataMesaji mesaj={tumOduncler.mesaj} />}
-      {tumOduncler.tur === 'basarili' && (
-        <OduncTablosu
-          // Aktifler son iade tarihine göre (en yakın üstte; gecikmişler kendiliğinden en üstte)
-          oduncler={tumOduncler.veri
-            .filter((odunc) => odunc.durum === 'aktif')
-            .sort((a, b) => a.sonIadeTarihi.localeCompare(b.sonIadeTarihi))}
-          bosMesaj="Aktif ödünç yok."
-          iadeSuruyor={iadeSuruyor}
-          onIade={satirdanIadeAl}
-        />
-      )}
+        <h4>Aktif ödünçler</h4>
+        {tumOduncler.tur === 'yukleniyor' && <Yukleniyor />}
+        {tumOduncler.tur === 'hata' && <HataMesaji mesaj={tumOduncler.mesaj} />}
+        {tumOduncler.tur === 'basarili' && (
+          <OduncTablosu
+            // Aktifler son iade tarihine göre (en yakın üstte; gecikmişler kendiliğinden en üstte)
+            oduncler={tumOduncler.veri
+              .filter((odunc) => odunc.durum === 'aktif')
+              .sort((a, b) => a.sonIadeTarihi.localeCompare(b.sonIadeTarihi))}
+            bosMesaj="Aktif ödünç yok."
+            iadeSuruyor={iadeSuruyor}
+            onIade={satirdanIadeAl}
+          />
+        )}
+      </section>
 
-      <h3>4. Yeni kitap ekle</h3>
-      {eklenenKitap && (
-        <p className="bilgi">
-          "{eklenenKitap.baslik}" eklendi.{' '}
-          <Link to={`/kitaplar/${eklenenKitap.id}`}>Kitap sayfasına git (nüsha ekleyin)</Link>
-        </p>
-      )}
-      <KitapFormu baslangic={BOS_KITAP_FORMU} dugmeMetni="Kitabı ekle" onKaydet={yeniKitapKaydet} />
+      <section className="kart">
+        <h3>4. Yeni kitap ekle</h3>
+        {eklenenKitap && (
+          <p className="bilgi" role="status">
+            "{eklenenKitap.baslik}" eklendi.{' '}
+            <Link to={`/kitaplar/${eklenenKitap.id}`}>Kitap sayfasına git (nüsha ekleyin)</Link>
+          </p>
+        )}
+        <KitapFormu baslangic={BOS_KITAP_FORMU} dugmeMetni="Kitabı ekle" onKaydet={yeniKitapKaydet} />
+      </section>
     </section>
   );
 }
@@ -173,7 +189,13 @@ function OduncTablosu({ oduncler, bosMesaj, iadeSuruyor, onIade }: OduncTablosuP
               </td>
               <td>{tarihGoster(odunc.alisTarihi)}</td>
               <td>{tarihGoster(odunc.sonIadeTarihi)}</td>
-              <td>{gecikmisMi(odunc) ? <strong>Gecikmiş</strong> : 'Süresi içinde'}</td>
+              <td>
+                {gecikmisMi(odunc) ? (
+                  <span className="rozet rozet-gecikmis">Gecikmiş</span>
+                ) : (
+                  <span className="rozet rozet-suresinde">Süresi içinde</span>
+                )}
+              </td>
               <td>
                 <button type="button" disabled={iadeSuruyor} onClick={() => onIade(odunc)}>
                   İade al
