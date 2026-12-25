@@ -18,9 +18,9 @@ router = APIRouter(prefix="/auth", tags=["auth"])
 
 @router.post("/kayit", response_model=Kullanici, status_code=201)
 def auth_kayit(veri: KullaniciKayit, db: Session = Depends(get_db)) -> Kullanici:
-    """Yeni üye kaydı: öğrenci okul numarasıyla kaydolur, örnek 202600003.
+    """Yeni üye kaydı: öğrenci okul numarasıyla kaydolur, örnek 260003.
 
-    `kullaniciAdi` okul numarasıdır (6-12 rakam; uymazsa 422). Rol her zaman
+    `kullaniciAdi` okul numarasıdır (6 rakam, 0 ile başlamaz; uymazsa 422). Rol her zaman
     `uye`dir; kütüphaneci tohum verisiyle oluşur. Numara profildeki öğrenci
     numarasına da yazılır. Numara zaten varsa veritabanının UNIQUE kısıtı
     `IntegrityError` fırlatır; bu 409'a çevrilir.

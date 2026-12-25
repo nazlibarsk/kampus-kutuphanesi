@@ -43,9 +43,9 @@ def _oduncteki_kitap(client, kt, odunc_alan_id, isbn="1", barkod="B1"):
 def _ucuncu_uye(client):
     """Kitabı elinde tutacak üçüncü bir üye (uye1 ve uye2 sırada bekleyebilsin diye).
     Ödünç alabilmesi için profili de doldurulur (profili eksik üyeye ödünç 409)."""
-    cevap = client.post("/auth/kayit", json={"kullaniciAdi": "202600003", "sifre": "uye123"})
+    cevap = client.post("/auth/kayit", json={"kullaniciAdi": "260003", "sifre": "uye123"})
     token = client.post(
-        "/auth/token", data={"username": "202600003", "password": "uye123"}
+        "/auth/token", data={"username": "260003", "password": "uye123"}
     ).json()["access_token"]
     # Okul numarası kayıttan gelir; üç bilgi doldurulur.
     profil = {"adSoyad": "Can Öz", "bolum": "Fizik", "ePosta": "can.oz@example.com"}

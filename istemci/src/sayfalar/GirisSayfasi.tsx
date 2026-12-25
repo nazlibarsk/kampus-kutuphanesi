@@ -3,7 +3,7 @@ import { Link, Navigate, useLocation } from 'react-router';
 import { useOturum } from '../hooks/useOturum.ts';
 import { useProfil } from '../hooks/useProfil.ts';
 import { guvenliHedef } from '../yonlendirme.ts';
-import { OKUL_NO_HATASI, okulNumarasiGecerliMi } from '../okulNumarasi.ts';
+import { OKUL_NO_HATASI, OKUL_NO_UZUNLUGU, okulNumarasiGecerliMi } from '../okulNumarasi.ts';
 import { ApiHatasi } from '../api/istemci.ts';
 import type { Rol } from '../tipler.ts';
 import { Yukleniyor } from '../bilesenler/Yukleniyor.tsx';
@@ -172,14 +172,14 @@ export function GirisSayfasi() {
           ‹ Giriş türünü değiştir
         </button>
         <form className="oturum-form" onSubmit={submitEt}>
-          {/* Öğrenci: okul numarası (type="number" değil, baştaki sıfırlar korunur; inputMode
-              telefonda sayı klavyesini açar). Personel: kullanıcı adı. Sunucuya ikisi de username. */}
+          {/* Öğrenci: okul numarası (type="text" + inputMode: telefonda sayı klavyesi açılır,
+              metin olarak kalır). Personel: kullanıcı adı. Sunucuya ikisi de username. */}
           <label>
             {tur === 'uye' ? 'Okul numarası' : 'Kullanıcı adı'}
             <input
               type="text"
               inputMode={tur === 'uye' ? 'numeric' : undefined}
-              maxLength={tur === 'uye' ? 12 : undefined}
+              maxLength={tur === 'uye' ? OKUL_NO_UZUNLUGU : undefined}
               autoComplete="username"
               required
               autoFocus

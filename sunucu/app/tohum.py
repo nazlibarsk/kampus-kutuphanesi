@@ -253,13 +253,13 @@ def tohum_verisi_ekle(db: Session) -> None:
                               rol="kutuphaneci", olusturma_zamani=simdi.isoformat())
     # Öğrenciler okul numarasıyla giriş yapar (kullanici_adi = ogrenci_no). Profilleri dolu
     # (ödünç alabilsinler). Numaralar ve bilgiler uydurmadır, e-postalar example.com.
-    uye1 = KullaniciDB(kullanici_adi="202600001", sifre_ozeti=sifre_ozetle("uye123"),
+    uye1 = KullaniciDB(kullanici_adi="260001", sifre_ozeti=sifre_ozetle("uye123"),
                        rol="uye", olusturma_zamani=simdi.isoformat(),
-                       ad_soyad="Elif Kaya", ogrenci_no="202600001",
+                       ad_soyad="Elif Kaya", ogrenci_no="260001",
                        bolum="Bilgisayar Mühendisliği", e_posta="elif.kaya@example.com")
-    uye2 = KullaniciDB(kullanici_adi="202600002", sifre_ozeti=sifre_ozetle("uye123"),
+    uye2 = KullaniciDB(kullanici_adi="260002", sifre_ozeti=sifre_ozetle("uye123"),
                        rol="uye", olusturma_zamani=simdi.isoformat(),
-                       ad_soyad="Mert Aydın", ogrenci_no="202600002",
+                       ad_soyad="Mert Aydın", ogrenci_no="260002",
                        bolum="İşletme", e_posta="mert.aydin@example.com")
     db.add_all([kutuphaneci, uye1, uye2])
 

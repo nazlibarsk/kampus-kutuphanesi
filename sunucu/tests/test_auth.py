@@ -1,11 +1,11 @@
 """Kayıt ve giriş rotaları için testler.
 
-Öğrenci okul numarasıyla kaydolur: `kullaniciAdi` 6-12 rakam (metin, baştaki sıfırlar korunur).
+Öğrenci okul numarasıyla kaydolur: `kullaniciAdi` tam 6 rakam, 0 ile başlamaz.
 """
 
 from app.guvenlik import token_dogrula
 
-NUMARA = "202600003"
+NUMARA = "260003"
 
 
 def test_kayit_basarili_201(client):
@@ -45,36 +45,26 @@ def test_kayit_bos_alan_422(client):
 
 
 def test_kayit_gecersiz_okul_numarasi_422(client):
-    # Harf, 5 hane, 13 hane, boşluk, eksi işareti: hiçbiri kabul edilmez.
-    for numara in ("ayse", "20260a001", "12345", "1" * 13, "2026 0001", "-202600003"):
+    # 5 hane, 7 hane, harf, 0 ile başlayan; ayrıca boşluk ve eksi işareti: hiçbiri kabul edilmez.
+    for numara in ("26000", "2600031", "26a003", "ayse", "060003", "000002", "26 003", "-26003"):
         cevap = client.post("/auth/kayit", json={"kullaniciAdi": numara, "sifre": "gizli-sifre-1"})
         assert cevap.status_code == 422, numara
 
 
-def test_kayit_sinirdaki_hane_sayilari_201(client):
-    for numara in ("123456", "1" * 12):
+def test_kayit_alti_haneli_numara_201(client):
+    # Sınırdaki değerler de kabul edilir: en küçük ve en büyük 6 haneli numara.
+    for numara in (NUMARA, "100000", "999999"):
         cevap = client.post("/auth/kayit", json={"kullaniciAdi": numara, "sifre": "gizli-sifre-1"})
         assert cevap.status_code == 201, numara
 
 
-def test_kayit_bastaki_sifirlar_korunur(client):
-    kayit = client.post("/auth/kayit", json={"kullaniciAdi": "000123456", "sifre": "gizli-sifre-1"})
-    assert kayit.status_code == 201
-    assert kayit.json()["kullaniciAdi"] == "000123456"
-    # Aynı numarayla giriş yapılır; sıfırsız hâli başka bir numaradır.
-    giris = client.post("/auth/token", data={"username": "000123456", "password": "gizli-sifre-1"})
-    assert giris.status_code == 200
-    sifirsiz = client.post("/auth/token", data={"username": "123456", "password": "gizli-sifre-1"})
-    assert sifirsiz.status_code == 401
-
-
 def test_kayit_okul_numarasi_profile_yazilir(client):
-    client.post("/auth/kayit", json={"kullaniciAdi": "000123456", "sifre": "gizli-sifre-1"})
+    client.post("/auth/kayit", json={"kullaniciAdi": NUMARA, "sifre": "gizli-sifre-1"})
     token = client.post(
-        "/auth/token", data={"username": "000123456", "password": "gizli-sifre-1"}
+        "/auth/token", data={"username": NUMARA, "password": "gizli-sifre-1"}
     ).json()["access_token"]
     profil = client.get("/profil", headers={"Authorization": f"Bearer {token}"}).json()
-    assert profil == {"adSoyad": None, "ogrenciNo": "000123456", "bolum": None, "ePosta": None, "tamam": False}
+    assert profil == {"adSoyad": None, "ogrenciNo": NUMARA, "bolum": None, "ePosta": None, "tamam": False}
 
 
 def test_kayit_uzun_sifre_422(client):
@@ -86,7 +76,7 @@ def test_kayit_uzun_sifre_422(client):
 
 def test_kayit_tam_72_bayt_sifre_201_ve_giris(client):
     # Sınırın tam üstü değil, tam kendisi kabul edilmeli: 72 "a" ve 36 "ç" (72 bayt).
-    for numara, sifre in (("202600101", "a" * 72), ("202600102", "ç" * 36)):
+    for numara, sifre in (("260101", "a" * 72), ("260102", "ç" * 36)):
         kayit = client.post("/auth/kayit", json={"kullaniciAdi": numara, "sifre": sifre})
         assert kayit.status_code == 201
 
@@ -118,7 +108,7 @@ def test_giris_yanlis_sifre_ve_olmayan_kullanici_ayni_401(client):
     client.post("/auth/kayit", json={"kullaniciAdi": NUMARA, "sifre": "gizli-sifre-1"})
 
     yanlis_sifre = client.post("/auth/token", data={"username": NUMARA, "password": "yanlis"})
-    olmayan = client.post("/auth/token", data={"username": "202699999", "password": "yanlis"})
+    olmayan = client.post("/auth/token", data={"username": "269999", "password": "yanlis"})
     assert yanlis_sifre.status_code == 401
     assert olmayan.status_code == 401
     # Mesaj aynı: hangi numaranın kayıtlı olduğu anlaşılamaz.

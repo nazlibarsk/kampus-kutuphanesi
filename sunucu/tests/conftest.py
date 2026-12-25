@@ -85,22 +85,22 @@ def _tohum_kullanicilar(test_db_session_fabrikasi):
         # (profilsiz üye test_profil.py'de kayıt uç noktasıyla açılır).
         # Öğrencinin kullanıcı adı okul numarasıdır (tohumla aynı); ogrenci_no da odur.
         uye1 = KullaniciDB(
-            kullanici_adi="202600001",
+            kullanici_adi="260001",
             sifre_ozeti=sifre_ozetle("uye123"),
             rol="uye",
             olusturma_zamani=simdi,
             ad_soyad="Elif Kaya",
-            ogrenci_no="202600001",
+            ogrenci_no="260001",
             bolum="Bilgisayar Mühendisliği",
             e_posta="elif.kaya@example.com",
         )
         uye2 = KullaniciDB(
-            kullanici_adi="202600002",
+            kullanici_adi="260002",
             sifre_ozeti=sifre_ozetle("uye123"),
             rol="uye",
             olusturma_zamani=simdi,
             ad_soyad="Mert Aydın",
-            ogrenci_no="202600002",
+            ogrenci_no="260002",
             bolum="İşletme",
             e_posta="mert.aydin@example.com",
         )

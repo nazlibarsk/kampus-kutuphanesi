@@ -4,7 +4,7 @@ import { useOturum } from '../hooks/useOturum.ts';
 import { KayitSonrasiGirisHatasi } from '../context/OturumContext.tsx';
 import { ApiHatasi } from '../api/istemci.ts';
 import { guvenliHedef } from '../yonlendirme.ts';
-import { OKUL_NO_HATASI, OKUL_NO_IPUCU, okulNumarasiGecerliMi } from '../okulNumarasi.ts';
+import { OKUL_NO_HATASI, OKUL_NO_IPUCU, OKUL_NO_UZUNLUGU, okulNumarasiGecerliMi } from '../okulNumarasi.ts';
 import { Yukleniyor } from '../bilesenler/Yukleniyor.tsx';
 import { OturumKarti } from '../bilesenler/OturumKarti.tsx';
 
@@ -102,12 +102,12 @@ export function KayitSayfasi() {
         <form className="oturum-form" onSubmit={submitEt}>
           <label>
             Okul numarası
-            {/* type="number" değil: baştaki sıfırlar silinmesin. inputMode telefonda sayı klavyesini açar. */}
+            {/* type="text" + inputMode: telefonda sayı klavyesi açılır, numara metin olarak kalır. */}
             <input
               type="text"
               inputMode="numeric"
               autoComplete="username"
-              maxLength={12}
+              maxLength={OKUL_NO_UZUNLUGU}
               required
               aria-describedby="okul-no-ipucu"
               value={okulNo}

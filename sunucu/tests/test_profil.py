@@ -4,7 +4,7 @@
 e-posta) yazar. PUT gövdesindeki `ogrenciNo` yok sayılır.
 """
 
-NUMARA = "202600010"  # _yeni_uye'nin okul numarası
+NUMARA = "260010"  # _yeni_uye'nin okul numarası
 
 PROFIL = {
     "adSoyad": "Deniz Yılmaz",
@@ -110,7 +110,7 @@ def test_profil_bilgisi_baska_cevaplarda_yok(client, kutuphaneci_token, _tohum_k
     _, uye1, _ = _tohum_kullanicilar
     nusha = _nusha_hazirla(client, kutuphaneci_token)
     odunc = _odunc_ver(client, kutuphaneci_token, nusha["id"], uye1.id).json()
-    kayit = client.post("/auth/kayit", json={"kullaniciAdi": "202600011", "sifre": "gizli-sifre-1"}).json()
+    kayit = client.post("/auth/kayit", json={"kullaniciAdi": "260011", "sifre": "gizli-sifre-1"}).json()
     liste = client.get("/oduncler", headers=_baslik(kutuphaneci_token)).json()
     for cevap in (odunc, kayit, *liste):
         assert PROFIL_ALANLARI.isdisjoint(cevap.keys())
@@ -118,12 +118,12 @@ def test_profil_bilgisi_baska_cevaplarda_yok(client, kutuphaneci_token, _tohum_k
 
 def test_put_profil_ogrenci_no_yok_sayilir(client, uye_token, uye2_token):
     # uye2, uye1'in numarasını (ya da herhangi bir numarayı) gönderse de kendi numarası kalır.
-    for gonderilen in ("202600001", "999", "harf", None):
+    for gonderilen in ("260001", "999", "harf", None):
         cevap = client.put("/profil", json={**PROFIL, "ogrenciNo": gonderilen}, headers=_baslik(uye2_token))
         assert cevap.status_code == 200
-        assert cevap.json()["ogrenciNo"] == "202600002"
+        assert cevap.json()["ogrenciNo"] == "260002"
     # uye1'in numarası da değişmedi
-    assert client.get("/profil", headers=_baslik(uye_token)).json()["ogrenciNo"] == "202600001"
+    assert client.get("/profil", headers=_baslik(uye_token)).json()["ogrenciNo"] == "260001"
 
 
 def test_gecersiz_profil_degeri_422(client):

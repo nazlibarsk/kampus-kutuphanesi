@@ -25,17 +25,19 @@ Rol = Literal["uye", "kutuphaneci"]
 class KullaniciKayit(KamelModel):
     """`POST /auth/kayit` gövdesi. Rol alanı YOK: kayıt olan herkes `uye` olur.
 
-    Öğrenci okul numarasıyla kaydolur: `kullaniciAdi` 6-12 rakamdır, metin olarak
-    saklanır (baştaki sıfırlar korunur). Uymazsa 422. Kütüphaneci hesabı tohumla
-    açılır, bu kurala tabi değildir; giriş (`/auth/token`) bu desene bakmaz.
+    Öğrenci okul numarasıyla kaydolur: `kullaniciAdi` tam 6 rakamdır ve 0 ile
+    başlamaz. Uymazsa 422. Kütüphaneci hesabı tohumla açılır, bu kurala tabi
+    değildir; giriş (`/auth/token`) bu desene bakmaz.
     """
 
     # /docs'taki örnek gövde geçerli bir numara içersin (oradan denenince 422 olmasın).
     model_config = ConfigDict(
-        json_schema_extra={"examples": [{"kullaniciAdi": "202600003", "sifre": "gizli-sifre-1"}]}
+        json_schema_extra={"examples": [{"kullaniciAdi": "260003", "sifre": "gizli-sifre-1"}]}
     )
 
-    kullanici_adi: str = Field(pattern=r"^[0-9]{6,12}$")  # okul numarası
+    # Okul numarası. 0 ile başlamaz: kartta sıfırla doldurulan üye numarasıyla
+    # (ör. 000002) karışmasın.
+    kullanici_adi: str = Field(pattern=r"^[1-9][0-9]{5}$")
     sifre: str = Field(min_length=1)
 
 

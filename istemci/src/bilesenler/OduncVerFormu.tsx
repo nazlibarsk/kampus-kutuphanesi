@@ -29,7 +29,7 @@ export function OduncVerFormu({ onDegisti }: OduncVerFormuProps) {
       const nusha = await nushaBarkodlaGetir(barkod.trim(), token);
       const odunc = await oduncVer({ nushaId: nusha.id, kullaniciId: Number(uyeNo) }, token);
       setBasari(
-        `${odunc.kitapBaslik} (${odunc.barkod}) ${odunc.kullaniciAdi} adlı üyeye verildi. ` +
+        `${odunc.kitapBaslik} (${odunc.barkod}) ${odunc.kullaniciAdi} numaralı öğrenciye verildi. ` +
           `Son iade: ${tarihGoster(odunc.sonIadeTarihi)}.`,
       );
       setBarkod(''); // üye no kalır: aynı üyeye birden çok kitap verilebilir
