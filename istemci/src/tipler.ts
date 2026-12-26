@@ -158,5 +158,6 @@ export interface OkumaOzeti {
   kalanGun: number; // ayın son gününe kaç gün var (son gün 0)
   aylikHedef: number | null; // 1-20; yoksa null
   buAyOkunan: number; // Okur Ligi'nin sayım kuralıyla
+  buYilOkunan: number; // aynı kural, bu takvim yılı (yil): yılda alınan farklı kitap
   rozetler: Rozet[];
 }

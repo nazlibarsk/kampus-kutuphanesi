@@ -49,6 +49,18 @@ interface HedefKartiProps {
   onGuncellendi: (ozet: OkumaOzeti) => void;
 }
 
+// Yıla bulunma eki, okunuşun son hecesine göre: 2026'da (altı), 2027'de (yedi), 2023'te (üç),
+// 2030'da (otuz), 2040'ta (kırk), 2000'de (bin). Ek yalnız son okunan sözcüğe bağlı.
+const BIRLER_EKI = ['', "'de", "'de", "'te", "'te", "'te", "'da", "'de", "'de", "'da"]; // bir … dokuz
+const ONLAR_EKI = ['', "'da", "'de", "'da", "'ta", "'de", "'ta", "'te", "'de", "'da"]; // on … doksan
+
+function yilda(yil: number): string {
+  const birler = yil % 10;
+  const onlar = Math.floor(yil / 10) % 10;
+  const ek = birler !== 0 ? BIRLER_EKI[birler] : onlar !== 0 ? ONLAR_EKI[onlar] : "'de"; // yüz, bin
+  return `${yil}${ek}`;
+}
+
 function gunMetni(kalanGun: number): string {
   return kalanGun === 0 ? 'Bugün ayın son günü.' : `Ayın bitmesine ${kalanGun} gün var.`;
 }
@@ -189,6 +201,18 @@ function HedefKarti({ ozet, onGuncellendi }: HedefKartiProps) {
           )}
         </form>
       )}
+
+      {/* Yıllık toplam: hedef olsa da olmasa da görünür (sunucu: bu takvim yılında alınan farklı kitap) */}
+      <div className="yil-toplami">
+        {ozet.buYilOkunan === 0 ? (
+          <span>Bu yıl henüz kitap okumadın.</span>
+        ) : (
+          <>
+            <span>{yilda(ozet.yil)} okuduğun</span>
+            <strong>{ozet.buYilOkunan} kitap</strong>
+          </>
+        )}
+      </div>
       <p className="ekran-okuyucu" role="status">
         {durumMesaji}
       </p>

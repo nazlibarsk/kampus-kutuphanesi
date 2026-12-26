@@ -1143,6 +1143,22 @@ button:disabled {
   min-height: 44px;
 }
 
+/* Hedef kartının altında yıllık toplam: ince çizgi, solda yazı, sağda kalın sayı (lacivert beyazda 12.06'dan yüksek) */
+.yil-toplami {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.25rem 1rem;
+  margin-top: 1rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--renk-acikgri);
+}
+
+.yil-toplami strong {
+  font-size: 1.15rem;
+}
+
 .rozet-sayisi {
   font-weight: 700;
   color: #52637A; /* beyazda 6.13:1 */
