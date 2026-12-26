@@ -2691,3 +2691,184 @@ button.dolu-dugme:hover:not(:disabled) {
     gap: 1rem;
   }
 }
+
+/* ---------- "Bugün ne okusam?" (/ne-okusam) ---------- */
+
+/* Sayfa başlığı tasarımdaki gibi büyük (kitap detayı başlığıyla aynı boy) */
+.oneri-sayfasi > h2 {
+  margin-bottom: 0.25rem;
+  font-size: 2.1rem;
+  line-height: 1.2;
+}
+
+/* Katalogda arama kutusunun altındaki sarı bağlantı: altın zemin, koyu kahve yazı (10.23:1) */
+.ne-okusam-baglantisi {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-bottom: 1rem;
+  padding: 0.4rem 1.1rem;
+  border-radius: 999px;
+  background-color: #FFC95C;
+  color: #2E2200;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.ne-okusam-baglantisi:hover {
+  background-color: #FFBE3D; /* kahve yazı 9.43:1 */
+  text-decoration: underline;
+}
+
+/* Kart: telefonda kapak üstte, bilgiler altta; geniş ekranda yan yana (sarı alan solda).
+   min-height: kitap değişince ya da ilk yüklemede (bekleyen boş kart) sayfa zıplamasın. */
+.oneri-karti {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-height: 38rem;
+  border-radius: 14px;
+  background-color: var(--renk-kart);
+  box-shadow: var(--golge);
+  overflow: hidden;
+}
+
+.oneri-karti-bekliyor {
+  place-items: center;
+}
+
+.oneri-kapak-alani {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem 1rem;
+  background-color: #FFC95C;
+}
+
+/* Hafif eğik büyük kapak */
+.oneri-kapak {
+  width: 160px;
+  transform: rotate(-4deg);
+}
+
+.oneri-kapak .kitap-kapagi {
+  padding: 22px 16px 18px 24px;
+  box-shadow: inset 10px 0 0 rgba(0, 0, 0, 0.18), 0 16px 30px rgba(46, 34, 0, 0.3);
+}
+
+.oneri-kapak .kapak-baslik {
+  font-size: 21px;
+  line-height: 27px;
+}
+
+.oneri-kapak .kapak-baslik-uzun {
+  font-size: 16px;
+  line-height: 21px;
+}
+
+.oneri-bilgi {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+  padding: 1.5rem 1.25rem 1.75rem;
+}
+
+.oneri-bilgi h3 {
+  margin: 0 0 0.25rem;
+  font-size: 1.75rem;
+  line-height: 1.2;
+  overflow-wrap: anywhere; /* uzun ad 360 px'te taşmasın */
+}
+
+.oneri-bilgi .kitap-etiketleri {
+  margin-bottom: 1rem;
+}
+
+/* "Rafta 2 / 2": koyu yeşil (beyazda 8.21:1) */
+.oneri-rafta {
+  margin: 0 0 1.25rem;
+  color: #1B5A33;
+  font-weight: 700;
+}
+
+.oneri-dugmeler {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.oneri-dugmeler .dolu-dugme,
+.oneri-dugmeler .ikincil-dugme {
+  min-height: 48px;
+  border-radius: var(--kose);
+}
+
+/* "Başka öner" ↔ "Aranıyor…": yazı değişince düğme genişliği oynamasın */
+.oneri-dugmeler .ikincil-dugme {
+  min-width: 9.5rem;
+  padding: 0.65rem 1.5rem;
+  font-weight: 700;
+}
+
+.oneri-dugmeler .ikincil-dugme[aria-disabled="true"] {
+  cursor: progress;
+}
+
+.oneri-bos {
+  padding: 1.5rem;
+}
+
+.oneri-bos p {
+  margin-top: 0;
+}
+
+/* Yeni kitap: kapak kısa bir dönüşle yerine oturur (250 ms). Hareket azaltma açıksa yok. */
+@media (prefers-reduced-motion: no-preference) {
+  .oneri-kapak {
+    animation: oneri-kapak-gelis 250ms ease-out;
+  }
+}
+
+@keyframes oneri-kapak-gelis {
+  from {
+    opacity: 0;
+    transform: rotate(-10deg) translateY(12px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: rotate(-4deg);
+  }
+}
+
+@media (min-width: 768px) {
+  .oneri-karti {
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+    min-height: 27rem;
+  }
+
+  .oneri-kapak-alani {
+    padding: 2rem;
+  }
+
+  .oneri-kapak {
+    width: 240px;
+  }
+
+  .oneri-kapak .kapak-baslik {
+    font-size: 28px;
+    line-height: 34px;
+  }
+
+  .oneri-kapak .kapak-baslik-uzun {
+    font-size: 20px;
+    line-height: 26px;
+  }
+
+  .oneri-bilgi {
+    padding: 2.5rem;
+  }
+
+  .oneri-bilgi h3 {
+    font-size: 2.1rem;
+  }
+}

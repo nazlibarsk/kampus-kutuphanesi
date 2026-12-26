@@ -58,6 +58,21 @@ export function yakindaGelecekleriGetir(token: string | null, signal?: AbortSign
   return apiGet<Kitap[]>('/kitaplar/yakinda', { signal, token });
 }
 
+// GET /kitaplar/oneri?kategori=&haric= → "Bugün ne okusam?": rafta, kimseye ayrılmamış nüshası olan
+// rastgele bir kitap (kitap detayıyla aynı cevap; herkese açık). haric: son gösterilen kitap, tekrar
+// gelmez (uygun tek kitap oysa yine o gelir). Uygun kitap yoksa ApiHatasi 404.
+export function kitapOnerisiGetir(
+  kategori: string,
+  haric: number | null,
+  signal?: AbortSignal,
+): Promise<KitapDetay> {
+  const sorgu = new URLSearchParams();
+  if (kategori) sorgu.set('kategori', kategori);
+  if (haric !== null) sorgu.set('haric', String(haric));
+  const metin = sorgu.toString();
+  return apiGet<KitapDetay>(`/kitaplar/oneri${metin ? `?${metin}` : ''}`, { signal });
+}
+
 // GET /kitaplar/{id} → kitap + nüshaları + rafta sayısı; yoksa ApiHatasi (404).
 export function kitapGetir(id: number, signal?: AbortSignal): Promise<KitapDetay> {
   return apiGet<KitapDetay>(`/kitaplar/${id}`, { signal });

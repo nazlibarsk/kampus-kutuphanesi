@@ -1,5 +1,5 @@
 import { useRef, useState, type FormEvent } from 'react';
-import { useLocation, useSearchParams } from 'react-router';
+import { Link, useLocation, useSearchParams } from 'react-router';
 import { useVeri } from '../hooks/useVeri.ts';
 import { ARAMA_SINIRI, kitaplariGetir, SAYFA_BOYUTU, sayfaNumarasi } from '../api/kitaplar.ts';
 import { KATEGORILER } from '../kategoriler.ts';
@@ -104,6 +104,13 @@ export function KatalogSayfasi() {
         />
         <button type="submit">Ara</button>
       </form>
+      {/* Rastgele kitap önerisi; seçili tür varsa o türle açılır */}
+      <Link
+        to={kategori ? `/ne-okusam?${new URLSearchParams({ kategori }).toString()}` : '/ne-okusam'}
+        className="ne-okusam-baglantisi"
+      >
+        Bugün ne okusam?
+      </Link>
       {q && (
         <div className="arama-bilgisi">
           <p>“{q}” için sonuçlar</p>

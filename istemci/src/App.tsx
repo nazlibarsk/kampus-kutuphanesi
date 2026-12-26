@@ -6,6 +6,7 @@ import { KorumaliRota } from './bilesenler/KorumaliRota.tsx';
 import { KatalogSayfasi } from './sayfalar/KatalogSayfasi.tsx';
 import { KitapDetaySayfasi } from './sayfalar/KitapDetaySayfasi.tsx';
 import { KitapHakkindaSayfasi } from './sayfalar/KitapHakkindaSayfasi.tsx';
+import { OneriSayfasi } from './sayfalar/OneriSayfasi.tsx';
 import { GirisSayfasi } from './sayfalar/GirisSayfasi.tsx';
 import { KayitSayfasi } from './sayfalar/KayitSayfasi.tsx';
 import { HesabimSayfasi } from './sayfalar/HesabimSayfasi.tsx';
@@ -31,6 +32,8 @@ export function App() {
             <Route index element={<KatalogSayfasi />} />
             <Route path="kitaplar/:id" element={<KitapDetaySayfasi />} />
             <Route path="kitaplar/:id/hakkinda" element={<KitapHakkindaSayfasi />} />
+            {/* "Bugün ne okusam?": ziyaretçi dahil herkese açık */}
+            <Route path="ne-okusam" element={<OneriSayfasi />} />
             <Route path="giris" element={<GirisSayfasi />} />
             <Route path="kayit" element={<KayitSayfasi />} />
             <Route
