@@ -2274,17 +2274,18 @@ button.dolu-dugme:hover:not(:disabled) {
   margin-top: 0.25rem;
 }
 
-.onay-kutusu {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  min-height: 44px;
-  cursor: pointer;
+/* "Gecikmiş ödünçler" ve "Diğer ödünçler" başlıkları (ödev Z8) */
+.panel-odunc-grubu + .panel-odunc-grubu {
+  margin-top: 1.5rem;
 }
 
-.onay-kutusu input {
-  width: 1.15rem;
-  height: 1.15rem;
+.panel-grup-baslik {
+  margin: 0 0 0.5rem;
+  font-size: 1.05rem;
+}
+
+.panel-grup-sayi {
+  font-weight: 400;
 }
 
 /* Beyaz kutuda satırlar (ödünçteki kitaplar, kitaplar) */

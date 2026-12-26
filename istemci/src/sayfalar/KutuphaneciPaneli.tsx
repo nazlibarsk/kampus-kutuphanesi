@@ -167,7 +167,6 @@ function OduncIadeSekmesi({ gecikmisler, tumOduncler, onDegisti }: OduncIadeSekm
   const { token, oturumSuresiDoldu } = useOturum();
   const [sonuc, setSonuc] = useState<IslemSonucu | null>(null); // yeniden çekmede kaybolmaz
   const [iadeSuruyor, setIadeSuruyor] = useState(false);
-  const [yalnizGecikenler, setYalnizGecikenler] = useState(false);
   const [arama, setArama] = useState(''); // iade alınınca ve liste yenilenince silinmez
   const aramaKutusu = useRef<HTMLInputElement>(null);
 
@@ -195,19 +194,28 @@ function OduncIadeSekmesi({ gecikmisler, tumOduncler, onDegisti }: OduncIadeSekm
     }
   }
 
-  // "Yalnız gecikenler" işaretliyse sunucunun gecikmiş listesi, değilse aktif ödünçler
-  const liste = yalnizGecikenler ? gecikmisler : tumOduncler;
-
-  // Arama yalnız bu listeyi süzer (şeritteki sayılar süzülmemiş listelerden gelir).
-  // Aktifler, en çok geciken üstte (son iade tarihi en eski olan önce), sonra arama.
+  // İki başlık (ödev Z8 "gecikmiş ödünçler listesi"):
+  // - "Gecikmiş ödünçler": sunucunun gecikmiş listesi (GET /oduncler?gecikmis=true).
+  // - "Diğer ödünçler": aktif ödünçlerden gecikmiş listesinde OLMAYANLAR (aynı ödünç iki yerde görünmez).
+  // Diğerleri iki liste de gelince hesaplanır; yoksa gecikmiş bir ödünç bir an "diğer"de görünürdü.
+  // Arama iki listeyi de süzer; ikisi de son iade tarihi en eski olan üstte.
+  // Şeritteki ve başlıktaki gecikmiş sayısı süzülmemiş listeden gelir.
   const aramaVar = arama.trim() !== '';
-  const gorunenler =
-    liste.tur === 'basarili'
-      ? liste.veri
-          .filter((odunc) => odunc.durum === 'aktif')
+  const sirala = (a: Odunc, b: Odunc) => a.sonIadeTarihi.localeCompare(b.sonIadeTarihi);
+  const gecikmisListe = gecikmisler.tur === 'basarili' ? gecikmisler.veri : null;
+  const gecikmisKimlikleri = new Set((gecikmisListe ?? []).map((odunc) => odunc.id));
+  const gorunenGecikmisler = gecikmisListe
+    ? gecikmisListe.filter((odunc) => oduncAramayaUyar(odunc, arama)).sort(sirala)
+    : [];
+  const gorunenDigerleri =
+    gecikmisListe && tumOduncler.tur === 'basarili'
+      ? tumOduncler.veri
+          .filter((odunc) => odunc.durum === 'aktif' && !gecikmisKimlikleri.has(odunc.id))
           .filter((odunc) => oduncAramayaUyar(odunc, arama))
-          .sort((a, b) => a.sonIadeTarihi.localeCompare(b.sonIadeTarihi))
+          .sort(sirala)
       : [];
+  const ikisiYuklendi = gecikmisListe !== null && tumOduncler.tur === 'basarili';
+  const sonucSayisi = gorunenGecikmisler.length + gorunenDigerleri.length;
 
   function aramayiTemizle() {
     setArama('');
@@ -232,14 +240,6 @@ function OduncIadeSekmesi({ gecikmisler, tumOduncler, onDegisti }: OduncIadeSekm
       <section className="panel-odunc-listesi">
         <div className="panel-liste-ust">
           <h3>Ödünçteki kitaplar</h3>
-          <label className="onay-kutusu">
-            <input
-              type="checkbox"
-              checked={yalnizGecikenler}
-              onChange={(e) => setYalnizGecikenler(e.target.checked)}
-            />
-            Yalnız gecikenler
-          </label>
         </div>
         <div className="panel-arama">
           <label htmlFor="odunc-arama">Ödünçlerde ara</label>
@@ -258,27 +258,52 @@ function OduncIadeSekmesi({ gecikmisler, tumOduncler, onDegisti }: OduncIadeSekm
           {/* Hep yerinde duran canlı bölge: içerik değişince ekran okuyucu "2 sonuç" der.
               Yalnız arama yazılıyken ve liste yüklüyken dolu. */}
           <p className="panel-arama-sonuc" role="status">
-            {aramaVar && liste.tur === 'basarili' ? `${gorunenler.length} sonuç` : ''}
+            {aramaVar && ikisiYuklendi ? `${sonucSayisi} sonuç` : ''}
           </p>
-        </div>
-        {liste.tur === 'yukleniyor' && <Yukleniyor />}
-        {liste.tur === 'hata' && <HataMesaji mesaj={liste.mesaj} />}
-        {liste.tur === 'basarili' &&
-          (aramaVar && gorunenler.length === 0 ? (
+          {aramaVar && ikisiYuklendi && sonucSayisi === 0 && (
             <div className="panel-bos">
               <p>Aramana uyan ödünç yok.</p>
               <button type="button" className="ikincil-dugme" onClick={aramayiTemizle}>
                 Aramayı temizle
               </button>
             </div>
-          ) : (
+          )}
+        </div>
+
+        {/* Önce gecikmişler: kütüphanecinin ilk görmesi gereken liste (ödev Z8) */}
+        <section className="panel-odunc-grubu" aria-labelledby="gecikmis-baslik">
+          <h4 id="gecikmis-baslik" className="panel-grup-baslik takip-gecikmis">
+            Gecikmiş ödünçler
+            {gecikmisListe && <span className="panel-grup-sayi"> ({gecikmisListe.length})</span>}
+          </h4>
+          {gecikmisler.tur === 'yukleniyor' && <Yukleniyor />}
+          {gecikmisler.tur === 'hata' && <HataMesaji mesaj={gecikmisler.mesaj} />}
+          {gecikmisListe && (
             <OduncListesi
-              oduncler={gorunenler}
-              bosMesaj={yalnizGecikenler ? 'Geciken kitap yok.' : 'Ödünçte kitap yok.'}
+              oduncler={gorunenGecikmisler}
+              bosMesaj={aramaVar ? 'Aramana uyan gecikmiş ödünç yok.' : 'Gecikmiş ödünç yok.'}
               iadeSuruyor={iadeSuruyor}
               onIade={satirdanIadeAl}
             />
-          ))}
+          )}
+        </section>
+
+        <section className="panel-odunc-grubu" aria-labelledby="diger-baslik">
+          <h4 id="diger-baslik" className="panel-grup-baslik">
+            Diğer ödünçler
+            {ikisiYuklendi && !aramaVar && <span className="panel-grup-sayi"> ({gorunenDigerleri.length})</span>}
+          </h4>
+          {(gecikmisler.tur === 'yukleniyor' || tumOduncler.tur === 'yukleniyor') && <Yukleniyor />}
+          {tumOduncler.tur === 'hata' && <HataMesaji mesaj={tumOduncler.mesaj} />}
+          {ikisiYuklendi && (
+            <OduncListesi
+              oduncler={gorunenDigerleri}
+              bosMesaj={aramaVar ? 'Aramana uyan başka ödünç yok.' : 'Başka ödünçte kitap yok.'}
+              iadeSuruyor={iadeSuruyor}
+              onIade={satirdanIadeAl}
+            />
+          )}
+        </section>
       </section>
     </>
   );
