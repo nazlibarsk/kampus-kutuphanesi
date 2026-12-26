@@ -15,6 +15,7 @@ from sqlalchemy.orm import Session
 
 from app.modeller import (
     AyinOkurlari,
+    AylikHedef,
     IadeSonucu,
     Kitap,
     KitapDetay,
@@ -26,12 +27,14 @@ from app.modeller import (
     NushaOlustur,
     Odunc,
     OduncOlustur,
+    OkumaOzeti,
     OkurLigi,
     OkurLigiSatiri,
     Profil,
     ProfilGuncelle,
     Rezervasyon,
     RezervasyonOlustur,
+    Rozet,
     SifreDegistir,
 )
 from app.arama import sade_metin
@@ -51,6 +54,7 @@ from app.okur_ligi import (
     turkiye_simdi,
 )
 from app.orm_modeller import KitapDB, KullaniciDB, NushaDB, OduncDB, RezervasyonDB
+from app.rozetler import RozetOduncu, rozet_sayimi
 
 ODUNC_SURESI_GUN = 14  # Z3
 EN_FAZLA_AKTIF_ODUNC = 3  # Z5
@@ -575,6 +579,43 @@ class Depo:
                 ilk_uc=self._lig_satirlari(gecen_ay_sayimi, katilimcilar, kullanici)[:ILK_KAC],
             ),
         )
+
+    # -- Okuma hedefi ve rozetler (Hesabım) ----------------------------------
+
+    def okuma_ozeti(self, kullanici: KullaniciDB, simdi: datetime | None = None) -> OkumaOzeti:
+        """Bu ayın hedefi ve okunan sayısı, dört rozet. Hiçbiri saklanmaz, ödünçlerden hesaplanır.
+        Bu ay okunan: Okur Ligi'nin `_lig_oduncleri` + `ay_sayimi`'yla (kural ikinci kez yazılmaz);
+        lige katılmayan öğrencide de çalışır (katılım yalnız sıralamaya girmeyi belirler)."""
+        simdi = simdi or turkiye_simdi()
+        bugun = simdi.date()
+        bu_ay = ay_basi(bugun)
+        sayim = ay_sayimi(self._lig_oduncleri([kullanici.id], bu_ay), bu_ay, sonraki_ay_basi(bu_ay))
+
+        stmt = (
+            select(NushaDB.kitap_id, KitapDB.kategori, OduncDB.alis_tarihi,
+                   OduncDB.son_iade_tarihi, OduncDB.iade_tarihi)
+            .join(NushaDB, OduncDB.nusha_id == NushaDB.id)
+            .join(KitapDB, NushaDB.kitap_id == KitapDB.id)
+            .where(OduncDB.kullanici_id == kullanici.id)
+        )
+        rozetler = rozet_sayimi([RozetOduncu(*satir) for satir in self.db.execute(stmt).all()])
+        return OkumaOzeti(
+            ay=AY_ADLARI[bugun.month - 1],
+            yil=bugun.year,
+            kalan_gun=(sonraki_ay_basi(bugun) - bugun).days - 1,
+            aylik_hedef=kullanici.aylik_hedef,
+            bu_ay_okunan=sayim[0].kitap_sayisi if sayim else 0,
+            rozetler=[
+                Rozet(kod=r.kod, ad=r.ad, kazanildi=r.kazanildi, sayi=r.sayi, gereken=r.gereken)
+                for r in rozetler
+            ],
+        )
+
+    def aylik_hedef_guncelle(self, kullanici: KullaniciDB, veri: AylikHedef) -> OkumaOzeti:
+        """Hedefi koyar, değiştirir ya da (null) kaldırır; cevap güncel özet."""
+        kullanici.aylik_hedef = veri.aylik_hedef
+        self.db.commit()
+        return self.okuma_ozeti(kullanici)
 
     def okur_ligi_katilim(self, kullanici: KullaniciDB, katiliyor: bool) -> OkurLigi:
         """Sıralamaya katıl ya da çık. Katılmak için profil tam olmalı (ad soyad görünür): değilse 409.

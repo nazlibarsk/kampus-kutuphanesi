@@ -310,7 +310,8 @@ def tohum_verisi_ekle(db: Session) -> None:
                        ad_soyad="Elif Kaya", ogrenci_no="260001",
                        fakulte="Mühendislik Fakültesi", bolum="Bilgisayar Mühendisliği",
                        sinif="3. sınıf", e_posta="elif.kaya@example.com",
-                       siralamada=True)  # Okur Ligi'ne katılmış; 260002 katılmamış
+                       siralamada=True,  # Okur Ligi'ne katılmış; 260002 katılmamış
+                       aylik_hedef=5)  # okuma hedefi ayda 5 kitap; 260002'nin hedefi yok
     uye2 = KullaniciDB(kullanici_adi="260002", sifre_ozeti=sifre_ozetle("uye123"),
                        rol="uye", olusturma_zamani=simdi.isoformat(),
                        ad_soyad="Mert Aydın", ogrenci_no="260002",

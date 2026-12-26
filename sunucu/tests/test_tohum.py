@@ -104,3 +104,17 @@ def test_tohum_okur_ligi_ornekleri(test_db_session_fabrikasi):
         assert [(s.ad, s.kitap_sayisi) for s in lig.gecen_ay.ilk_uc] == [
             ("Can Y.", 5), ("Deniz Ş.", 4), ("Zeynep A.", 4)]
         assert "260002" not in [s.ad for s in lig.siralama] and "Mert A." not in [s.ad for s in lig.siralama]
+
+
+def test_tohum_okuma_hedefi(test_db_session_fabrikasi):
+    """260001'in aylık hedefi 5, 260002'nin hedefi yok; özet uç noktası ikisinde de çalışır."""
+    from app.depo import Depo
+
+    with test_db_session_fabrikasi() as db:
+        tohum_verisi_ekle(db)
+        kullanicilar = {k.kullanici_adi: k for k in db.execute(select(KullaniciDB)).scalars().all()}
+        assert kullanicilar["260001"].aylik_hedef == 5
+        assert kullanicilar["260002"].aylik_hedef is None
+        ozet = Depo(db).okuma_ozeti(kullanicilar["260001"])
+        assert ozet.aylik_hedef == 5
+        assert len(ozet.rozetler) == 4

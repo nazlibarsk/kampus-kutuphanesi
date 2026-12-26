@@ -37,6 +37,8 @@ class KullaniciDB(Base):
     e_posta: Mapped[str | None]
     # Okur Ligi: öğrenci kendisi katılırsa True; katılmayan sıralamada hiç görünmez.
     siralamada: Mapped[bool] = mapped_column(default=False)
+    # Okuma hedefi: her ay geçerli, ayda kaç kitap (1-20, doğrulama Pydantic'te); boşsa hedef yok.
+    aylik_hedef: Mapped[int | None] = mapped_column(default=None)
 
     # cascade YOK: kullanıcı silme rotası yoktur; geçmiş kayıtlar korunur.
     oduncler: Mapped[list["OduncDB"]] = relationship(back_populates="kullanici")

@@ -13,6 +13,7 @@ from app.rotalar import (
     kitaplar,
     nushalar,
     oduncler,
+    okuma,
     okur_ligi,
     profil,
     rezervasyonlar,
@@ -58,6 +59,7 @@ app.include_router(auth.router)
 app.include_router(kitaplar.router)
 app.include_router(nushalar.router)
 app.include_router(oduncler.router)
+app.include_router(okuma.router)
 app.include_router(okur_ligi.router)
 app.include_router(profil.router)
 app.include_router(rezervasyonlar.router)

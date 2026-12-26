@@ -170,6 +170,34 @@ class OkurLigi(KamelModel):
     gecen_ay: AyinOkurlari
 
 
+class Rozet(KamelModel):
+    """Bir rozetin durumu: saklanmaz, ödünçlerden hesaplanır (`app/rozetler.py`)."""
+
+    kod: str  # "ilk_kitap" | "zamaninda" | "tur_gezgini" | "kitap_kurdu" (ekran simge ve metni buna göre)
+    ad: str
+    kazanildi: bool
+    sayi: int  # şu anki sayı (gerekeni geçebilir)
+    gereken: int
+
+
+class OkumaOzeti(KamelModel):
+    """`GET /okuma` cevabı (yalnız öğrenci, kendi bilgisi): bu ayın okuma hedefi ve rozetler."""
+
+    ay: str  # "Aralık"
+    yil: int
+    kalan_gun: int  # ayın son gününe kaç gün var (son gün 0; Okur Ligi'yle aynı)
+    aylik_hedef: int | None  # boşsa hedef yok
+    bu_ay_okunan: int  # Okur Ligi'nin sayım kuralı (ay_sayimi), lige katılmayanda da
+    rozetler: list[Rozet]
+
+
+class AylikHedef(KamelModel):
+    """`PUT /okuma/hedef` gövdesi: ayda kaç kitap (1-20), `null` hedefi kaldırır.
+    Alan zorunlu (yazılmazsa 422): yanlışlıkla boş gövdeyle hedef silinmesin."""
+
+    aylik_hedef: int | None = Field(ge=1, le=20)
+
+
 class OkurLigiKatilim(KamelModel):
     """`PUT /okur-ligi/katilim` gövdesi: sıralamaya katıl (true) ya da çık (false)."""
 

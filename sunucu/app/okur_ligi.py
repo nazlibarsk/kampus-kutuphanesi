@@ -58,6 +58,12 @@ def gorunen_ad(ad_soyad: str | None) -> str | None:
     return " ".join(kelimeler[:-1]) + " " + kelimeler[-1][0] + "."
 
 
+def ayni_gun_iade_mi(alis_tarihi: str, iade_tarihi: str | None) -> bool:
+    """Alındığı gün geri verilen ödünç mü? (ilk 10 karakter: "2026-12-05"). Böyle ödünç Okur
+    Ligi'nde, okuma hedefinde ve rozetlerde sayılmaz; kural yalnız burada yazılıdır."""
+    return iade_tarihi is not None and iade_tarihi[:10] == alis_tarihi[:10]
+
+
 @dataclass
 class OduncOzeti:
     """Sayım için bir ödüncün gereken alanları (Depo sorgudan doldurur)."""
@@ -85,8 +91,7 @@ def ay_sayimi(oduncler: list[OduncOzeti], baslangic: date, bitis: date) -> list[
     for odunc in oduncler:
         if not (alt <= odunc.alis_tarihi < ust):
             continue
-        # Aynı gün geri verilen sayılmaz (ilk 10 karakter: "2026-12-05").
-        if odunc.iade_tarihi is not None and odunc.iade_tarihi[:10] == odunc.alis_tarihi[:10]:
+        if ayni_gun_iade_mi(odunc.alis_tarihi, odunc.iade_tarihi):
             continue
         kitaplar = ilk_alis.setdefault(odunc.kullanici_id, {})
         onceki = kitaplar.get(odunc.kitap_id)
