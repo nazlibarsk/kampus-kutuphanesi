@@ -45,7 +45,7 @@ app.add_middleware(
 @app.get("/")
 def kok_rota() -> dict[str, str]:
     """Sunucunun çalıştığını gösteren basit karşılama mesajı."""
-    return {"mesaj": "Kampüs Kütüphanesi API'sine hoş geldiniz"}
+    return {"mesaj": "Kampüs Kütüphanesi API'sine hoş geldin"}
 
 
 app.include_router(auth.router)

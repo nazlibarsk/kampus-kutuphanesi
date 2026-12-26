@@ -113,7 +113,7 @@ def test_ayni_kitap_ikinci_rezervasyon_409(client, kutuphaneci_token, uye_token,
     assert _rezerve_et(client, uye_token, kitap["id"]).status_code == 201
     ikinci = _rezerve_et(client, uye_token, kitap["id"])
     assert ikinci.status_code == 409
-    assert ikinci.json()["detail"] == "Zaten sıradasınız"
+    assert ikinci.json()["detail"] == "Zaten sıradasın"
 
 
 # --- İptal ve sahiplik ------------------------------------------------------

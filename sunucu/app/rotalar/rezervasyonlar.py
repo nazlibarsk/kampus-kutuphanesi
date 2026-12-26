@@ -54,5 +54,5 @@ def rezervasyon_iptal(
     if rezervasyon is None:
         raise HTTPException(status_code=404, detail="Rezervasyon bulunamadı")
     if rezervasyon.kullanici_id != kullanici.id:
-        raise HTTPException(status_code=403, detail="Bu rezervasyon size ait değil")
+        raise HTTPException(status_code=403, detail="Bu rezervasyon sana ait değil")
     depo.rezervasyon_iptal_et(rez_id)

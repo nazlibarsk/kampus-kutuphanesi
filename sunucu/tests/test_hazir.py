@@ -63,7 +63,7 @@ def test_hazir_varken_ikinci_rezervasyon_409(client, kutuphaneci_token, uye_toke
 
     ikinci = _rezerve_et(client, uye_token, kitap["id"])
     assert ikinci.status_code == 409
-    assert ikinci.json()["detail"] == "Zaten sıradasınız"
+    assert ikinci.json()["detail"] == "Zaten sıradasın"
     # Yeni kayıt açılmadı: üyenin bu kitaptaki tek rezervasyonu hâlâ hazır olanı.
     benim = client.get("/rezervasyonlar/benim", headers=_baslik(uye_token)).json()
     assert [r["id"] for r in benim if r["kitapId"] == kitap["id"]] == [rez1["id"]]

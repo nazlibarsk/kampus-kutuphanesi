@@ -549,7 +549,7 @@ class Depo:
         """Sıralamaya katıl ya da çık. Katılmak için profil tam olmalı (ad soyad görünür): değilse 409.
         Çıkmak her zaman serbest."""
         if katiliyor and not self.profil_tamam_mi(kullanici):
-            raise HTTPException(status_code=409, detail="Önce Profilim'deki bilgilerini tamamla.")
+            raise HTTPException(status_code=409, detail="Önce Profilim'deki bilgilerini tamamla")
         kullanici.siralamada = katiliyor
         self.db.commit()
         self.db.refresh(kullanici)
@@ -584,7 +584,7 @@ class Depo:
         if not self.profil_tamam_mi(uye):
             raise HTTPException(
                 status_code=409,
-                detail="Üye profilini tamamlamamış. Önce Profilim sayfasını doldurmalı.",
+                detail="Üye profilini tamamlamamış, önce Profilim sayfasını doldurmalı",
             )
         if nusha.durum != "rafta":
             raise HTTPException(status_code=409, detail="Nüsha rafta değil")
@@ -675,7 +675,7 @@ class Depo:
         if odunc_db.son_iade_tarihi < datetime.now().isoformat():
             raise HTTPException(
                 status_code=409,
-                detail="Süresi geçmiş ödünç uzatılamaz, kitabı kütüphaneye götürün",
+                detail="Süresi geçmiş ödünç uzatılamaz, kitabı kütüphaneye götür",
             )
         bekleyen = self.db.execute(
             select(func.count()).select_from(RezervasyonDB).where(
@@ -759,7 +759,7 @@ class Depo:
             raise HTTPException(status_code=409, detail="Bu kitap henüz kütüphaneye gelmedi")
         uye = self.db.get(KullaniciDB, kullanici_id)  # token'dan geldiği için vardır
         if uye is None or not self.profil_tamam_mi(uye):
-            raise HTTPException(status_code=409, detail="Önce profil bilgilerini tamamlamalısın.")
+            raise HTTPException(status_code=409, detail="Önce profil bilgilerini tamamlamalısın")
         # Karar 5: hiç nüshası olmayan ya da hepsi kayıp olan kitap da rezerve edilebilir.
         # Sıradakine ayrılmış nüsha boşta sayılmaz: o varken de başkası sıraya girebilir.
         if any(
@@ -770,7 +770,7 @@ class Depo:
                 status_code=409, detail="Bu kitabın rafta nüshası var, rezervasyon gerekmez"
             )
         if self._aktif_rezervasyonlar(kitap_db.id, kullanici_id):
-            raise HTTPException(status_code=409, detail="Zaten sıradasınız")
+            raise HTTPException(status_code=409, detail="Zaten sıradasın")
 
         rezervasyon_db = RezervasyonDB(
             kitap_id=kitap_db.id,

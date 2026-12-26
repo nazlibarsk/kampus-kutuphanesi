@@ -65,7 +65,7 @@ def test_eksik_profille_odunc_409(client, kutuphaneci_token):
     nusha = _nusha_hazirla(client, kutuphaneci_token)
     cevap = _odunc_ver(client, kutuphaneci_token, nusha["id"], uye_id)
     assert cevap.status_code == 409
-    assert cevap.json()["detail"] == "Üye profilini tamamlamamış. Önce Profilim sayfasını doldurmalı."
+    assert cevap.json()["detail"] == "Üye profilini tamamlamamış, önce Profilim sayfasını doldurmalı"
     # Hiçbir şey yazılmadı: nüsha hâlâ rafta
     assert client.get(f"/kitaplar/{nusha['kitapId']}").json()["raftaSayisi"] == 1
 
@@ -253,7 +253,7 @@ def test_eksik_profille_rezervasyon_409(client, kutuphaneci_token):
     kitap = _nushasiz_kitap(client, kutuphaneci_token)
     cevap = client.post("/rezervasyonlar", json={"kitapId": kitap["id"]}, headers=_baslik(token))
     assert cevap.status_code == 409
-    assert cevap.json()["detail"] == "Önce profil bilgilerini tamamlamalısın."
+    assert cevap.json()["detail"] == "Önce profil bilgilerini tamamlamalısın"
     # Hiçbir şey yazılmadı
     assert client.get("/rezervasyonlar/benim", headers=_baslik(token)).json() == []
 

@@ -204,7 +204,7 @@ def test_profili_eksik_katilamaz_409(client, test_db_session_fabrikasi):
         token = token_uret(yeni)
     cevap = client.put("/okur-ligi/katilim", json={"katiliyor": True}, headers=_baslik(token))
     assert cevap.status_code == 409
-    assert cevap.json()["detail"] == "Önce Profilim'deki bilgilerini tamamla."
+    assert cevap.json()["detail"] == "Önce Profilim'deki bilgilerini tamamla"
     # Çıkmak her zaman serbest.
     assert client.put("/okur-ligi/katilim", json={"katiliyor": False}, headers=_baslik(token)).status_code == 200
 

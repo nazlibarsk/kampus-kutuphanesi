@@ -68,5 +68,5 @@ def sure_uzat(
     if odunc is None:
         raise HTTPException(status_code=404, detail="Ödünç bulunamadı")
     if odunc.kullanici_id != kullanici.id:
-        raise HTTPException(status_code=403, detail="Bu ödünç size ait değil")
+        raise HTTPException(status_code=403, detail="Bu ödünç sana ait değil")
     return depo.sure_uzat(odunc_id)
