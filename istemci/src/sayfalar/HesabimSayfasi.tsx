@@ -13,6 +13,7 @@ import { HataMesaji } from '../bilesenler/HataMesaji.tsx';
 import { KitapKapagi } from '../bilesenler/KitapKapagi.tsx';
 import { OgrenciKarti } from '../bilesenler/OgrenciKarti.tsx';
 import { ProfilUyarisi } from '../bilesenler/ProfilUyarisi.tsx';
+import { OkumaKartlari } from '../bilesenler/OkumaKartlari.tsx';
 
 const GECMIS_ILK = 5; // okuma geçmişinde ilk görünen satır sayısı; fazlası "Hepsini göster" ile
 
@@ -156,6 +157,10 @@ export function HesabimSayfasi() {
       )}
 
       {ikisiHata && <HataMesaji mesaj={oduncler.mesaj} />}
+
+      {/* Okuma hedefi ve rozetler: kendi isteği; düşerse sayfanın geri kalanı çalışır.
+          key: hesap değişirse bileşen sıfırdan kurulur, önceki kişinin özeti görünmez. */}
+      {kullanici && <OkumaKartlari key={token} hataGoster={!ikisiHata} />}
 
       <section className="hesap-bolumu">
         <h3>Elindeki kitaplar</h3>

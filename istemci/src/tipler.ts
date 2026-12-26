@@ -141,3 +141,22 @@ export interface OturumKullanicisi {
   kullaniciAdi: string;
   rol: Rol;
 }
+
+// GET /okuma (yalnız öğrenci): Hesabım'daki "Okuma hedefi" ve "Rozetlerin" kartları.
+// Hiçbiri saklanmaz, ödünçlerden hesaplanır; yalnız aylık hedef saklanır.
+export interface Rozet {
+  kod: string; // "ilk_kitap" | "zamaninda" | "tur_gezgini" | "kitap_kurdu"
+  ad: string; // "Tür gezgini"
+  kazanildi: boolean;
+  sayi: number; // şu anki sayı
+  gereken: number; // kazanmak için gereken
+}
+
+export interface OkumaOzeti {
+  ay: string; // "Aralık"
+  yil: number;
+  kalanGun: number; // ayın son gününe kaç gün var (son gün 0)
+  aylikHedef: number | null; // 1-20; yoksa null
+  buAyOkunan: number; // Okur Ligi'nin sayım kuralıyla
+  rozetler: Rozet[];
+}

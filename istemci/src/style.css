@@ -1028,6 +1028,174 @@ button:disabled {
   margin: 0 0 1rem;
 }
 
+/* "Aralık hedefin" ve "Rozetlerin": dar ekranda alt alta, geniş ekranda yan yana iki beyaz kart */
+.okuma-kartlari {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.25rem;
+  margin-bottom: 2.25rem;
+}
+
+@media (min-width: 768px) {
+  .okuma-kartlari {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.okuma-karti {
+  margin-bottom: 0;
+  padding: 1.25rem;
+}
+
+.okuma-karti h3 {
+  font-size: 1.25rem;
+}
+
+/* Bağlantı görünümlü küçük düğme ("Değiştir", "Hedefi kaldır"): mavi 5.47:1, en az 44px yükseklik */
+.metin-dugme {
+  min-height: 44px;
+  padding: 0 0.25rem;
+  border: none;
+  background: none;
+  color: var(--renk-mavi);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.hedef-sayi {
+  margin: 0.25rem 0 0.75rem;
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--renk-yesil); /* beyazda 6.48:1 */
+}
+
+/* İlerleme çubuğu: dolu kısım yeşil (gri zemine 5.36:1, beyaz karta 6.48:1); en çok %100 */
+.hedef-cubuk {
+  height: 12px;
+  border-radius: 6px;
+  background-color: var(--renk-acikgri);
+  overflow: hidden;
+}
+
+.hedef-cubuk-dolu {
+  height: 100%;
+  border-radius: 6px;
+  background-color: var(--renk-yesil);
+}
+
+.hedef-metin {
+  margin: 0.75rem 0 0;
+}
+
+.hedef-formu {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.hedef-formu-satir {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.5rem 0.75rem;
+  margin-top: 0.5rem;
+}
+
+.hedef-formu label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-weight: 600;
+}
+
+.hedef-formu input {
+  width: 7rem;
+  min-height: 44px;
+  font: inherit;
+  padding: 0.5rem;
+  border: 1px solid var(--renk-gri);
+  border-radius: var(--kose);
+  background-color: var(--renk-kart);
+  color: var(--renk-lacivert);
+}
+
+.hedef-formu .dolu-dugme {
+  min-height: 44px;
+}
+
+.hedef-formu .hata {
+  margin: 0;
+  font-weight: 600;
+  color: var(--renk-bordo);
+}
+
+.hedef-formu-islem {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+}
+
+.hedef-formu-islem .ikincil-dugme {
+  min-height: 44px;
+}
+
+.rozet-sayisi {
+  font-weight: 700;
+  color: #52637A; /* beyazda 6.13:1 */
+}
+
+/* Dört rozet: yer varsa 2 x 2, dar kartta (telefon, 768 px'te yan yana kartlar) tek sütun; kelime bölünmez */
+.rozet-listesi {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+  gap: 1rem 0.75rem;
+}
+
+.rozet-ogesi {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-width: 0;
+}
+
+/* Kazanılmayan: açık gri zemin, kesik gri kenar ve gri simge (#6B7A8C: beyazda 4.39, zeminde 3.87; çizgi eşiği 3:1);
+   kazanılan: renkli daire (satır içi stil), beyaz simge (6.48-8.66:1). */
+.rozet-daire {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  border: 2px dashed #6B7A8C;
+  background-color: #EEF1F5;
+  color: #6B7A8C;
+}
+
+.rozet-ogesi.kazanildi .rozet-daire {
+  border: 2px solid transparent;
+  color: #FFFFFF;
+}
+
+.rozet-yazi {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow-wrap: break-word;
+  line-height: 1.3;
+}
+
+.rozet-yazi .satir-alt {
+  font-size: 0.9rem;
+}
+
 /* "Elindeki kitaplar": telefonda tek, geniş ekranda iki sütun */
 .odunc-kartlari {
   display: grid;
