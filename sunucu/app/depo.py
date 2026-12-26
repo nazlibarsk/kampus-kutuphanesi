@@ -5,6 +5,7 @@ Kayıt değiştiren metotlar hata durumunda burada HTTPException fırlatır
 (ödev §1.7 `odunc_ver` örneğindeki gibi).
 """
 
+import random
 from datetime import date, datetime, timedelta
 
 from fastapi import HTTPException
@@ -136,6 +137,33 @@ class Depo:
         nushalar = [self._nusha_cevabi(n) for n in kitap_db.nushalar]
         rafta_sayisi = sum(1 for n in nushalar if n.durum == "rafta" and not n.ayrildi)
         return KitapDetay(**kitap.model_dump(), nushalar=nushalar, rafta_sayisi=rafta_sayisi)
+
+    def kitap_oneri_getir(self, kategori: str | None = None, haric: int | None = None) -> KitapDetay | None:
+        """"Bugün ne okusam?": rafta, kimseye ayrılmamış nüshası olan kitaplardan rastgele biri.
+
+        Ödünçteki, kayıp ve yalnız ayrılmış nüshası olan kitap gelmez; yakında gelecek kitabın
+        nüshası olmadığı için o da gelmez (yine de açıkça dışarıda bırakılır). `haric` son gösterilen
+        kitap: tekrar gelmesin; uygun tek kitap oysa yine o döner. Uygun kitap yoksa None (rota 404'e çevirir)."""
+        # Boştaki nüsha: rafta ve onu gösteren hazır rezervasyon yok (rafta sayısıyla aynı kural)
+        ayrilmis = select(RezervasyonDB.nusha_id).where(
+            RezervasyonDB.durum == "hazir", RezervasyonDB.nusha_id.is_not(None)
+        )
+        bos_nushali_kitaplar = select(NushaDB.kitap_id).where(
+            NushaDB.durum == "rafta", NushaDB.id.not_in(ayrilmis)
+        )
+        stmt = (
+            select(KitapDB.id)
+            .where(KitapDB.id.in_(bos_nushali_kitaplar), KitapDB.beklenen_tarih.is_(None))
+            .order_by(KitapDB.id)
+        )
+        if kategori is not None:
+            stmt = stmt.where(KitapDB.kategori == kategori)
+        uygunlar = list(self.db.execute(stmt).scalars().all())
+        if not uygunlar:
+            return None
+        # Son gösterilen tekrar gelmesin; başka seçenek yoksa o kalır
+        adaylar = [kitap_id for kitap_id in uygunlar if kitap_id != haric] or uygunlar
+        return self.kitap_detay_getir(random.choice(adaylar))
 
     def kitap_ekle(self, veri: KitapOlustur) -> Kitap:
         alanlar = veri.model_dump()

@@ -37,6 +37,23 @@ def kitaplar_yakinda(
     return depo.yakinda_listele()
 
 
+# "Bugün ne okusam?": sabit yollu, `/{kitap_id}`'den ÖNCE (yoksa "oneri" kimlik sanılırdı).
+@router.get("/oneri", response_model=KitapDetay)
+def kitap_oneri(
+    kategori: str | None = None,
+    haric: int | None = None,
+    depo: Depo = Depends(get_depo),
+) -> KitapDetay:
+    """Herkese açık: rafta, kimseye ayrılmamış nüshası olan kitaplardan rastgele biri (kitap
+    detayıyla aynı cevap). Yakında gelecekler ve rafta olmayanlar gelmez. `haric`: son gösterilen
+    kitabın kimliği, tekrar gelmez (uygun tek kitap oysa yine o gelir). Uygun kitap yoksa 404.
+    Ödevin uç nokta tablosunda yok, ek uç nokta."""
+    kitap = depo.kitap_oneri_getir(kategori=kategori, haric=haric)
+    if kitap is None:
+        raise HTTPException(status_code=404, detail="Bu türde şu an rafta kitap yok")
+    return kitap
+
+
 @router.get("/{kitap_id}", response_model=KitapDetay)
 def kitap_detay(kitap_id: int, depo: Depo = Depends(get_depo)) -> KitapDetay:
     """Kitap + nüshaları + rafta sayısı: herkese açık."""
