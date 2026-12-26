@@ -13,6 +13,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.modeller import (
+    AyinOkurlari,
     IadeSonucu,
     Kitap,
     KitapDetay,
@@ -24,6 +25,8 @@ from app.modeller import (
     NushaOlustur,
     Odunc,
     OduncOlustur,
+    OkurLigi,
+    OkurLigiSatiri,
     Profil,
     ProfilGuncelle,
     Rezervasyon,
@@ -32,6 +35,20 @@ from app.modeller import (
 )
 from app.arama import sade_metin
 from app.guvenlik import sifre_cok_uzun_mu, sifre_dogrula, sifre_ozetle
+from app.okur_ligi import (
+    AY_ADLARI,
+    ILK_KAC,
+    LISTEDE_KAC,
+    OduncOzeti,
+    OkurSayisi,
+    ay_basi,
+    ay_metni,
+    ay_sayimi,
+    gorunen_ad,
+    onceki_ay_basi,
+    sonraki_ay_basi,
+    turkiye_simdi,
+)
 from app.orm_modeller import KitapDB, KullaniciDB, NushaDB, OduncDB, RezervasyonDB
 
 ODUNC_SURESI_GUN = 14  # Z3
@@ -357,6 +374,7 @@ class Depo:
             sinif=kullanici.sinif,
             e_posta=kullanici.e_posta,
             tamam=tamam,
+            ayin_okuru=self.ayin_okuru(kullanici) if kullanici.rol == "uye" else None,
         )
 
     def profil_getir(self, kullanici: KullaniciDB) -> Profil:
@@ -392,6 +410,98 @@ class Depo:
             raise HTTPException(status_code=400, detail="Mevcut şifre hatalı")
         kullanici.sifre_ozeti = sifre_ozetle(veri.yeni_sifre)
         self.db.commit()
+
+    # -- Okur Ligi -------------------------------------------------------------
+    # Hiçbir şey saklanmaz; her istekte ödünç kayıtlarından hesaplanır (kurallar app/okur_ligi.py).
+    # Yalnız katılan (siralamada) ve profili tam öğrenciler sayılır; geçen ay da bugünkü
+    # katılımcılarla hesaplanır (bilinen eksik: o ay katılıp sonra çıkan görünmez).
+
+    def _katilimcilar(self) -> dict[int, KullaniciDB]:
+        stmt = select(KullaniciDB).where(KullaniciDB.rol == "uye", KullaniciDB.siralamada.is_(True))
+        return {k.id: k for k in self.db.execute(stmt).scalars().all() if self.profil_tamam_mi(k)}
+
+    def _lig_oduncleri(self, kimlikler: list[int], baslangic: date) -> list[OduncOzeti]:
+        """Katılımcıların `baslangic`'tan sonra alınan ödünçleri (kitap kimliği nüshadan)."""
+        stmt = (
+            select(OduncDB.kullanici_id, NushaDB.kitap_id, OduncDB.alis_tarihi, OduncDB.iade_tarihi)
+            .join(NushaDB, OduncDB.nusha_id == NushaDB.id)
+            .where(OduncDB.kullanici_id.in_(kimlikler), OduncDB.alis_tarihi >= baslangic.isoformat())
+        )
+        return [OduncOzeti(*satir) for satir in self.db.execute(stmt).all()]
+
+    @staticmethod
+    def _lig_satirlari(sayimlar: list[OkurSayisi], katilimcilar: dict[int, KullaniciDB],
+                       ben: KullaniciDB) -> list[OkurLigiSatiri]:
+        return [
+            OkurLigiSatiri(
+                sira=sira,
+                ad=gorunen_ad(katilimcilar[sayim.kullanici_id].ad_soyad),
+                kitap_sayisi=sayim.kitap_sayisi,
+                benim=sayim.kullanici_id == ben.id,
+            )
+            for sira, sayim in enumerate(sayimlar, start=1)
+        ]
+
+    def _iki_ayin_sayimi(self, simdi: datetime) -> tuple[dict[int, KullaniciDB], list[OkurSayisi], list[OkurSayisi]]:
+        """Katılımcılar, bu ayın ve geçen ayın sıralı sayımı."""
+        bugun = simdi.date()
+        bu_ay, gecen_ay = ay_basi(bugun), onceki_ay_basi(bugun)
+        katilimcilar = self._katilimcilar()
+        oduncler = self._lig_oduncleri(list(katilimcilar), gecen_ay)
+        bu_ay_sayimi = ay_sayimi(oduncler, bu_ay, sonraki_ay_basi(bu_ay))
+        gecen_ay_sayimi = ay_sayimi(oduncler, gecen_ay, bu_ay)
+        return katilimcilar, bu_ay_sayimi, gecen_ay_sayimi
+
+    def ayin_okuru(self, kullanici: KullaniciDB, simdi: datetime | None = None) -> str | None:
+        """Geçen ayın ilk 3'ündeyse "Kasım 2026", değilse None (öğrenci kartındaki rozet)."""
+        if not kullanici.siralamada:
+            return None
+        simdi = simdi or turkiye_simdi()
+        _, _, gecen_ay_sayimi = self._iki_ayin_sayimi(simdi)
+        if any(s.kullanici_id == kullanici.id for s in gecen_ay_sayimi[:ILK_KAC]):
+            return ay_metni(onceki_ay_basi(simdi.date()))
+        return None
+
+    def okur_ligi(self, kullanici: KullaniciDB, simdi: datetime | None = None) -> OkurLigi:
+        """Bu ayın sıralaması (ilk 10 + ilk 10 dışındaysam kendi satırım) ve geçen ayın ilk 3'ü."""
+        simdi = simdi or turkiye_simdi()
+        bugun = simdi.date()
+        katilimcilar, bu_ay_sayimi, gecen_ay_sayimi = self._iki_ayin_sayimi(simdi)
+        satirlar = self._lig_satirlari(bu_ay_sayimi, katilimcilar, kullanici)
+        benim = next((satir for satir in satirlar if satir.benim), None)
+
+        # İlk 3'e girmek için: 3.'nün sayısını GEÇMEK gerekir (eşitlikte önce ulaşan önde kalır).
+        ilk3_icin_gereken = None
+        if kullanici.id in katilimcilar and (benim is None or benim.sira > ILK_KAC):
+            ucuncu = satirlar[ILK_KAC - 1].kitap_sayisi if len(satirlar) >= ILK_KAC else 0
+            ilk3_icin_gereken = ucuncu - (benim.kitap_sayisi if benim else 0) + 1
+
+        gecen_ay = onceki_ay_basi(bugun)
+        return OkurLigi(
+            ay=AY_ADLARI[bugun.month - 1],
+            yil=bugun.year,
+            kalan_gun=(sonraki_ay_basi(bugun) - bugun).days - 1,
+            katiliyorum=kullanici.siralamada,
+            gorunen_adim=gorunen_ad(kullanici.ad_soyad),
+            siralama=satirlar[:LISTEDE_KAC],
+            benim_satirim=benim if benim is not None and benim.sira > LISTEDE_KAC else None,
+            ilk3_icin_gereken=ilk3_icin_gereken,
+            gecen_ay=AyinOkurlari(
+                ay=AY_ADLARI[gecen_ay.month - 1],
+                yil=gecen_ay.year,
+                ilk_uc=self._lig_satirlari(gecen_ay_sayimi, katilimcilar, kullanici)[:ILK_KAC],
+            ),
+        )
+
+    def okur_ligi_katilim(self, kullanici: KullaniciDB, katiliyor: bool) -> OkurLigi:
+        """Sıralamaya katıl ya da çık. Katılmak için profil tam olmalı (ad soyad görünür): değilse 409.
+        Çıkmak her zaman serbest."""
+        if katiliyor and not self.profil_tamam_mi(kullanici):
+            raise HTTPException(status_code=409, detail="Önce Profilim'deki bilgilerini tamamla.")
+        kullanici.siralamada = katiliyor
+        self.db.commit()
+        self.db.refresh(kullanici)
+        return self.okur_ligi(kullanici)
 
     # -- Ödünç ---------------------------------------------------------------
 

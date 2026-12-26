@@ -65,7 +65,7 @@ def test_kayit_okul_numarasi_profile_yazilir(client):
     ).json()["access_token"]
     profil = client.get("/profil", headers={"Authorization": f"Bearer {token}"}).json()
     assert profil == {"adSoyad": None, "ogrenciNo": NUMARA, "fakulte": None, "bolum": None,
-                      "sinif": None, "ePosta": None, "tamam": False}
+                      "sinif": None, "ePosta": None, "tamam": False, "ayinOkuru": None}
 
 
 def test_kayit_uzun_sifre_422(client):

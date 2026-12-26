@@ -7,12 +7,13 @@ var olan veriyi silmez, ikinci çalıştırmada hata vermez. Baştan yüklemek i
 sunucuyu durdurup kutuphane.db dosyasını elle silin.
 """
 
-from datetime import datetime, timedelta
+from datetime import datetime, time, timedelta
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.guvenlik import sifre_ozetle
+from app.okur_ligi import ay_basi, onceki_ay_basi
 from app.orm_modeller import KitapDB, KullaniciDB, NushaDB, OduncDB, RezervasyonDB
 from app.veritabani import Base, SessionLocal, engine
 
@@ -241,6 +242,46 @@ GELECEK_KITAPLAR = [
     ("Cesur Yeni Dünya", "Aldous Huxley", 1932, "Roman", -4),
 ]
 
+# Okur Ligi örnek öğrencileri (uydurma; şifre uye123, e-posta example.com; hepsi sıralamada).
+# Her öğrencinin kitapları ayrı ve tanıtım hesaplarının kitaplarıyla çakışmaz; hepsi iade edilmiş
+# ödünç (aktif ödünç sınırı ve nüsha durumları değişmez).
+# "gecen": geçen ay (gün, kitap): ayın 1'ine eklenen gün, 3 gün sonra iade.
+# "bu": bu ay (alış oranı, iade oranı, kitap): ayın başından şu ana geçen sürenin oranı;
+#       iade oranı None ise alındığı gün (30 dakika sonra) geri verildi, sayılmaz.
+OKUR_LIGI_OGRENCILERI = [
+    {"no": "260004", "ad": "Zeynep Arslan", "fakulte": "Fen Edebiyat Fakültesi", "bolum": "Fizik",
+     "sinif": "2. sınıf",
+     "gecen": [(3, "Suç ve Ceza"), (8, "Sefiller"), (14, "Kozmos"), (20, "Gen Bencildir")],
+     "bu": [(0.05, 0.15, "Suç ve Ceza"), (0.1, 0.2, "Sefiller"), (0.2, 0.3, "Kozmos"),
+            (0.3, 0.45, "Gen Bencildir"), (0.4, 0.55, "Nutuk")]},
+    {"no": "260005", "ad": "Can Yılmaz", "fakulte": "Mühendislik Fakültesi",
+     "bolum": "Makine Mühendisliği", "sinif": "4. sınıf",
+     "gecen": [(1, "Türlerin Kökeni"), (4, "Evrenin Zarafeti"), (7, "Osmanlı İmparatorluğu Klasik Çağ"),
+               (10, "Tüfek, Mikrop ve Çelik"), (13, "Bizans Devleti Tarihi")],
+     "bu": [(0.1, 0.3, "Türlerin Kökeni"), (0.2, 0.4, "Evrenin Zarafeti"),
+            (0.3, 0.6, "Tüfek, Mikrop ve Çelik"), (0.5, 0.8, "Bizans Devleti Tarihi")]},
+    {"no": "260006", "ad": "Deniz Şahin", "fakulte": "Mühendislik Fakültesi",
+     "bolum": "Bilgisayar Mühendisliği", "sinif": "1. sınıf",
+     "gecen": [(2, "Pragmatik Programcı"), (6, "Algoritmalara Giriş"), (11, "Bilgisayar Ağları"),
+               (17, "Tasarım Kalıpları")],
+     "bu": [(0.15, 0.3, "Pragmatik Programcı"), (0.25, 0.4, "Algoritmalara Giriş"),
+            (0.35, 0.5, "Bilgisayar Ağları"), (0.6, 0.75, "Tasarım Kalıpları")]},
+    {"no": "260007", "ad": "Ayşe Nur Koç", "fakulte": "Eğitim Fakültesi",
+     "bolum": "İngilizce Öğretmenliği", "sinif": "3. sınıf",
+     "gecen": [(5, "Memleketimden İnsan Manzaraları"), (12, "Otuz Beş Yaş"), (22, "Garip")],
+     "bu": [(0.2, 0.5, "Otuz Beş Yaş"), (0.4, 0.6, "Garip"), (0.7, 0.9, "Memleketimden İnsan Manzaraları")]},
+    {"no": "260008", "ad": "Burak Çelik", "fakulte": "İktisadi ve İdari Bilimler Fakültesi",
+     "bolum": "İktisat", "sinif": "2. sınıf",
+     "gecen": [(9, "Çalıkuşu"), (18, "Kendi Gök Kubbemiz")],
+     # Çalıkuşu iki kez alındı: aynı kitap bir sayılır.
+     "bu": [(0.1, 0.2, "Çalıkuşu"), (0.3, 0.4, "Kendi Gök Kubbemiz"), (0.5, 0.7, "Çalıkuşu")]},
+    {"no": "260009", "ad": "Ece Öztürk", "fakulte": "Güzel Sanatlar Fakültesi", "bolum": "Grafik Tasarım",
+     "sinif": "Hazırlık",
+     "gecen": [(15, "Saatleri Ayarlama Enstitüsü")],
+     # İlk ödünç aynı gün geri verildi (sayılmaz), ikincisi sayılır.
+     "bu": [(0.2, None, "Saatleri Ayarlama Enstitüsü"), (0.4, 0.8, "Saatleri Ayarlama Enstitüsü")]},
+]
+
 
 def tohum_verisi_ekle(db: Session) -> None:
     """Veritabanı BOŞSA hesapları, kitapları, nüshaları, ödünçleri ve bir
@@ -268,7 +309,8 @@ def tohum_verisi_ekle(db: Session) -> None:
                        rol="uye", olusturma_zamani=simdi.isoformat(),
                        ad_soyad="Elif Kaya", ogrenci_no="260001",
                        fakulte="Mühendislik Fakültesi", bolum="Bilgisayar Mühendisliği",
-                       sinif="3. sınıf", e_posta="elif.kaya@example.com")
+                       sinif="3. sınıf", e_posta="elif.kaya@example.com",
+                       siralamada=True)  # Okur Ligi'ne katılmış; 260002 katılmamış
     uye2 = KullaniciDB(kullanici_adi="260002", sifre_ozeti=sifre_ozetle("uye123"),
                        rol="uye", olusturma_zamani=simdi.isoformat(),
                        ad_soyad="Mert Aydın", ogrenci_no="260002",
@@ -335,6 +377,33 @@ def tohum_verisi_ekle(db: Session) -> None:
     odunc_ekle(aylak_nusha, uye1, kac_gun_once=10, iade_kac_gun_once=1)  # iade edildi, nüsha rafta
     db.add(RezervasyonDB(kitap=aylak_nusha.kitap, kullanici=uye2, nusha=aylak_nusha,
                          olusturma_zamani=(simdi - timedelta(days=5)).isoformat(), durum="hazir"))
+
+    # --- Okur Ligi: altı örnek öğrenci (260004-260009) ve iade edilmiş ödünçleri.
+    # Tarihler ay başlarına göre: geçen ay sabit günlerde, bu ay "ay başından şu ana" sürenin
+    # oranlarıyla (tohum ayın ilk günlerinde yüklenirse bu ayın sıralaması kısa kalır).
+    gecen_ay_basi = datetime.combine(onceki_ay_basi(bugun), time(10, 0))
+    bu_ay_basi = datetime.combine(ay_basi(bugun), time(0, 0))
+    bu_ay_gecen = simdi - bu_ay_basi
+
+    def iade_edilmis_odunc(baslik: str, ogrenci: KullaniciDB, alis: datetime, iade: datetime) -> None:
+        db.add(OduncDB(nusha=nushalar[baslik][0], kullanici=ogrenci, alis_tarihi=alis.isoformat(),
+                       son_iade_tarihi=(alis + timedelta(days=14)).isoformat(),
+                       iade_tarihi=iade.isoformat(), durum="iade_edildi"))
+
+    for bilgi in OKUR_LIGI_OGRENCILERI:
+        ogrenci = KullaniciDB(kullanici_adi=bilgi["no"], sifre_ozeti=sifre_ozetle("uye123"), rol="uye",
+                              olusturma_zamani=simdi.isoformat(), ad_soyad=bilgi["ad"],
+                              ogrenci_no=bilgi["no"], fakulte=bilgi["fakulte"], bolum=bilgi["bolum"],
+                              sinif=bilgi["sinif"], e_posta=f"ogrenci{bilgi['no']}@example.com",
+                              siralamada=True)
+        db.add(ogrenci)
+        for gun, baslik in bilgi["gecen"]:
+            alis = gecen_ay_basi + timedelta(days=gun)
+            iade_edilmis_odunc(baslik, ogrenci, alis, alis + timedelta(days=3))
+        for alis_orani, iade_orani, baslik in bilgi["bu"]:
+            alis = bu_ay_basi + bu_ay_gecen * alis_orani
+            iade = alis + timedelta(minutes=30) if iade_orani is None else bu_ay_basi + bu_ay_gecen * iade_orani
+            iade_edilmis_odunc(baslik, ogrenci, alis, iade)
 
     db.commit()
 

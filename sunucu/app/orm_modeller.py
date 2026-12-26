@@ -35,6 +35,8 @@ class KullaniciDB(Base):
     bolum: Mapped[str | None]
     sinif: Mapped[str | None]
     e_posta: Mapped[str | None]
+    # Okur Ligi: öğrenci kendisi katılırsa True; katılmayan sıralamada hiç görünmez.
+    siralamada: Mapped[bool] = mapped_column(default=False)
 
     # cascade YOK: kullanıcı silme rotası yoktur; geçmiş kayıtlar korunur.
     oduncler: Mapped[list["OduncDB"]] = relationship(back_populates="kullanici")

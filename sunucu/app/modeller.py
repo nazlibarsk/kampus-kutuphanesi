@@ -131,6 +131,49 @@ class Profil(KamelModel):
     sinif: str | None = None
     e_posta: str | None = None
     tamam: bool  # altı alan da dolu mu (öğrenci numarası kayıttan gelir; beşini üye doldurur)
+    # Yalnız okunur: geçen ayın ilk 3'ündeyse "Kasım 2026" (öğrenci kartındaki "Ayın Okuru" rozeti).
+    ayin_okuru: str | None = None
+
+
+# --- Okur Ligi -------------------------------------------------------------------
+
+
+class OkurLigiSatiri(KamelModel):
+    """Sıralamada bir satır. Yalnız görünen ad ("Elif K.") ve sayı; öğrenci no, bölüm,
+    e-posta ya da kitap adları YOK."""
+
+    sira: int
+    ad: str
+    kitap_sayisi: int
+    benim: bool
+
+
+class AyinOkurlari(KamelModel):
+    """Geçen ayın ilk 3'ü ("Ayın Okuru"), istek anında hesaplanır."""
+
+    ay: str  # "Kasım"
+    yil: int
+    ilk_uc: list[OkurLigiSatiri]
+
+
+class OkurLigi(KamelModel):
+    """`GET /okur-ligi` cevabı (yalnız üye): bu ayın sıralaması ve geçen ayın ilk 3'ü."""
+
+    ay: str  # "Aralık"
+    yil: int
+    kalan_gun: int  # ayın son gününe kaç gün var (son gün 0)
+    katiliyorum: bool
+    gorunen_adim: str | None  # "Elif K." (profil eksikse None)
+    siralama: list[OkurLigiSatiri]  # en çok 10 satır
+    benim_satirim: OkurLigiSatiri | None  # ilk 10'un dışındaysam
+    ilk3_icin_gereken: int | None  # ilk 3'e girmek için kaç kitap daha; ilk 3'teysem ya da katılmıyorsam None
+    gecen_ay: AyinOkurlari
+
+
+class OkurLigiKatilim(KamelModel):
+    """`PUT /okur-ligi/katilim` gövdesi: sıralamaya katıl (true) ya da çık (false)."""
+
+    katiliyor: bool
 
 
 class Fakulte(KamelModel):

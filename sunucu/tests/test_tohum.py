@@ -86,3 +86,21 @@ def test_tohum_verisi_kurallarla_tutarli(test_db_session_fabrikasi):
         sapiens = db.execute(select(KitapDB).where(KitapDB.baslik == "Sapiens")).scalar_one()
         assert all(n.durum != "rafta" for n in sapiens.nushalar)
         assert sapiens.rezervasyonlar == []
+
+
+def test_tohum_okur_ligi_ornekleri(test_db_session_fabrikasi):
+    """Altı örnek öğrenci ligde; 260001 katılmış, 260002 katılmamış; geçen ayın ilk 3'ü
+    (sabit günlerden) Can, Deniz (Zeynep'le eşit ama 4. kitaba önce ulaştı), Zeynep."""
+    from app.depo import Depo
+
+    with test_db_session_fabrikasi() as db:
+        tohum_verisi_ekle(db)
+        kullanicilar = {k.kullanici_adi: k for k in db.execute(select(KullaniciDB)).scalars().all()}
+        assert [no for no in kullanicilar if no.startswith("2600")] == [
+            "260001", "260002", "260004", "260005", "260006", "260007", "260008", "260009"]
+        assert kullanicilar["260001"].siralamada is True
+        assert kullanicilar["260002"].siralamada is False
+        lig = Depo(db).okur_ligi(kullanicilar["260001"], datetime.now())
+        assert [(s.ad, s.kitap_sayisi) for s in lig.gecen_ay.ilk_uc] == [
+            ("Can Y.", 5), ("Deniz Ş.", 4), ("Zeynep A.", 4)]
+        assert "260002" not in [s.ad for s in lig.siralama] and "Mert A." not in [s.ad for s in lig.siralama]

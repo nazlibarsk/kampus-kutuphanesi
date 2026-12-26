@@ -18,11 +18,11 @@ PROFIL = {
 }
 
 # Beş bilgi doldurulunca beklenen cevap (öğrenci no kayıttan gelir)
-TAM_PROFIL = {**PROFIL, "ogrenciNo": NUMARA, "tamam": True}
+TAM_PROFIL = {**PROFIL, "ogrenciNo": NUMARA, "tamam": True, "ayinOkuru": None}
 
 # Kayıttan hemen sonraki profil: yalnız öğrenci numarası dolu
 BOS_PROFIL = {"adSoyad": None, "ogrenciNo": NUMARA, "fakulte": None, "bolum": None,
-              "sinif": None, "ePosta": None, "tamam": False}
+              "sinif": None, "ePosta": None, "tamam": False, "ayinOkuru": None}
 BOS_GOVDE = {"adSoyad": None, "fakulte": None, "bolum": None, "sinif": None, "ePosta": None}
 
 PROFIL_ALANLARI = {"adSoyad", "ogrenciNo", "fakulte", "bolum", "sinif", "ePosta",
@@ -132,7 +132,7 @@ def test_profil_tokensiz_401(client, _tohum_kullanicilar):
 # Kütüphanecide yalnız ad soyad var; öğrenciye ait alanlar ve e-posta hep boş,
 # "profil eksik" kavramı yok (tamam her zaman true).
 KUTUPHANECI_PROFILI = {"adSoyad": "Ayşe Demir", "ogrenciNo": None, "fakulte": None, "bolum": None,
-                       "sinif": None, "ePosta": None, "tamam": True}
+                       "sinif": None, "ePosta": None, "tamam": True, "ayinOkuru": None}
 
 
 def test_kutuphaneci_kendi_profilini_gorur(client, kutuphaneci_token):
