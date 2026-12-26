@@ -32,14 +32,14 @@ export function kayitOl(girdi: KullaniciKayitGirdisi): Promise<Kullanici> {
   return apiPost<KullaniciKayitGirdisi, Kullanici>('/auth/kayit', girdi);
 }
 
-export interface GeciciSifre {
+export interface GeciciSifreGirdisi {
   ogrenciNo: string;
-  geciciSifre: string;
+  yeniSifre: string;
 }
 
-// POST /auth/gecici-sifre (yalnız kütüphaneci) → öğrenciye yeni geçici şifre.
-// Şifre yalnız bu cevapta gelir; çağıran ekranda bir kez gösterir, hiçbir yere kaydetmez.
+// POST /auth/gecici-sifre (yalnız kütüphaneci) → 204, gövde yok.
+// Şifreyi ön yüz üretir (geciciSifre.ts) ve gönderir; sunucu onu geri göndermez.
 // Numara yoksa ya da personel hesabıysa 404.
-export function geciciSifreUret(ogrenciNo: string, token: string | null): Promise<GeciciSifre> {
-  return apiPost<{ ogrenciNo: string }, GeciciSifre>('/auth/gecici-sifre', { ogrenciNo }, { token });
+export function geciciSifreKaydet(girdi: GeciciSifreGirdisi, token: string | null): Promise<void> {
+  return apiPost<GeciciSifreGirdisi, void>('/auth/gecici-sifre', girdi, { token });
 }

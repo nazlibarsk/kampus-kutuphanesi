@@ -12,6 +12,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 from pydantic.alias_generators import to_camel
 
 from app.akademik import FAKULTELER, SINIFLAR
+from app.guvenlik import GECICI_SIFRE_EN_AZ
 
 
 class KamelModel(BaseModel):
@@ -54,20 +55,16 @@ class Kullanici(KamelModel):
 
 
 class GeciciSifreIstegi(KamelModel):
-    """`POST /auth/gecici-sifre` gövdesi (yalnız kütüphaneci): şifresi yenilenecek öğrencinin numarası.
+    """`POST /auth/gecici-sifre` gövdesi (yalnız kütüphaneci): öğrencinin numarası ve ön yüzün
+    ürettiği yeni geçici şifre. Sunucu şifreyi geri göndermez (cevap 204), yalnız bcrypt özetini saklar.
 
-    Desen YOK: personel hesabının adı gelirse 422 değil 404 döner (yalnız üye hesabı yenilenir).
+    Numarada desen YOK: personel hesabının adı gelirse 422 değil 404 döner (yalnız üye hesabı
+    yenilenir). Şifre kayıttaki kurallardan geçer (en çok 72 bayt, rotada) ve en az 12 karakterdir
+    (ön yüz her zaman 12 karakter üretir; daha kısası 422).
     """
 
     ogrenci_no: str = Field(min_length=1)
-
-
-class GeciciSifre(KamelModel):
-    """`POST /auth/gecici-sifre` cevabı. Geçici şifre YALNIZ bu cevapta, bir kez görünür;
-    veritabanında yalnız bcrypt özeti durur."""
-
-    ogrenci_no: str
-    gecici_sifre: str
+    yeni_sifre: str = Field(min_length=GECICI_SIFRE_EN_AZ)
 
 
 class SifreDegistir(KamelModel):

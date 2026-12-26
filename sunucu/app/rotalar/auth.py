@@ -2,21 +2,15 @@
 
 from datetime import datetime
 
-from fastapi import APIRouter, Depends, HTTPException, Response, status
+from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.bagimliliklar import get_current_kutuphaneci
-from app.guvenlik import (
-    gecici_sifre_uret,
-    sifre_cok_uzun_mu,
-    sifre_dogrula,
-    sifre_ozetle,
-    token_uret,
-)
-from app.modeller import GeciciSifre, GeciciSifreIstegi, Kullanici, KullaniciKayit, Token
+from app.guvenlik import sifre_cok_uzun_mu, sifre_dogrula, sifre_ozetle, token_uret
+from app.modeller import GeciciSifreIstegi, Kullanici, KullaniciKayit, Token
 from app.orm_modeller import KullaniciDB
 from app.veritabani import get_db
 
@@ -82,20 +76,25 @@ def auth_token(
     return Token(access_token=token_uret(kullanici))
 
 
-@router.post("/gecici-sifre", response_model=GeciciSifre)
+@router.post("/gecici-sifre", status_code=204)
 def auth_gecici_sifre(
     veri: GeciciSifreIstegi,
-    response: Response,
     _: KullaniciDB = Depends(get_current_kutuphaneci),
     db: Session = Depends(get_db),
-) -> GeciciSifre:
+) -> None:
     """Şifresini unutan öğrenciye geçici şifre (yalnız kütüphaneci; üye 403, tokensiz 401).
 
-    Öğrenci kimliğiyle kütüphaneye gelir; kütüphaneci numarasını yazar. Yalnız üye
-    hesabı yenilenir: numara yoksa ya da personel hesabıysa 404. Eski şifre hemen
-    geçersiz olur. Geçici şifre yalnız bu cevapta döner, hiçbir yere yazılmaz
-    (log yok); veritabanında yalnız bcrypt özeti durur.
+    Öğrenci kimliğiyle kütüphaneye gelir; kütüphaneci numarasını yazar. Geçici şifreyi
+    ön yüz üretir ve gövdede gönderir; sunucu yalnız bcrypt özetini saklar, şifreyi
+    hiçbir cevapta geri göndermez (204, gövde yok) ve hiçbir yere yazmaz (log yok).
+    Yalnız üye hesabı yenilenir: numara yoksa ya da personel hesabıysa 404.
+    Eski şifre hemen geçersiz olur.
     """
+    if sifre_cok_uzun_mu(veri.yeni_sifre):
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail="Şifre en fazla 72 bayt olabilir",
+        )
     stmt = select(KullaniciDB).where(KullaniciDB.kullanici_adi == veri.ogrenci_no)
     uye = db.execute(stmt).scalar_one_or_none()
     if uye is None or uye.rol != "uye":
@@ -104,9 +103,5 @@ def auth_gecici_sifre(
             detail="Bu numarayla kayıtlı öğrenci yok",
         )
 
-    gecici_sifre = gecici_sifre_uret()
-    uye.sifre_ozeti = sifre_ozetle(gecici_sifre)
+    uye.sifre_ozeti = sifre_ozetle(veri.yeni_sifre)
     db.commit()
-    # Tarayıcı ya da ara sunucu bu cevabı önbelleğe almasın (içinde şifre var).
-    response.headers["Cache-Control"] = "no-store"
-    return GeciciSifre(ogrenci_no=uye.kullanici_adi, gecici_sifre=gecici_sifre)

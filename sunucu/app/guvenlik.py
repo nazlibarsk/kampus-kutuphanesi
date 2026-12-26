@@ -4,7 +4,6 @@
 (ders kodundaki gibi).
 """
 
-import secrets
 from datetime import datetime, timedelta, timezone
 
 import bcrypt
@@ -16,21 +15,14 @@ from app.orm_modeller import KullaniciDB
 # bcrypt en fazla 72 BAYT kabul eder (Türkçe harfler UTF-8'de 2 bayttır).
 SIFRE_EN_FAZLA_BAYT = 72
 
-# Geçici şifre: kütüphaneci öğrenciye söyleyeceği için birbirine benzeyen
-# karakterler (0/O/o, 1/l/I/i) alfabede yok. 12 karakter, her biri 55 seçenekten.
-GECICI_SIFRE_HARFLERI = "abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789"
-GECICI_SIFRE_UZUNLUGU = 12
+# Geçici şifreyi ön yüz üretir (crypto.getRandomValues, 12 karakter); sunucu yalnız
+# bu uzunluktan kısa olmadığını denetler ve bcrypt özetini saklar.
+GECICI_SIFRE_EN_AZ = 12
 
 
 def sifre_cok_uzun_mu(sifre: str) -> bool:
     """Şifre bcrypt'in sınırı olan 72 bayttan uzun mu? (Kayıt ve şifre değiştirme aynı kural.)"""
     return len(sifre.encode("utf-8")) > SIFRE_EN_FAZLA_BAYT
-
-
-def gecici_sifre_uret() -> str:
-    """Rastgele geçici şifre. `secrets` (standart kütüphane) tahmin edilemez sayı üretir;
-    `random` modülü bunun için uygun değildir."""
-    return "".join(secrets.choice(GECICI_SIFRE_HARFLERI) for _ in range(GECICI_SIFRE_UZUNLUGU))
 
 
 def sifre_ozetle(sifre: str) -> str:

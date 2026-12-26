@@ -1,18 +1,21 @@
 import { useState, type FormEvent } from 'react';
 import { useOturum } from '../hooks/useOturum.ts';
-import { geciciSifreUret, type GeciciSifre } from '../api/auth.ts';
+import { geciciSifreKaydet, type GeciciSifreGirdisi } from '../api/auth.ts';
 import { ApiHatasi, hataMetni } from '../api/istemci.ts';
+import { geciciSifreUret } from '../geciciSifre.ts';
 import { OKUL_NO_HATASI, OKUL_NO_IPUCU, OKUL_NO_UZUNLUGU, okulNumarasiGecerliMi } from '../okulNumarasi.ts';
 
-// Şifresini unutan öğrenci kimliğiyle gelir; kütüphaneci numarasını yazar, onaylar,
-// sunucunun ürettiği geçici şifreyi öğrenciye söyler. Şifre yalnız bu bileşenin state'inde
-// durur (hiçbir yere kaydedilmez); "Tamam, gizle" ya da yeni bir işlem onu siler.
+// Şifresini unutan öğrenci kimliğiyle gelir; kütüphaneci numarasını yazar, onaylar.
+// Geçici şifreyi tarayıcı üretir ve sunucuya gönderir; sunucu 204 dönünce (kaydedildi)
+// şifre öğrenciye söylenmek üzere gösterilir. Sunucu şifreyi hiçbir cevapta geri göndermez.
+// Şifre yalnız bu bileşenin state'inde durur (hiçbir yere kaydedilmez); "Tamam, gizle"
+// ya da yeni bir işlem onu siler.
 export function SifreYenileFormu() {
   const { token, oturumSuresiDoldu } = useOturum();
   const [ogrenciNo, setOgrenciNo] = useState('');
   const [gonderiliyor, setGonderiliyor] = useState(false);
   const [hata, setHata] = useState<string | null>(null);
-  const [sonuc, setSonuc] = useState<GeciciSifre | null>(null);
+  const [sonuc, setSonuc] = useState<GeciciSifreGirdisi | null>(null);
 
   async function gonder(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -29,8 +32,10 @@ export function SifreYenileFormu() {
       return;
     }
     setGonderiliyor(true);
+    const girdi = { ogrenciNo: numara, yeniSifre: geciciSifreUret() };
     try {
-      setSonuc(await geciciSifreUret(numara, token));
+      await geciciSifreKaydet(girdi, token);
+      setSonuc(girdi); // yalnız 204 geldiyse (hata varsa buraya gelinmez)
       setOgrenciNo('');
     } catch (e) {
       if (e instanceof ApiHatasi && e.status === 401) {
@@ -67,7 +72,7 @@ export function SifreYenileFormu() {
       {sonuc && (
         <div className="gecici-sifre" role="status">
           <p>{sonuc.ogrenciNo} numaralı öğrencinin geçici şifresi:</p>
-          <p className="gecici-sifre-metin">{sonuc.geciciSifre}</p>
+          <p className="gecici-sifre-metin">{sonuc.yeniSifre}</p>
           <p>
             <strong>Bu şifre bir daha gösterilmez.</strong> Öğrenciye söyle; girdikten sonra Profilim'den
             şifresini değiştirsin.

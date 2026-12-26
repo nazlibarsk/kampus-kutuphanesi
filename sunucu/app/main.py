@@ -2,9 +2,11 @@
 router'ları bağlar."""
 
 from fastapi import FastAPI
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 
 from app import orm_modeller  # noqa: F401  (ORM modellerinin Base'e kaydı için)
+from app.hata_isleyici import dogrulama_hatasi_isleyici
 from app.rotalar import auth, kitaplar, nushalar, oduncler, profil, rezervasyonlar, secenekler
 from app.veritabani import Base, engine
 
@@ -16,6 +18,9 @@ app = FastAPI(
 # Uygulama başlarken, henüz yoksa, tüm tabloları kutuphane.db içinde oluşturur.
 # Var olan tabloyu GÜNCELLEMEZ: model değişirse eski kutuphane.db dosyası silinmeli.
 Base.metadata.create_all(engine)
+
+# 422 cevabı gönderilen değeri (ör. şifreyi) geri yazmasın: yalnız alan, mesaj ve tür döner.
+app.add_exception_handler(RequestValidationError, dogrulama_hatasi_isleyici)
 
 # Tarayıcı, Vite sunucusundan (localhost:5173) bu API'ye (8000) gelen isteğin
 # cevabını varsayılan olarak JS'e okutmaz (aynı-origin politikası). Bu ayar
