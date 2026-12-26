@@ -260,19 +260,22 @@ class Depo:
 
     def nusha_guncelle(self, nusha_id: int, veri: NushaGuncelle) -> NushaIslemSonucu:
         """Nüshanın barkodunu düzeltir ve/veya durumunu `rafta`/`kayip` yapar. Tek commit.
-        Ödünçteki nüsha hiç değiştirilemez (409).
 
-        Barkod: ayrılmış nüshada 409 (öğrenci Hesabım'da o barkodu görüyor); başka nüshanın
-        barkodu 409 (UNIQUE). Aynı barkod gelirse bir şey değişmez.
+        Barkod her nüshada düzeltilebilir, ödünçteki ve ayrılmış nüshada da: ödünç ve
+        rezervasyon kayıtları barkoda değil `nusha_id`'ye bağlı, ikisi de aynen kalır (öğrencinin
+        ekranı yeni barkodu gösterir). Başka nüshanın barkodu 409 (UNIQUE); aynı barkod gelirse
+        bir şey değişmez.
+        Durum: ödünçteki nüshada 409 (barkod da gönderildiyse hiçbir şey değişmez).
         Kayıp: birine ayrılmışsa o rezervasyon `bekliyor`'a döner (sıra yeri aynı), kitabın başka
         boştaki nüshası varsa sıradakine ayrılır; cevapta o öğrenci ve nüshanın barkodu döner.
         Rafa konunca kitabı bekleyen varsa ona ayrılır."""
-        nusha_db = self._nusha_bul_odunc_yoksa(nusha_id)
+        if veri.durum is not None:
+            nusha_db = self._nusha_bul_odunc_yoksa(nusha_id)
+        else:
+            nusha_db = self.db.get(NushaDB, nusha_id)
+            if nusha_db is None:
+                raise HTTPException(status_code=404, detail="Nüsha bulunamadı")
         if veri.barkod is not None and veri.barkod != nusha_db.barkod:
-            if self._hazir_rezervasyon(nusha_db.id) is not None:
-                raise HTTPException(
-                    status_code=409, detail="Ayrılmış nüshanın barkodu değiştirilemez"
-                )
             nusha_db.barkod = veri.barkod
             try:
                 self.db.flush()

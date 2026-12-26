@@ -265,15 +265,18 @@ def test_ayrilan_nusha_kayip_baska_nusha_yoksa_ayrilan_bos(client, kutuphaneci_t
     assert cevap.json()["ayrilanBarkod"] is None
 
 
-def test_ayrilan_nushanin_barkodu_409(client, kutuphaneci_token, uye_token, uye2_token):
-    # Öğrenci Hesabım'da ayrılan nüshanın barkodunu görüyor: barkod değişirse yanlış kitabı arar.
+def test_ayrilan_nushanin_barkodu_duzeltilir(client, kutuphaneci_token, uye_token, uye2_token):
+    # Rezervasyon nüsha kimliğine bağlı: ayırma aynen kalır, öğrenci Hesabım'da yeni barkodu görür.
     _, nusha, odunc, rez1, _ = _sirali_kitap(client, kutuphaneci_token, uye_token, uye2_token)
     _iade_al(client, kutuphaneci_token, odunc["id"])
-    cevap = client.patch(f"/nushalar/{nusha['id']}", json={"barkod": "B9"},
+    cevap = client.patch(f"/nushalar/{nusha['id']}", json={"barkod": "b9"},
                          headers=_baslik(kutuphaneci_token))
-    assert cevap.status_code == 409
-    assert cevap.json()["detail"] == "Ayrılmış nüshanın barkodu değiştirilemez"
-    assert _benim_rezervasyonum(client, uye_token, rez1["id"])["barkod"] == nusha["barkod"]
+    assert cevap.status_code == 200
+    assert cevap.json()["barkod"] == "B9"
+    assert cevap.json()["ayrildi"] is True
+    rez = _benim_rezervasyonum(client, uye_token, rez1["id"])
+    assert rez["durum"] == "hazir"
+    assert rez["barkod"] == "B9"
 
 
 # --- Silme: geçmiş kaydı olan nüsha ve kitap silinmez (Z4) ------------------

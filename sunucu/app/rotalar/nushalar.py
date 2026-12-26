@@ -1,4 +1,4 @@
-"""Nüsha rotaları: barkodla arama, durum güncelleme (rafta/kayıp), silme.
+"""Nüsha rotaları: barkodla arama, barkod düzeltme ve durum güncelleme (rafta/kayıp), silme.
 
 Nüsha ekleme kitaba bağlı olduğu için `rotalar/kitaplar.py`'dedir
 (`POST /kitaplar/{kitap_id}/nushalar`).
@@ -8,7 +8,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 
 from app.bagimliliklar import get_current_kutuphaneci, get_depo
 from app.depo import Depo
-from app.modeller import Nusha, NushaGuncelle, NushaIslemSonucu
+from app.modeller import Nusha, NushaGuncelle, NushaIslemSonucu, barkod_temizle
 from app.orm_modeller import KullaniciDB
 
 router = APIRouter(prefix="/nushalar", tags=["nushalar"])
@@ -20,8 +20,9 @@ def nusha_barkodla_bul(
     _: KullaniciDB = Depends(get_current_kutuphaneci),
     depo: Depo = Depends(get_depo),
 ) -> Nusha:
-    """Ödünç formu için: barkoddan nüshayı bulur (nüsha kimliği `POST /oduncler`'e gider)."""
-    nusha = depo.nusha_barkodla_getir(barkod)
+    """Ödünç formu için: barkoddan nüshayı bulur (nüsha kimliği `POST /oduncler`'e gider).
+    Barkod kayıttaki gibi temizlenir: "b006-1 " de B006-1'i bulur."""
+    nusha = depo.nusha_barkodla_getir(str(barkod_temizle(barkod)))
     if nusha is None:
         raise HTTPException(status_code=404, detail="Bu barkodla nüsha bulunamadı")
     return nusha
@@ -35,8 +36,8 @@ def nusha_guncelle(
     depo: Depo = Depends(get_depo),
 ) -> NushaIslemSonucu:
     """Nüshanın barkodunu düzeltir ve/veya onu `rafta` ya da `kayip` yapar (§1.1 "düzenler").
-    Ödünçteki nüsha 409, olmayan nüsha 404; ayrılmış nüshanın barkodu ve başka nüshanın
-    barkodu 409. Rafa konan nüsha kitabı bekleyen ilk kişiye ayrılır (`ayrilanOgrenciNo`);
+    Barkod ödünçteki ve ayrılmış nüshada da düzeltilir (kayıtlar nüsha kimliğine bağlı);
+    başka nüshanın barkodu 409. Ödünçteki nüshanın durumu 409, olmayan nüsha 404. Rafa konan nüsha kitabı bekleyen ilk kişiye ayrılır (`ayrilanOgrenciNo`);
     ayrılmış nüsha kayıp yapılırsa o rezervasyon `bekliyor`'a döner, kitabın boş bir nüshası
     varsa sıradakine ayrılır (`ayrilanOgrenciNo`, `ayrilanBarkod`)."""
     return depo.nusha_guncelle(nusha_id, veri)

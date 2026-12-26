@@ -326,9 +326,9 @@ def test_barkod_duzeltilir_200(client, kutuphaneci_token):
     kitap = _kitap_ekle(client, kutuphaneci_token)
     nusha = _nusha_ekle(client, kutuphaneci_token, kitap["id"], "B1")
 
-    cevap = client.patch(f"/nushalar/{nusha['id']}", json={"barkod": "  B9  "}, headers=baslik)
+    cevap = client.patch(f"/nushalar/{nusha['id']}", json={"barkod": "  b9  "}, headers=baslik)
     assert cevap.status_code == 200
-    assert cevap.json()["barkod"] == "B9"  # boşluk silindi
+    assert cevap.json()["barkod"] == "B9"  # boşluk silindi, küçük harf büyüdü
     assert cevap.json()["durum"] == "rafta"  # durum değişmedi
     assert client.get("/nushalar", params={"barkod": "B9"}, headers=baslik).json()["id"] == nusha["id"]
     assert client.get("/nushalar", params={"barkod": "B1"}, headers=baslik).status_code == 404
@@ -345,7 +345,25 @@ def test_baska_nushanin_barkodu_409(client, kutuphaneci_token):
     cevap = client.patch(f"/nushalar/{ikinci['id']}", json={"barkod": "B1"}, headers=baslik)
     assert cevap.status_code == 409
     assert cevap.json()["detail"] == "Bu barkod zaten kayıtlı"
+    # Küçük harfle yazılan da aynı barkod sayılır
+    assert client.patch(f"/nushalar/{ikinci['id']}", json={"barkod": " b1"}, headers=baslik).status_code == 409
     assert client.get("/nushalar", params={"barkod": "B2"}, headers=baslik).json()["id"] == ikinci["id"]
+
+
+def test_nusha_eklerken_barkod_temizlenir(client, kutuphaneci_token):
+    baslik = _baslik(kutuphaneci_token)
+    kitap = _kitap_ekle(client, kutuphaneci_token)
+    nusha = _nusha_ekle(client, kutuphaneci_token, kitap["id"], "  b5-1 ")
+    assert nusha["barkod"] == "B5-1"
+    # Aynı barkod büyük harfle ya da boşluklu yazılsa da 409
+    for barkod in ("B5-1", "b5-1", " B5-1 "):
+        cevap = client.post(f"/kitaplar/{kitap['id']}/nushalar", json={"barkod": barkod}, headers=baslik)
+        assert cevap.status_code == 409, barkod
+    # Yalnız boşluk 422
+    cevap = client.post(f"/kitaplar/{kitap['id']}/nushalar", json={"barkod": "   "}, headers=baslik)
+    assert cevap.status_code == 422
+    # Barkodla arama da aynı kuralla (okuyucu küçük harf ya da boşluk gönderebilir)
+    assert client.get("/nushalar", params={"barkod": " b5-1"}, headers=baslik).json()["id"] == nusha["id"]
 
 
 def test_bos_barkod_ve_bos_govde_422(client, kutuphaneci_token):
@@ -356,7 +374,7 @@ def test_bos_barkod_ve_bos_govde_422(client, kutuphaneci_token):
         assert client.patch(f"/nushalar/{nusha['id']}", json=govde, headers=baslik).status_code == 422, govde
 
 
-def test_oduncteki_nushanin_barkodu_409(
+def test_oduncteki_nushanin_barkodu_duzeltilir_durumu_409(
     client, kutuphaneci_token, _tohum_kullanicilar, test_db_session_fabrikasi
 ):
     _, uye1, _ = _tohum_kullanicilar
@@ -366,9 +384,19 @@ def test_oduncteki_nushanin_barkodu_409(
     gelecek = (datetime.now() + timedelta(days=14)).isoformat()
     _aktif_odunc_ekle(test_db_session_fabrikasi, nusha["id"], uye1.id, gelecek)
 
+    # Barkod düzelir; ödünç nüsha kimliğine bağlı, aynen kalır ve yeni barkodu gösterir
     cevap = client.patch(f"/nushalar/{nusha['id']}", json={"barkod": "B9"}, headers=baslik)
-    assert cevap.status_code == 409
-    assert cevap.json()["detail"] == "Nüsha ödünçte, önce iade alınmalı"
+    assert cevap.status_code == 200
+    assert cevap.json()["durum"] == "oduncte"
+    aktifler = [o for o in client.get("/oduncler", headers=baslik).json() if o["durum"] == "aktif"]
+    assert [(o["nushaId"], o["barkod"]) for o in aktifler] == [(nusha["id"], "B9")]
+
+    # Durum değişikliği ödünçte yine 409; barkodla birlikte gelirse barkod da değişmez
+    for govde in ({"durum": "kayip"}, {"durum": "rafta"}, {"durum": "kayip", "barkod": "B7"}):
+        cevap = client.patch(f"/nushalar/{nusha['id']}", json=govde, headers=baslik)
+        assert cevap.status_code == 409, govde
+        assert cevap.json()["detail"] == "Nüsha ödünçte, önce iade alınmalı"
+    assert client.get("/nushalar", params={"barkod": "B9"}, headers=baslik).json()["durum"] == "oduncte"
 
 
 def test_barkod_duzeltme_yetkisi(client, kutuphaneci_token, uye_token):

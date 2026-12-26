@@ -225,10 +225,23 @@ class Kitap(KitapOlustur):
     id: int
 
 
+def barkod_temizle(deger: object) -> object:
+    """Barkodun baştaki/sondaki boşluğu silinir, küçük harf büyüğe çevrilir ("b006-1 " → "B006-1").
+    Nüsha ekleme, barkod düzeltme ve barkodla arama aynı kuralı kullanır; okuyucunun ya da elle
+    yazmanın farkı aynı nüshayı iki ayrı barkodla kaydettirmesin."""
+    return deger.strip().upper() if isinstance(deger, str) else deger
+
+
 class NushaOlustur(KamelModel):
-    """`POST /kitaplar/{kitap_id}/nushalar` gövdesi. Kitap kimliği yoldan gelir."""
+    """`POST /kitaplar/{kitap_id}/nushalar` gövdesi. Kitap kimliği yoldan gelir.
+    Barkod `barkod_temizle`'den geçer; boş kalırsa 422."""
 
     barkod: str = Field(min_length=1)
+
+    @field_validator("barkod", mode="before")
+    @classmethod
+    def barkod_duzenle(cls, deger: object) -> object:
+        return barkod_temizle(deger)
 
 
 class Nusha(NushaOlustur):
@@ -254,15 +267,15 @@ class NushaIslemSonucu(Nusha):
 class NushaGuncelle(KamelModel):
     """`PATCH /nushalar/{nusha_id}` gövdesi: barkod düzeltme ve/veya durum, en az biri.
     `oduncte` burada YOK: bir nüsha ödünçe yalnız ödünç verme işlemiyle geçer.
-    Barkodun baştaki/sondaki boşluğu silinir; boş kalırsa 422."""
+    Barkod `barkod_temizle`'den geçer (boşluk silinir, büyük harf); boş kalırsa 422."""
 
     durum: Literal["rafta", "kayip"] | None = None
     barkod: str | None = Field(default=None, min_length=1)
 
     @field_validator("barkod", mode="before")
     @classmethod
-    def barkod_bosluklari_temizle(cls, deger: object) -> object:
-        return deger.strip() if isinstance(deger, str) else deger
+    def barkod_duzenle(cls, deger: object) -> object:
+        return barkod_temizle(deger)
 
     @model_validator(mode="after")
     def en_az_bir_alan(self) -> "NushaGuncelle":
