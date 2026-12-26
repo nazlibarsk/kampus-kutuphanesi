@@ -16,7 +16,7 @@ export class ApiHatasi extends Error {
   detail: unknown;
 
   constructor(status: number, detail: unknown) {
-    super('İşlem yapılamadı. Lütfen tekrar deneyin.');
+    super('İşlem yapılamadı. Tekrar dene.');
     this.name = 'ApiHatasi';
     this.status = status;
     this.detail = detail;
@@ -28,7 +28,7 @@ export class ApiHatasi extends Error {
 // ağ hatası vb. için Error mesajı.
 export function hataMetni(e: unknown): string {
   if (e instanceof ApiHatasi) {
-    return typeof e.detail === 'string' ? e.detail : 'Girilen bilgileri kontrol edin.';
+    return typeof e.detail === 'string' ? e.detail : 'Girdiğin bilgileri kontrol et.';
   }
   return e instanceof Error ? e.message : 'Beklenmeyen bir hata oluştu.';
 }
@@ -46,7 +46,7 @@ function yetkiBasligi(token?: string | null): Record<string, string> {
   return token ? { Authorization: `Bearer ${token}` } : {};
 }
 
-export const SUNUCUYA_ULASILAMADI = 'Sunucuya ulaşılamadı. Lütfen daha sonra tekrar deneyin.';
+export const SUNUCUYA_ULASILAMADI = 'Sunucuya ulaşılamadı. Biraz sonra tekrar dene.';
 
 // Tüm istekler buradan geçer. fetch yalnız AĞ hatasında (sunucu kapalı,
 // bağlantı yok) reddeder; tarayıcının İngilizce "Failed to fetch" mesajı
@@ -63,6 +63,12 @@ export async function istekGonder(yol: string, ayarlar: RequestInit): Promise<Re
   }
 }
 
+// Metin nokta, soru ya da ünlem işaretiyle bitmiyorsa sonuna nokta koyar.
+export function noktali(metin: string): string {
+  const temiz = metin.trim();
+  return temiz === '' || /[.!?…]$/.test(temiz) ? temiz : `${temiz}.`;
+}
+
 export async function cevabiIsle<T>(response: Response): Promise<T> {
   if (!response.ok) {
     // response.ok false olsa da bu bir AĞ hatası DEĞİLDİR — sunucu bir
@@ -73,7 +79,9 @@ export async function cevabiIsle<T>(response: Response): Promise<T> {
     const govde: unknown = await response.json().catch(() => null);
     const detail =
       typeof govde === 'object' && govde !== null && 'detail' in govde ? govde.detail : govde;
-    throw new ApiHatasi(response.status, detail);
+    // Kural: sunucu mesajları noktasız gelir, ekrandaki cümleler noktalıdır.
+    // Nokta tek yerde, burada eklenir; böylece her sayfa aynı biçimi gösterir.
+    throw new ApiHatasi(response.status, typeof detail === 'string' ? noktali(detail) : detail);
   }
   if (response.status === 204) {
     // 204 No Content: gövde YOKTUR, response.json() çağırmak hata verir.

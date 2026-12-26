@@ -155,7 +155,7 @@ export function KitapFormu({ baslangic, dugmeMetni, onKaydet, beklenenTarihSor =
           onChange={(e) => alanDegistir('kategori', e.target.value)}
           required
         >
-          <option value="">Kategori seçin</option>
+          <option value="">Kategori seç</option>
           {kategoriler.map((kategori) => (
             <option key={kategori} value={kategori}>
               {kategori}
@@ -185,12 +185,12 @@ export function KitapFormu({ baslangic, dugmeMetni, onKaydet, beklenenTarihSor =
           aria-describedby={ozetKalanId}
         />
         <span id={ozetKalanId} className="ozet-kalan">
-          {OZET_SINIRI - alanlar.ozet.length} karakter kaldı. Paragrafları boş satırla ayırın.
+          {OZET_SINIRI - alanlar.ozet.length} karakter kaldı. Paragrafları boş satırla ayır.
         </span>
       </label>
       {hata && <p className="hata" role="alert">{hata}</p>}
       <button type="submit" disabled={gonderiliyor}>
-        {gonderiliyor ? 'Kaydediliyor...' : dugmeMetni}
+        {gonderiliyor ? 'Kaydediliyor…' : dugmeMetni}
       </button>
     </form>
   );

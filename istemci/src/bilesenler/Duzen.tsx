@@ -6,8 +6,8 @@ import { Amblem } from './Amblem.tsx';
 
 // Tüm sayfaların ortak çerçevesi: üst çubuk (<header>: site adı <h1> + <nav>) ve
 // altında <main> içinde <Outlet />. Nav oturuma göre değişir: giriş yoksa
-// "Giriş Yap"/"Kayıt Ol"; öğrenciye "Hesabım", adıyla Profilim düğmesi ve "Çıkış Yap";
-// kütüphaneciye "Kütüphaneci Paneli", adıyla yeşil Profilim düğmesi ve "Çıkış Yap" (Hesabım yok).
+// "Giriş yap"/"Kayıt ol"; öğrenciye "Hesabım", adıyla Profilim düğmesi ve "Çıkış yap";
+// kütüphaneciye "Kütüphaneci Paneli", adıyla yeşil Profilim düğmesi ve "Çıkış yap" (Hesabım yok).
 // NavLink (react-router) açık sayfanın bağlantısına aria-current="page" ekler:
 // CSS onu işaretler, ekran okuyucu "geçerli sayfa" der.
 // Bağlantıyı gizlemek yetki DEĞİLDİR; asıl denetim sunucuda (ödev O2).
@@ -68,13 +68,13 @@ export function Duzen() {
                   {eksik && <span className="ekran-okuyucu">, bilgilerin eksik</span>}
                 </NavLink>
                 <button type="button" onClick={cikisYapVeYonlendir}>
-                  Çıkış Yap
+                  Çıkış yap
                 </button>
               </>
             ) : (
               <>
-                <NavLink to="/giris">Giriş Yap</NavLink>
-                <NavLink to="/kayit">Kayıt Ol</NavLink>
+                <NavLink to="/giris">Giriş yap</NavLink>
+                <NavLink to="/kayit">Kayıt ol</NavLink>
               </>
             )}
           </div>

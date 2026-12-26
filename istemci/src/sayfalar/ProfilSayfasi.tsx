@@ -67,7 +67,7 @@ function OgrenciProfilSayfasi() {
       )}
 
       {profilDurumu.tur === 'yukleniyor' && <Yukleniyor />}
-      {profilDurumu.tur === 'hata' && <HataMesaji mesaj="Bilgilerin yüklenemedi. Lütfen sayfayı yenileyin." />}
+      {profilDurumu.tur === 'hata' && <HataMesaji mesaj="Bilgilerin yüklenemedi. Sayfayı yenile." />}
       {profilDurumu.tur === 'hazir' && kullanici && (
         <div className="profil-izgara">
           <div className="profil-sol">
@@ -75,7 +75,7 @@ function OgrenciProfilSayfasi() {
               <h3>Bilgilerin</h3>
               {secenekler.tur === 'yukleniyor' && <Yukleniyor />}
               {secenekler.tur === 'hata' && (
-                <HataMesaji mesaj="Fakülte ve bölüm listesi yüklenemedi. Lütfen sayfayı yenileyin." />
+                <HataMesaji mesaj="Fakülte ve bölüm listesi yüklenemedi. Sayfayı yenile." />
               )}
               {secenekler.tur === 'basarili' && (
                 <ProfilFormu
@@ -127,7 +127,7 @@ function PersonelProfilSayfasi() {
       <h2>Profilim</h2>
       {kaydedildi && <p className="bilgi" role="status">Bilgilerin kaydedildi.</p>}
       {profilDurumu.tur === 'yukleniyor' && <Yukleniyor />}
-      {profilDurumu.tur === 'hata' && <HataMesaji mesaj="Bilgilerin yüklenemedi. Lütfen sayfayı yenileyin." />}
+      {profilDurumu.tur === 'hata' && <HataMesaji mesaj="Bilgilerin yüklenemedi. Sayfayı yenile." />}
       {profilDurumu.tur === 'hazir' && kullanici && (
         <div className="profil-izgara">
           <div className="profil-sol">
@@ -383,11 +383,9 @@ function ProfilFormu({ profil, secenekler, donusAdresi, onKaydedildi, onDegisti 
           type="email"
           autoComplete="email"
           maxLength={254}
-          aria-describedby="e-posta-ipucu"
           value={alanlar.ePosta}
           onChange={(e) => alanDegistir('ePosta', e.target.value)}
         />
-        <span id="e-posta-ipucu" className="alan-ipucu">Kütüphane sana buradan ulaşır</span>
       </label>
       {hata && <p className="hata" role="alert">{hata}</p>}
       <div className="profil-formu-dugmeler">

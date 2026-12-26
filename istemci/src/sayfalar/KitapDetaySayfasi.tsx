@@ -1,13 +1,14 @@
 import { useState, type ReactNode } from 'react';
 import { Link, useLocation, useParams } from 'react-router';
 import { useVeri } from '../hooks/useVeri.ts';
-import { tarihGoster } from '../tarih.ts';
+import { bugunMetni, tarihGoster } from '../tarih.ts';
 import { useOturum } from '../hooks/useOturum.ts';
 import { profilEksikMi, useProfil } from '../hooks/useProfil.ts';
 import { kitapGetir } from '../api/kitaplar.ts';
 import { benimRezervasyonlarimiGetir, rezervasyonYap } from '../api/rezervasyonlar.ts';
+import { ODUNC_LIMITI, benimOdunclerimiGetir } from '../api/oduncler.ts';
 import { ApiHatasi } from '../api/istemci.ts';
-import type { KitapDetay, NushaDurumu, Rezervasyon } from '../tipler.ts';
+import type { KitapDetay, NushaDurumu, Odunc, Rezervasyon } from '../tipler.ts';
 import { Yukleniyor } from '../bilesenler/Yukleniyor.tsx';
 import { HataMesaji } from '../bilesenler/HataMesaji.tsx';
 import { KitapKapagi } from '../bilesenler/KitapKapagi.tsx';
@@ -81,13 +82,29 @@ function KitapDetayi({ id, katalogAdresi, ilkMesaj }: KitapDetayiProps) {
           // ders §10.4.4: çıkış. Sayfa korumalı değil, kullanıcı ziyaretçi olarak kalır; sessiz
           // kalmasın diye rezervasyondaki 401 ile aynı mesaj gösterilir.
           oturumSuresiDoldu();
-          setMesaj({ tur: 'hata', metin: 'Oturumunuzun süresi doldu, lütfen tekrar giriş yapın.' });
+          setMesaj({ tur: 'hata', metin: 'Oturumunun süresi doldu, tekrar giriş yap.' });
         }
         throw e;
       }
     },
     [token, uyeMi, rezervasyonYenile],
   );
+  // Rafta kartı için üyenin aktif ödünç sayısı (en çok 3, Z5): sınırdaysa "ödünç alabilirsin" denmez.
+  // Okunamazsa boş sayılır (401 mesajını yukarıdaki istek gösterir; sunucunun 409'u yedek).
+  const oduncler = useVeri<Odunc[]>(
+    async (signal) => {
+      if (!uyeMi) return [];
+      try {
+        return await benimOdunclerimiGetir(token, signal);
+      } catch (e) {
+        if (e instanceof DOMException && e.name === 'AbortError') throw e;
+        return [];
+      }
+    },
+    [token, uyeMi],
+  );
+  const aktifOduncSayisi =
+    oduncler.tur === 'basarili' ? oduncler.veri.filter((o) => o.durum === 'aktif').length : 0;
 
   async function rezerveEt() {
     if (gonderiliyor) return; // çift gönderime karşı
@@ -95,16 +112,16 @@ function KitapDetayi({ id, katalogAdresi, ilkMesaj }: KitapDetayiProps) {
     setMesaj(null);
     try {
       await rezervasyonYap({ kitapId: id }, token);
-      setMesaj({ tur: 'basari', metin: "Rezervasyon yapıldı (bekliyor). Hesabım'dan takip edebilirsiniz." });
+      setMesaj({ tur: 'basari', metin: "Rezervasyon yapıldı (bekliyor). Hesabım'dan takip edebilirsin." });
       setRezerveEdildi(true);
       setRezervasyonYenile((n) => n + 1); // durum kartı "Sıradasın" olur
     } catch (e) {
       if (e instanceof ApiHatasi && e.status === 401) {
         // Token süresi dolmuş (ders §10.4.4): çıkış; sayfa korumalı değil, ziyaretçi olarak kalır.
         oturumSuresiDoldu();
-        setMesaj({ tur: 'hata', metin: 'Oturumunuzun süresi doldu, lütfen tekrar giriş yapın.' });
+        setMesaj({ tur: 'hata', metin: 'Oturumunun süresi doldu, tekrar giriş yap.' });
       } else if (e instanceof ApiHatasi && e.status === 409) {
-        // "Zaten sıradasınız" ya da "rafta nüsha var" (kitap o arada iade edilmiş olabilir):
+        // "Zaten sıradasın" ya da "rafta nüsha var" (kitap o arada iade edilmiş olabilir):
         // sunucunun mesajı gösterilir ve kitap yeniden çekilir; mesaj ayrı state'te kalır.
         setMesaj({ tur: 'hata', metin: typeof e.detail === 'string' ? e.detail : 'Rezervasyon yapılamadı.' });
         setYenile((n) => n + 1);
@@ -125,7 +142,7 @@ function KitapDetayi({ id, katalogAdresi, ilkMesaj }: KitapDetayiProps) {
     const toplam = kitap.nushalar.length;
     const rafta = kitap.raftaSayisi;
     // Üyenin bu kitaptaki açık rezervasyonu. Liste yüklenemezse (401 dışı hata) yok sayılır:
-    // "Rezerve et" görünür, basınca sunucu gerekirse 409 "Zaten sıradasınız" der.
+    // "Rezerve et" görünür, basınca sunucu gerekirse 409 "Zaten sıradasın" der.
     const benimkiler =
       rezervasyonlar.tur === 'basarili' ? rezervasyonlar.veri.filter((r) => r.kitapId === kitap.id) : [];
     const hazir = benimkiler.find((r) => r.durum === 'hazir');
@@ -167,11 +184,13 @@ function KitapDetayi({ id, katalogAdresi, ilkMesaj }: KitapDetayiProps) {
     }
     if (kitap.beklenenTarih !== null) {
       // Henüz gelmemiş kitap: herkese aynı kart, düğme yok (sunucu rezervasyona 409 verir).
+      // Tarih geçtiyse eski tarih gösterilmez (ISO gün metinleri sözlük sırasıyla karşılaştırılır).
+      const gecikti = kitap.beklenenTarih < bugunMetni();
       return (
         <DurumKarti
           renk="mor"
           baslik="Yakında geliyor"
-          aciklama={`Beklenen tarih ${tarihGoster(kitap.beklenenTarih)}`}
+          aciklama={gecikti ? 'Gecikti, yeni tarih belli değil.' : `Beklenen tarih ${tarihGoster(kitap.beklenenTarih)}.`}
         />
       );
     }
@@ -191,14 +210,20 @@ function KitapDetayi({ id, katalogAdresi, ilkMesaj }: KitapDetayiProps) {
     }
     if (rafta > 0) {
       // Sayılar sunucudan: toplam nüsha ve rafta olanlar. Ödünç alma cümlesi ve öğrenci kartı
-      // yalnız üyeye (kütüphaneci ödünç almaz; ziyaretçinin kartı yok).
+      // yalnız üyeye (kütüphaneci ödünç almaz; ziyaretçinin kartı yok). Sınırdaki üyeye
+      // önce birini geri vermesi söylenir (Z5).
       const sayilar = `${toplam} nüshanın ${rafta} tanesi rafta.`;
+      let aciklama = sayilar;
+      if (uyeMi) {
+        aciklama =
+          aktifOduncSayisi >= ODUNC_LIMITI
+            ? `${sayilar} Elinde ${ODUNC_LIMITI} kitap var, yenisini almak için önce birini geri ver.`
+            : `${sayilar} Kütüphaneye gidip ödünç alabilirsin.`;
+      } else if (kullanici === null) {
+        aciklama = `${sayilar} Ödünç almak için öğrenci hesabınla kütüphaneye gel.`;
+      }
       return (
-        <DurumKarti
-          renk="yesil"
-          baslik="Şu an rafta"
-          aciklama={kullanici?.rol === 'kutuphaneci' ? sayilar : `${sayilar} Kütüphaneye gidip ödünç alabilirsin.`}
-        >
+        <DurumKarti renk="yesil" baslik="Şu an rafta" aciklama={aciklama}>
           {uyeMi && (
             <Link to="/hesabim" className="cerceveli-baglanti">
               Öğrenci kartını aç
@@ -219,7 +244,13 @@ function KitapDetayi({ id, katalogAdresi, ilkMesaj }: KitapDetayiProps) {
       );
     }
     if (!uyeMi) {
-      return <DurumKarti renk="kahve" baslik="Şu an rafta yok" aciklama="Bu kitabın rafta nüshası yok." />;
+      return (
+        <DurumKarti
+          renk="kahve"
+          baslik="Şu an rafta yok"
+          aciklama={ayrilmisVar ? 'Raftaki nüsha sıradaki öğrenciye ayrıldı.' : 'Bu kitabın rafta nüshası yok.'}
+        />
+      );
     }
     return (
       <DurumKarti

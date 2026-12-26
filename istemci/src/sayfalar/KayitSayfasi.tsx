@@ -75,7 +75,7 @@ export function KayitSayfasi() {
         navigate('/giris', {
           replace: true,
           state: {
-            bilgi: 'Kaydınız oluşturuldu, lütfen giriş yapın.',
+            bilgi: 'Kaydın oluşturuldu, şimdi giriş yap.',
             kullaniciAdi: okulNo,
             tur: 'uye',
             geldigiYer: geldigiYer ?? undefined,
@@ -87,7 +87,7 @@ export function KayitSayfasi() {
         // 409 "Bu öğrenci numarası zaten kayıtlı", 422 "Şifre en fazla 72 bayt olabilir"
         setHata(e.detail);
       } else if (e instanceof ApiHatasi) {
-        setHata('Kayıt olurken bir hata oluştu. Lütfen tekrar deneyin.');
+        setHata('Kayıt olurken bir hata oluştu. Tekrar dene.');
       } else {
         setHata(e instanceof Error ? e.message : 'Beklenmeyen bir hata oluştu.');
       }
@@ -145,14 +145,14 @@ export function KayitSayfasi() {
           </label>
           {hata && <p className="hata" role="alert">{hata}</p>}
           <button type="submit" disabled={gonderiliyor}>
-            {gonderiliyor ? 'Kaydediliyor…' : 'Kayıt Ol'}
+            {gonderiliyor ? 'Kaydediliyor…' : 'Kayıt ol'}
           </button>
         </form>
         <p className="oturum-alt">
-          Zaten hesabınız var mı?{' '}
+          Zaten hesabın var mı?{' '}
           {/* Kayıt sayfasından gelen öğrencidir: giriş sayfası doğrudan öğrenci formunu açar */}
           <Link to="/giris" state={{ tur: 'uye', geldigiYer: geldigiYer ?? undefined }}>
-            Giriş yapın
+            Giriş yap
           </Link>
         </p>
       </OturumKarti>

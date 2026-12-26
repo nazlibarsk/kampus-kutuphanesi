@@ -69,7 +69,7 @@ export function IadeFormu({ onBasla, onSonuc, onDegisti }: IadeFormuProps) {
         />
       </label>
       <button type="submit" disabled={gonderiliyor}>
-        {gonderiliyor ? 'İşleniyor...' : 'İade al'}
+        {gonderiliyor ? 'İşleniyor…' : 'İade al'}
       </button>
     </form>
   );

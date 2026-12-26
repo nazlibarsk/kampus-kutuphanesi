@@ -3,7 +3,7 @@ import { Link } from 'react-router';
 import { useVeri } from '../hooks/useVeri.ts';
 import { useOturum } from '../hooks/useOturum.ts';
 import { gorunenAd, profilEksikMi, useProfil } from '../hooks/useProfil.ts';
-import { benimOdunclerimiGetir } from '../api/oduncler.ts';
+import { ODUNC_LIMITI, benimOdunclerimiGetir } from '../api/oduncler.ts';
 import { benimRezervasyonlarimiGetir, rezervasyonIptal } from '../api/rezervasyonlar.ts';
 import { ApiHatasi } from '../api/istemci.ts';
 import { gecikmisMi, gunAraligi, oduncDurumu, tarihGoster } from '../tarih.ts';
@@ -14,7 +14,6 @@ import { KitapKapagi } from '../bilesenler/KitapKapagi.tsx';
 import { OgrenciKarti } from '../bilesenler/OgrenciKarti.tsx';
 import { ProfilUyarisi } from '../bilesenler/ProfilUyarisi.tsx';
 
-const ODUNC_LIMITI = 3; // sunucudaki kural (Z5): en çok 3 aktif ödünç
 const GECMIS_ILK = 5; // okuma geçmişinde ilk görünen satır sayısı; fazlası "Hepsini göster" ile
 
 const REZERVASYON_ETIKETI: Record<RezervasyonDurumu, string> = {
@@ -67,7 +66,7 @@ export function HesabimSayfasi() {
 
   async function iptalEt(rezervasyon: Rezervasyon) {
     if (iptalSuruyor) return; // çift istek gitmesin
-    if (!window.confirm(`"${rezervasyon.kitapBaslik}" rezervasyonunu iptal etmek istiyor musunuz?`)) {
+    if (!window.confirm(`"${rezervasyon.kitapBaslik}" rezervasyonunu iptal etmek istiyor musun?`)) {
       return;
     }
     setIptalSuruyor(true);
@@ -116,8 +115,8 @@ export function HesabimSayfasi() {
 
   return (
     <section className="bolum hesabim">
-      {/* Üst kart ve dijital kart yalnız öğrencide; kütüphaneci aynı listeleri görür (karar 8) */}
-      {kullanici?.rol === 'uye' ? (
+      {/* Kütüphaneci bu sayfaya gelmez (KorumaliRota panele yönlendirir): üst kart hep öğrencinin */}
+      {kullanici && (
         <section className="hesap-ust oturum-lacivert desen-halka">
           <div className="hesap-ust-sol">
             {/* Ad soyad; boşsa (ya da profil henüz okunmadıysa) öğrenci numarası */}
@@ -146,8 +145,6 @@ export function HesabimSayfasi() {
             ayinOkuru={profilDurumu.tur === 'hazir' ? profilDurumu.profil.ayinOkuru : null}
           />
         </section>
-      ) : (
-        <h2>Hesabım</h2>
       )}
 
       {profilEksikMi(profilDurumu) && (
@@ -166,7 +163,7 @@ export function HesabimSayfasi() {
         {oduncler.tur === 'hata' && !ikisiHata && <HataMesaji mesaj={oduncler.mesaj} />}
         {aktifler &&
           (aktifler.length === 0 ? (
-            <p>Aktif ödüncünüz yok.</p>
+            <p>Elinde kitap yok.</p>
           ) : (
             <div className="odunc-kartlari">
               {aktifler.map((odunc) => (
@@ -190,7 +187,7 @@ export function HesabimSayfasi() {
         {rezervasyonlar.tur === 'hata' && !ikisiHata && <HataMesaji mesaj={rezervasyonlar.mesaj} />}
         {rezervasyonlar.tur === 'basarili' &&
           (rezervasyonlar.veri.length === 0 ? (
-            <p>Rezervasyonunuz yok.</p>
+            <p>Rezervasyonun yok.</p>
           ) : (
             <ul className="satir-listesi">
               {rezervasyonlar.veri.map((rezervasyon) => (

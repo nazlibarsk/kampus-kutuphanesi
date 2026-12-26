@@ -53,7 +53,17 @@ export function OkurLigiSayfasi() {
   }
 
   if (lig.tur === 'yukleniyor') return <Yukleniyor />;
-  if (lig.tur === 'hata') return <HataMesaji mesaj={lig.mesaj} />;
+  if (lig.tur === 'hata') {
+    return (
+      <section className="bolum">
+        <h2>Okur Ligi</h2>
+        <HataMesaji mesaj={lig.mesaj} />
+        <Link to="/" className="geri-baglanti">
+          ‹ Kataloğa dön
+        </Link>
+      </section>
+    );
+  }
   const veri = lig.veri;
   const ilkUc = veri.siralama.slice(0, 3);
   const digerleri = veri.siralama.slice(3);
@@ -106,7 +116,7 @@ export function OkurLigiSayfasi() {
                 </p>
                 <button
                   type="button"
-                  className="sifre-unuttum-dugme"
+                  className="baglanti-dugme"
                   disabled={gonderiliyor}
                   onClick={() => katilimDegistir(false)}
                 >
@@ -134,7 +144,8 @@ export function OkurLigiSayfasi() {
           <div className="kart">
             <h3>Ayın ödülü</h3>
             <p>
-              İlk 3 öğrencinin kartına <strong>“Ayın Okuru”</strong> rozeti eklenir.
+              Ay bitince ilk 3'e giren öğrencilerin kartında bir ay boyunca <strong>“Ayın Okuru”</strong> rozeti
+              görünür.
             </p>
           </div>
           <div className="kart">

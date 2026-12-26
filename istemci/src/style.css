@@ -125,9 +125,6 @@ textarea:focus-visible {
   gap: 0.5rem 1rem;
 }
 
-.nav-kullanici {
-  color: var(--renk-gri);
-}
 
 /* Üyede kullanıcı adı: Profilim'e giden yuvarlak kenarlı düğme (en az 44px yükseklik).
    .nav-oturum a'nın alt çizgisi burada tam kenarlıkla değişir. */
@@ -494,9 +491,9 @@ textarea:focus-visible {
   color: var(--renk-gri); /* beyazda 5.50:1 */
 }
 
-/* "Şifreni mi unuttun?": alt çizgili, bağlantı görünümlü düğme (mavi/beyaz 5.47:1).
+/* Bağlantı görünümlü düğme ("Şifreni mi unuttun?", Okur Ligi "Sıralamadan çık"): alt çizgili (mavi/beyaz 5.47:1).
    En az 44px yüksek: parmakla dokunmaya uygun. */
-.sifre-unuttum-dugme {
+.baglanti-dugme {
   display: block;
   min-height: 44px;
   margin-top: 0.5rem;

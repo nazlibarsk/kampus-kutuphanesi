@@ -18,10 +18,11 @@ interface Mesaj {
 
 // "Bu ödünç bulunamadı." + Hesabım'a dönüş (geçersiz adres, başkasının, olmayan ya da
 // iade edilmiş ödünç: hepsi aynı mesaj; başkasının ödüncünün varlığı da belli olmaz).
-function Bulunamadi() {
+function Bulunamadi({ mesaj = 'Bu ödünç bulunamadı.' }: { mesaj?: string }) {
   return (
     <section className="bolum">
-      <HataMesaji mesaj="Bu ödünç bulunamadı." />
+      <h2>Ödünç</h2>
+      <HataMesaji mesaj={mesaj} />
       <Link to="/hesabim" className="geri-baglanti">
         ‹ Hesabım'a dön
       </Link>
@@ -59,7 +60,7 @@ function OduncDetayi({ id }: { id: number }) {
   }, [token]);
 
   if (durum.tur === 'yukleniyor') return <Yukleniyor />;
-  if (durum.tur === 'hata') return <HataMesaji mesaj={durum.mesaj} />;
+  if (durum.tur === 'hata') return <Bulunamadi mesaj={durum.mesaj} />;
 
   const listedeki = durum.veri.find((odunc) => odunc.id === id);
   if (listedeki === undefined || listedeki.durum !== 'aktif') {

@@ -3,6 +3,9 @@
 import type { IadeSonucu, Odunc } from '../tipler.ts';
 import { apiGet, apiPost } from './istemci.ts';
 
+// Sunucudaki kural (Z5): bir öğrencinin en çok 3 aktif ödüncü olur. Hesabım ve kitap sayfası kullanır.
+export const ODUNC_LIMITI = 3;
+
 export interface OduncOlusturGirdisi {
   nushaId: number;
   kullaniciId: number; // üye numarası

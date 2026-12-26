@@ -126,7 +126,7 @@ export function GirisSayfasi() {
       if (e instanceof ApiHatasi && e.status === 401) {
         setHata(tur === 'uye' ? 'Öğrenci numarası ya da şifre hatalı.' : 'E-posta ya da şifre hatalı.');
       } else if (e instanceof ApiHatasi) {
-        setHata('Giriş yapılırken bir hata oluştu. Lütfen tekrar deneyin.');
+        setHata('Giriş yapılırken bir hata oluştu. Tekrar dene.');
       } else {
         // GirisTuruHatasi ("Bu bir personel hesabı…") ya da ağ hatası ("Sunucuya ulaşılamadı…")
         setHata(e instanceof Error ? e.message : 'Beklenmeyen bir hata oluştu.');
@@ -150,7 +150,7 @@ export function GirisSayfasi() {
   // Her iki ekranın üstünde: süre doldu ve kayıt bilgisi mesajları
   const mesajlar = (
     <>
-      {sureDoldu && <p className="sayfa-hata" role="alert">Oturumunuzun süresi doldu, lütfen tekrar giriş yapın.</p>}
+      {sureDoldu && <p className="sayfa-hata" role="alert">Oturumunun süresi doldu, tekrar giriş yap.</p>}
       {typeof durum.bilgi === 'string' && <p className="bilgi" role="status">{durum.bilgi}</p>}
     </>
   );
@@ -159,7 +159,7 @@ export function GirisSayfasi() {
     return (
       <section className="bolum giris-secim">
         <Amblem boyut={80} />
-        <h2>{SITE_ADI}'e hoş geldiniz</h2>
+        <h2>{SITE_ADI}'e hoş geldin</h2>
         <p className="giris-secim-alt">{SITE_SLOGANI} Devam etmek için giriş türünüzü seçin.</p>
         {mesajlar}
         <div className="giris-turleri">
@@ -177,7 +177,7 @@ export function GirisSayfasi() {
           ))}
         </div>
         <p className="giris-secim-alt">
-          Hesabınız yok mu?{' '}
+          Hesabın yok mu?{' '}
           <Link to="/kayit" state={kayitDurumu}>
             Öğrenci kaydı oluşturun
           </Link>
@@ -226,13 +226,13 @@ export function GirisSayfasi() {
           </label>
           {hata && <p className="hata" role="alert">{hata}</p>}
           <button type="submit" disabled={gonderiliyor}>
-            {gonderiliyor ? 'Giriş yapılıyor…' : 'Giriş Yap'}
+            {gonderiliyor ? 'Giriş yapılıyor…' : 'Giriş yap'}
           </button>
         </form>
         {/* Bağlantı görünümlü düğme (sayfa değişmez): açıklama hemen altında açılır/kapanır */}
         <button
           type="button"
-          className="sifre-unuttum-dugme"
+          className="baglanti-dugme"
           aria-expanded={unuttumAcik}
           aria-controls="sifre-unuttum"
           onClick={() => setUnuttumAcik(!unuttumAcik)}
@@ -246,7 +246,7 @@ export function GirisSayfasi() {
         )}
         {tur === 'uye' ? (
           <p className="oturum-alt">
-            Hesabınız yok mu?{' '}
+            Hesabın yok mu?{' '}
             <Link to="/kayit" state={kayitDurumu}>
               Kayıt olun
             </Link>

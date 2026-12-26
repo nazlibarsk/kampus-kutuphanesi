@@ -101,7 +101,7 @@ export function OduncVerFormu({ onBasla, onSonuc, onDegisti }: OduncVerFormuProp
         />
       </label>
       <button type="submit" disabled={gonderiliyor}>
-        {gonderiliyor ? 'Veriliyor...' : 'Ödünç ver'}
+        {gonderiliyor ? 'Veriliyor…' : 'Ödünç ver'}
       </button>
     </form>
   );

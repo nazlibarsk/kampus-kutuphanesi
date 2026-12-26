@@ -6,8 +6,8 @@ export function BulunamadiSayfasi() {
   return (
     <section className="bulunamadi">
       <h2>404 — Sayfa bulunamadı</h2>
-      <p>Aradığınız adres için tanımlı bir sayfa yok.</p>
-      <Link to="/">Anasayfaya dön</Link>
+      <p>Aradığın adres için tanımlı bir sayfa yok.</p>
+      <Link to="/">Kataloğa dön</Link>
     </section>
   );
 }

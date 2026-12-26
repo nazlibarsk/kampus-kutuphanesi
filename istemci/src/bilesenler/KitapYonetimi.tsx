@@ -15,7 +15,7 @@ const DURUM_ETIKETI: Record<NushaDurumu, string> = {
   kayip: 'Kayıp',
 };
 
-const OTURUM_DOLDU = 'Oturumunuzun süresi doldu, lütfen tekrar giriş yapın.';
+const OTURUM_DOLDU = 'Oturumunun süresi doldu, tekrar giriş yap.';
 
 export interface Mesaj {
   tur: 'basari' | 'hata';

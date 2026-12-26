@@ -39,7 +39,7 @@ export function KorumaliRota({ children, rolGerekli, kutuphaneciPanele = false }
     return (
       <p className="sayfa-hata" role="alert">
         {rolGerekli === 'kutuphaneci'
-          ? 'Bu sayfayı görüntülemek için kütüphaneci yetkisine sahip olmalısınız.'
+          ? 'Bu sayfayı görüntülemek için kütüphaneci yetkisi gerekir.'
           : 'Bu sayfa yalnız öğrenciler içindir.'}
       </p>
     );

@@ -8,7 +8,7 @@ interface KitapKartiProps {
 
 // Katalogdaki tek kitap. Kartın tamamı detay sayfasına giden tek bir Link'tir:
 // tıklanınca sayfa yeniden yüklenmez, yalnız adres /kitaplar/{id} olur.
-// Rafta bilgisi kartta yok (liste uç noktası nüsha döndürmez); detayda görünür.
+// Rafta bilgisi kartta yok (liste raftaSayisi döndürse de kart kullanmaz); detayda görünür.
 export function KitapKarti({ kitap }: KitapKartiProps) {
   // Detaydaki "Kataloğa dön" aynı kategori ve sayfaya dönebilsin diye katalog adresi
   // gizli state olarak taşınır (URL'ye yazılmaz).

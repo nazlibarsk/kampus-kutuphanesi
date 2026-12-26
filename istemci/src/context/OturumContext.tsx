@@ -97,8 +97,8 @@ export function OturumProvider({ children }: OturumProviderProps) {
     if (beklenenRol && bilgi.rol !== beklenenRol) {
       throw new GirisTuruHatasi(
         bilgi.rol === 'kutuphaneci'
-          ? "Bu bir personel hesabı. Lütfen Personel Girişi'ni kullanın."
-          : "Bu bir öğrenci hesabı. Lütfen Öğrenci Girişi'ni kullanın.",
+          ? "Bu bir personel hesabı. Personel Girişi'ni kullan."
+          : "Bu bir öğrenci hesabı. Öğrenci Girişi'ni kullan.",
       );
     }
     setToken(cevap.accessToken);
@@ -125,7 +125,7 @@ export function OturumProvider({ children }: OturumProviderProps) {
     localStorage.removeItem(KULLANICI_ADI_ANAHTARI);
   }
 
-  // "Çıkış Yap" düğmesi: süre mesajı gösterilmez.
+  // "Çıkış yap" düğmesi: süre mesajı gösterilmez.
   function cikisYap() {
     oturumuTemizle();
     setSureDoldu(false);

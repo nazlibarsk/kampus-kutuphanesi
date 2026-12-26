@@ -8,7 +8,7 @@ export interface RezervasyonOlusturGirdisi {
 }
 
 // POST /rezervasyonlar (yalnız üye) → 201 Rezervasyon.
-// 409: "Bu kitabın rafta nüshası var, rezervasyon gerekmez" ya da "Zaten sıradasınız";
+// 409: "Bu kitabın rafta nüshası var, rezervasyon gerekmez" ya da "Zaten sıradasın";
 // 401: token yok/süresi dolmuş; 403: kütüphaneci; 404: kitap yok.
 export function rezervasyonYap(
   girdi: RezervasyonOlusturGirdisi,

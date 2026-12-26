@@ -135,8 +135,8 @@ export function PanelKitaplari() {
           <h4>Yeni kitap ekle</h4>
           {eklenenKitap && (
             <p className="bilgi" role="status">
-              "{eklenenKitap.baslik}" eklendi. Listeden "Nüsha ekle" ile nüshasını ekleyin ya da{' '}
-              <Link to={`/kitaplar/${eklenenKitap.id}`}>kitap sayfasına gidin</Link>.
+              "{eklenenKitap.baslik}" eklendi. Listeden "Nüsha ekle" ile nüshasını ekle ya da{' '}
+              <Link to={`/kitaplar/${eklenenKitap.id}`}>kitap sayfasına git</Link>.
             </p>
           )}
           <KitapFormu baslangic={BOS_KITAP_FORMU} dugmeMetni="Kitabı ekle" onKaydet={yeniKitapKaydet} />
@@ -324,7 +324,7 @@ export function NushaEkleFormu({ kitapId, onEklendi }: NushaEkleFormuProps) {
       </label>
       {hata && <p className="hata" role="alert">{hata}</p>}
       <button type="submit" disabled={gonderiliyor}>
-        {gonderiliyor ? 'Ekleniyor...' : 'Nüsha ekle'}
+        {gonderiliyor ? 'Ekleniyor…' : 'Nüsha ekle'}
       </button>
     </form>
   );
