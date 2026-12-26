@@ -50,7 +50,7 @@ export function SifreYenileFormu() {
 
   return (
     <>
-      <form className="panel-form" onSubmit={gonder}>
+      <form className="panel-form" onSubmit={gonder} noValidate>
         <label>
           Öğrenci numarası
           <input

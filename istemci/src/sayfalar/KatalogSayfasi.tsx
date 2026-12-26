@@ -1,20 +1,13 @@
 import { useRef, useState, type FormEvent } from 'react';
 import { useLocation, useSearchParams } from 'react-router';
 import { useVeri } from '../hooks/useVeri.ts';
-import { ARAMA_SINIRI, kitaplariGetir, SAYFA_BOYUTU } from '../api/kitaplar.ts';
+import { ARAMA_SINIRI, kitaplariGetir, SAYFA_BOYUTU, sayfaNumarasi } from '../api/kitaplar.ts';
 import { KATEGORILER } from '../kategoriler.ts';
 import { SITE_SLOGANI } from '../site.ts';
 import type { Kitap } from '../tipler.ts';
 import { KitapKarti } from '../bilesenler/KitapKarti.tsx';
 import { Yukleniyor } from '../bilesenler/Yukleniyor.tsx';
 import { HataMesaji } from '../bilesenler/HataMesaji.tsx';
-
-// Adresteki ?sayfa= değeri pozitif tam sayı değilse (abc, 0, -2, boş) 1 sayılır;
-// böylece sunucuya 422 alacak bir istek gitmez.
-function sayfaNumarasi(deger: string | null): number {
-  const sayi = Number(deger);
-  return Number.isInteger(sayi) && sayi >= 1 ? sayi : 1;
-}
 
 // '/' rotası. Kategori, arama (q) ve sayfa URL'de tutulur (useSearchParams): sayfa yenilenince
 // ya da bağlantı paylaşılınca görünüm korunur. setParametreler tarih kaydına yeni

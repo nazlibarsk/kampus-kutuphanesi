@@ -41,10 +41,11 @@ export interface Nusha {
   ayrildi: boolean; // yalnız okunur: rafta ama sıradaki birine ayrıldı (kime olduğu yok)
 }
 
-// Nüsha ekle / durum değiştir cevabı (yalnız kütüphaneci): nüsha birine ayrıldıysa
-// o öğrencinin numarası, yoksa null.
+// Nüsha ekle / güncelle cevabı (yalnız kütüphaneci): bir nüsha birine ayrıldıysa o öğrencinin
+// numarası ve ayrılan nüshanın barkodu, yoksa null. Kayıpta ayrılan nüsha kitabın BAŞKA bir nüshasıdır.
 export interface NushaIslemSonucu extends Nusha {
   ayrilanOgrenciNo: string | null;
+  ayrilanBarkod: string | null;
 }
 
 // GET /kitaplar/{id}: kitap + nüshaları + rafta sayısı

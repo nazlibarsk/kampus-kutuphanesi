@@ -6,6 +6,7 @@ import { useVeri } from '../hooks/useVeri.ts';
 import { profilGuncelle, sifreDegistir } from '../api/profil.ts';
 import { seceneklerGetir } from '../api/secenekler.ts';
 import { ApiHatasi, hataMetni } from '../api/istemci.ts';
+import { EPOSTA_HATASI, epostaGecerliMi } from '../eposta.ts';
 import type { Profil, ProfilSecenekleri } from '../tipler.ts';
 import { guvenliHedef } from '../yonlendirme.ts';
 import { Yukleniyor } from '../bilesenler/Yukleniyor.tsx';
@@ -285,8 +286,14 @@ function ProfilFormu({ profil, secenekler, donusAdresi, onKaydedildi, onDegisti 
   async function gonder(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (gonderiliyor) return; // çift gönderime karşı
-    setGonderiliyor(true);
     setHata(null);
+    // Form noValidate: e-posta biçimi tarayıcı değil burada denetlenir (boşsa geçer, yarım kayıt olur).
+    const ePosta = bosIseNull(alanlar.ePosta);
+    if (ePosta !== null && !epostaGecerliMi(ePosta)) {
+      setHata(EPOSTA_HATASI);
+      return;
+    }
+    setGonderiliyor(true);
     try {
       const guncel = await profilGuncelle(
         {
@@ -294,7 +301,7 @@ function ProfilFormu({ profil, secenekler, donusAdresi, onKaydedildi, onDegisti 
           fakulte: bosIseNull(alanlar.fakulte),
           bolum: bosIseNull(alanlar.bolum),
           sinif: bosIseNull(alanlar.sinif),
-          ePosta: bosIseNull(alanlar.ePosta),
+          ePosta,
         },
         token,
       );
@@ -304,14 +311,15 @@ function ProfilFormu({ profil, secenekler, donusAdresi, onKaydedildi, onDegisti 
         oturumSuresiDoldu();
         return;
       }
-      setHata(hataMetni(e)); // ör. 422 (geçersiz e-posta, listede olmayan seçenek) ya da ağ hatası
+      // ör. 409 (tamamlanmış bilgiler boşaltılamaz), 422 (listede olmayan seçenek) ya da ağ hatası
+      setHata(hataMetni(e));
     } finally {
       setGonderiliyor(false);
     }
   }
 
   return (
-    <form className="panel-form profil-formu" onSubmit={gonder}>
+    <form className="panel-form profil-formu" onSubmit={gonder} noValidate>
       <label>
         Ad soyad
         <input
@@ -412,6 +420,11 @@ function SifreDegistirFormu() {
     if (gonderiliyor) return; // çift gönderime karşı
     setHata(null);
     setBasari(null);
+    // Form noValidate: boş kutular tarayıcı değil burada yakalanır.
+    if (mevcutSifre === '' || yeniSifre === '') {
+      setHata(mevcutSifre === '' ? 'Mevcut şifreni yaz.' : 'Yeni şifreni yaz.');
+      return;
+    }
     if (yeniSifre !== yeniSifreTekrar) {
       setHata('Yeni şifreler aynı değil.');
       return;
@@ -436,7 +449,7 @@ function SifreDegistirFormu() {
   }
 
   return (
-    <form className="panel-form sifre-formu" onSubmit={gonder}>
+    <form className="panel-form sifre-formu" onSubmit={gonder} noValidate>
       <label>
         Mevcut şifre
         <input

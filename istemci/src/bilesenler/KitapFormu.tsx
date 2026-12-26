@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useId, useState, type FormEvent } from 'react';
 import { useOturum } from '../hooks/useOturum.ts';
 import { ApiHatasi, hataMetni } from '../api/istemci.ts';
 import type { KitapOlusturGirdisi } from '../api/kitaplar.ts';
@@ -62,6 +62,12 @@ export function KitapFormu({ baslangic, dugmeMetni, onKaydet, beklenenTarihSor =
   const [gonderiliyor, setGonderiliyor] = useState(false);
   const [hata, setHata] = useState<string | null>(null);
   const bugun = bugunMetni();
+  // Bugün ya da sonrası (sunucu öncesini 422 yapar). Tarihi geçmiş kitap düzenlenirken eski tarih
+  // değiştirilmeden kaydedilebilsin diye en küçük değer o tarih olur.
+  const enKucukTarih =
+    baslangic.beklenenTarih !== '' && baslangic.beklenenTarih < bugun ? baslangic.beklenenTarih : bugun;
+  // Aynı sayfada iki form açık olabilir (yeni kitap + bir satırın düzenlemesi): id her formda ayrı.
+  const ozetKalanId = useId();
 
   // Kategori KATEGORILER'den seçilir; kitabın kategorisi listede yoksa
   // (ör. /docs'tan eklenmiş) seçenek olarak eklenir, böylece kaybolmaz.
@@ -74,10 +80,28 @@ export function KitapFormu({ baslangic, dugmeMetni, onKaydet, beklenenTarihSor =
     setAlanlar({ ...alanlar, [alan]: deger }); // state yerinde değişmez, yeni nesne
   }
 
+  // Form noValidate: tarayıcının kendi uyarıları yerine Türkçe mesaj (ilk eksik alan söylenir).
+  function eksikAlanMesaji(): string | null {
+    if (alanlar.baslik.trim() === '') return 'Başlığı yaz.';
+    if (alanlar.yazar.trim() === '') return 'Yazarı yaz.';
+    if (alanlar.isbn.trim() === '') return "ISBN'i yaz.";
+    const yil = Number(alanlar.yayinYili);
+    if (!Number.isInteger(yil) || yil < 1) return 'Yayın yılını tam sayı olarak yaz (ör. 1985).';
+    if (alanlar.kategori === '') return 'Kategoriyi seç.';
+    if (beklenenTarihSor) {
+      if (alanlar.beklenenTarih === '') return 'Beklenen tarihi seç.';
+      if (alanlar.beklenenTarih < enKucukTarih) return 'Beklenen tarih bugünden önce olamaz.';
+    }
+    return null;
+  }
+
   async function gonder(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (gonderiliyor) return; // çift gönderime karşı
+    const eksik = eksikAlanMesaji();
+    setHata(eksik);
+    if (eksik) return;
     setGonderiliyor(true);
-    setHata(null);
     try {
       await onKaydet({
         baslik: alanlar.baslik.trim(),
@@ -101,7 +125,7 @@ export function KitapFormu({ baslangic, dugmeMetni, onKaydet, beklenenTarihSor =
   }
 
   return (
-    <form className="panel-form kitap-formu" onSubmit={gonder}>
+    <form className="panel-form kitap-formu" onSubmit={gonder} noValidate>
       <label>
         Başlık
         <input value={alanlar.baslik} onChange={(e) => alanDegistir('baslik', e.target.value)} required />
@@ -142,11 +166,9 @@ export function KitapFormu({ baslangic, dugmeMetni, onKaydet, beklenenTarihSor =
       {beklenenTarihSor && (
         <label>
           Beklenen tarih
-          {/* Bugün ya da sonrası (sunucu öncesini 422 yapar). Tarihi geçmiş kitap düzenlenirken
-              eski tarih değiştirilmeden kaydedilebilsin diye en küçük değer o tarih olur. */}
           <input
             type="date"
-            min={baslangic.beklenenTarih !== '' && baslangic.beklenenTarih < bugun ? baslangic.beklenenTarih : bugun}
+            min={enKucukTarih}
             value={alanlar.beklenenTarih}
             onChange={(e) => alanDegistir('beklenenTarih', e.target.value)}
             required
@@ -160,9 +182,9 @@ export function KitapFormu({ baslangic, dugmeMetni, onKaydet, beklenenTarihSor =
           maxLength={OZET_SINIRI}
           value={alanlar.ozet}
           onChange={(e) => alanDegistir('ozet', e.target.value)}
-          aria-describedby="ozet-kalan"
+          aria-describedby={ozetKalanId}
         />
-        <span id="ozet-kalan" className="ozet-kalan">
+        <span id={ozetKalanId} className="ozet-kalan">
           {OZET_SINIRI - alanlar.ozet.length} karakter kaldı. Paragrafları boş satırla ayırın.
         </span>
       </label>

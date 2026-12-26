@@ -51,6 +51,11 @@ export function KayitSayfasi() {
       setHata(OKUL_NO_HATASI);
       return;
     }
+    // Form noValidate (giriş formu gibi): boş şifre tarayıcı değil burada yakalanır.
+    if (sifre === '') {
+      setHata('Şifreni yaz.');
+      return;
+    }
     if (sifre !== sifreTekrar) {
       setHata('Şifreler aynı değil.');
       return;
@@ -99,7 +104,8 @@ export function KayitSayfasi() {
         aciklama="Hesabını oluştur, hemen kullanmaya başla."
         maddeler={KAYIT_MADDELERI}
       >
-        <form className="oturum-form" onSubmit={submitEt}>
+        {/* noValidate: tarayıcının kendi uyarıları yerine submitEt'teki Türkçe mesajlar (giriş formu gibi) */}
+        <form className="oturum-form" onSubmit={submitEt} noValidate>
           <label>
             Öğrenci numarası
             {/* type="text" + inputMode: telefonda sayı klavyesi açılır, numara metin olarak kalır. */}

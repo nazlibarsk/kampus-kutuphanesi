@@ -110,6 +110,9 @@ export function HesabimSayfasi() {
       : null;
   const siradakiSayisi =
     rezervasyonlar.tur === 'basarili' ? rezervasyonlar.veri.filter(aktifRezervasyonMu).length : null;
+  // Aynı hata bir kez görünür: iki istek de düştüyse (ör. sunucu kapalı) tek mesaj sayfanın üstünde;
+  // ödünç isteği iki bölümü besler, hatası yalnız "Elindeki kitaplar"da gösterilir.
+  const ikisiHata = oduncler.tur === 'hata' && rezervasyonlar.tur === 'hata';
 
   return (
     <section className="bolum hesabim">
@@ -155,10 +158,12 @@ export function HesabimSayfasi() {
         </ProfilUyarisi>
       )}
 
+      {ikisiHata && <HataMesaji mesaj={oduncler.mesaj} />}
+
       <section className="hesap-bolumu">
         <h3>Elindeki kitaplar</h3>
         {oduncler.tur === 'yukleniyor' && <Yukleniyor />}
-        {oduncler.tur === 'hata' && <HataMesaji mesaj={oduncler.mesaj} />}
+        {oduncler.tur === 'hata' && !ikisiHata && <HataMesaji mesaj={oduncler.mesaj} />}
         {aktifler &&
           (aktifler.length === 0 ? (
             <p>Aktif ödüncünüz yok.</p>
@@ -182,7 +187,7 @@ export function HesabimSayfasi() {
           </p>
         )}
         {rezervasyonlar.tur === 'yukleniyor' && <Yukleniyor />}
-        {rezervasyonlar.tur === 'hata' && <HataMesaji mesaj={rezervasyonlar.mesaj} />}
+        {rezervasyonlar.tur === 'hata' && !ikisiHata && <HataMesaji mesaj={rezervasyonlar.mesaj} />}
         {rezervasyonlar.tur === 'basarili' &&
           (rezervasyonlar.veri.length === 0 ? (
             <p>Rezervasyonunuz yok.</p>
@@ -232,7 +237,7 @@ export function HesabimSayfasi() {
           {gecmis && <span className="satir-alt">{gecmis.length} kitap</span>}
         </div>
         {oduncler.tur === 'yukleniyor' && <Yukleniyor />}
-        {oduncler.tur === 'hata' && <HataMesaji mesaj={oduncler.mesaj} />}
+        {/* Hata burada tekrarlanmaz: yukarıda (Elindeki kitaplar ya da sayfanın üstünde) bir kez görünür */}
         {gecmis &&
           (gecmis.length === 0 ? (
             <p>Henüz geri verdiğin kitap yok.</p>

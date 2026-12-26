@@ -1639,6 +1639,23 @@ button.dolu-dugme:hover:not(:disabled) {
   gap: 0.5rem;
 }
 
+/* Nüsha tablosunda satır içi "Barkodu düzelt" formu: Kaydet mavi (silme değil), Vazgeç ikincil */
+.kitap-yonetimi .panel-form.barkod-duzelt {
+  margin-bottom: 0;
+  gap: 0.5rem;
+  min-width: 9rem;
+}
+
+.barkod-duzelt-dugmeler {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.panel-form .barkod-duzelt-dugmeler button {
+  align-self: auto;
+}
+
 /* ---------- Geniş ekran (en az 768px) ---------- */
 
 @media (min-width: 768px) {

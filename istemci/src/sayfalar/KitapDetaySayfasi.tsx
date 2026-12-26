@@ -77,7 +77,12 @@ function KitapDetayi({ id, katalogAdresi, ilkMesaj }: KitapDetayiProps) {
       try {
         return await benimRezervasyonlarimiGetir(token, signal);
       } catch (e) {
-        if (e instanceof ApiHatasi && e.status === 401) oturumSuresiDoldu(); // ders §10.4.4
+        if (e instanceof ApiHatasi && e.status === 401) {
+          // ders §10.4.4: çıkış. Sayfa korumalı değil, kullanıcı ziyaretçi olarak kalır; sessiz
+          // kalmasın diye rezervasyondaki 401 ile aynı mesaj gösterilir.
+          oturumSuresiDoldu();
+          setMesaj({ tur: 'hata', metin: 'Oturumunuzun süresi doldu, lütfen tekrar giriş yapın.' });
+        }
         throw e;
       }
     },

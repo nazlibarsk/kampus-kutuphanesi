@@ -4,6 +4,7 @@ import { useOturum } from '../hooks/useOturum.ts';
 import { useProfil } from '../hooks/useProfil.ts';
 import { guvenliHedef } from '../yonlendirme.ts';
 import { OKUL_NO_HATASI, OKUL_NO_IPUCU, OKUL_NO_UZUNLUGU, okulNumarasiGecerliMi } from '../okulNumarasi.ts';
+import { EPOSTA_HATASI, epostaGecerliMi } from '../eposta.ts';
 import { ApiHatasi } from '../api/istemci.ts';
 import type { Rol } from '../tipler.ts';
 import { Yukleniyor } from '../bilesenler/Yukleniyor.tsx';
@@ -19,9 +20,6 @@ interface GirisDurumu {
   kullaniciAdi?: unknown;
   tur?: unknown;
 }
-
-// Basit e-posta deseni (ad@alan.uzanti), sunucudaki profil e-postası deseniyle aynı.
-const EPOSTA_DESENI = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
 // Giriş türleri. "Öğrenci" yalnız ekrandaki ad; sunucudaki rol 'uye'.
 // sifreUnuttum: "Şifreni mi unuttun?" düğmesine basınca açılan açıklama.
@@ -107,8 +105,8 @@ export function GirisSayfasi() {
     }
     // Personel girişi e-postayla: biçim bizim desenimizle denetlenir (form noValidate,
     // tarayıcının kendi uyarısı çıkmaz).
-    if (tur === 'kutuphaneci' && !EPOSTA_DESENI.test(kullaniciAdi)) {
-      setHata('Geçerli bir e-posta yaz.');
+    if (tur === 'kutuphaneci' && !epostaGecerliMi(kullaniciAdi)) {
+      setHata(EPOSTA_HATASI);
       return;
     }
     // noValidate required'ı da kapatır: boş şifre de burada yakalanır.
@@ -137,8 +135,10 @@ export function GirisSayfasi() {
     }
   }
 
+  // Tür değişince kutular boşalır: öğrenci numarası personel e-posta kutusunda kalmasın.
   function turuDegistir() {
     setTur(null);
+    setKullaniciAdi('');
     setSifre('');
     setHata(null);
     setUnuttumAcik(false);

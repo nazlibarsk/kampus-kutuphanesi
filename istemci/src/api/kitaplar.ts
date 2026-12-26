@@ -6,6 +6,13 @@ import { apiDelete, apiGet, apiPost, apiPut } from './istemci.ts';
 // Katalogda bir sayfadaki kitap sayısı. Dönen liste bundan kısaysa son sayfadır.
 export const SAYFA_BOYUTU = 20;
 
+// Adresteki ?sayfa= değeri pozitif tam sayı değilse (abc, 0, -2, boş) 1 sayılır;
+// böylece sunucuya 422 alacak bir istek gitmez. Katalog ve panelin "Kitaplar" sekmesi kullanır.
+export function sayfaNumarasi(deger: string | null): number {
+  const sayi = Number(deger);
+  return Number.isInteger(sayi) && sayi >= 1 ? sayi : 1;
+}
+
 // POST /kitaplar ve PUT /kitaplar/{id} gövdesi
 export interface KitapOlusturGirdisi {
   baslik: string;

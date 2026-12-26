@@ -35,8 +35,18 @@ export function OduncVerFormu({ onBasla, onSonuc, onDegisti }: OduncVerFormuProp
   async function gonder(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (gonderiliyor) return; // çift istek gitmesin
-    setGonderiliyor(true);
     onBasla();
+    // Form noValidate: boş barkod ve geçersiz üye numarası burada yakalanır, istek gitmez.
+    // Üye numarası karttaki gibi baştaki sıfırlarla da yazılabilir (Number("000002") = 2).
+    if (barkod.trim() === '') {
+      onSonuc({ tur: 'hata', metin: 'Kitap barkodunu yaz.' });
+      return;
+    }
+    if (!/^[0-9]+$/.test(uyeNo.trim()) || Number(uyeNo) < 1) {
+      onSonuc({ tur: 'hata', metin: 'Üye numarası yalnız rakamlardan oluşur (ör. 000002).' });
+      return;
+    }
+    setGonderiliyor(true);
     try {
       const nusha = await nushaBarkodlaGetir(barkod.trim(), token);
       const odunc = await oduncVer({ nushaId: nusha.id, kullaniciId: Number(uyeNo) }, token);
@@ -63,7 +73,7 @@ export function OduncVerFormu({ onBasla, onSonuc, onDegisti }: OduncVerFormuProp
   }
 
   return (
-    <form className="panel-form odunc-ver-formu" onSubmit={gonder}>
+    <form className="panel-form odunc-ver-formu" onSubmit={gonder} noValidate>
       <label>
         Kitap barkodu
         <input
@@ -78,10 +88,12 @@ export function OduncVerFormu({ onBasla, onSonuc, onDegisti }: OduncVerFormuProp
       </label>
       <label>
         Üye numarası
+        {/* type="text" + inputMode: telefonda sayı klavyesi; tarayıcının sayı kutusu uyarısı çıkmaz */}
         <input
           ref={uyeKutusu}
-          type="number"
-          min="1"
+          type="text"
+          inputMode="numeric"
+          autoComplete="off"
           placeholder="Karttaki 000002"
           value={uyeNo}
           onChange={(e) => setUyeNo(e.target.value)}

@@ -294,7 +294,8 @@ function OduncIadeSekmesi({ gecikmisler, tumOduncler, onDegisti }: OduncIadeSekm
             {ikisiYuklendi && !aramaVar && <span className="panel-grup-sayi"> ({gorunenDigerleri.length})</span>}
           </h4>
           {(gecikmisler.tur === 'yukleniyor' || tumOduncler.tur === 'yukleniyor') && <Yukleniyor />}
-          {tumOduncler.tur === 'hata' && <HataMesaji mesaj={tumOduncler.mesaj} />}
+          {/* Aynı hata iki kez görünmesin (ör. sunucu kapalı): gecikmişlerde gösterildiyse burada yok */}
+          {tumOduncler.tur === 'hata' && gecikmisler.tur !== 'hata' && <HataMesaji mesaj={tumOduncler.mesaj} />}
           {ikisiYuklendi && (
             <OduncListesi
               oduncler={gorunenDigerleri}

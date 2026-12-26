@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router';
 import { useOturum } from '../hooks/useOturum.ts';
 import { kitapGuncelle, kitapSil, nushaEkle, type KitapOlusturGirdisi } from '../api/kitaplar.ts';
-import { nushaDurumuDegistir, nushaSil } from '../api/nushalar.ts';
+import { nushaGuncelle, nushaSil } from '../api/nushalar.ts';
 import { ApiHatasi, hataMetni } from '../api/istemci.ts';
 import type { KitapDetay, Nusha, NushaDurumu } from '../tipler.ts';
 import { KitapFormu, kitapFormAlanlari } from './KitapFormu.tsx';
@@ -31,7 +31,8 @@ interface KitapYonetimiProps {
 
 // Kitap detayında YALNIZ kütüphaneciye görünen kutu (ödev §1.1: kitap ve nüsha
 // ekler, düzenler, siler). Kitabı düzenle / sil, nüsha ekle, nüsha başına
-// "Kayıp yap" / "Rafa koy" / "Sil". Ödünçteki nüshanın düğmeleri kapalı (sunucu da 409).
+// "Barkodu düzelt" / "Kayıp yap" / "Rafa koy" / "Sil". Ödünçteki nüshanın düğmeleri kapalı,
+// ayrılmış nüshanın barkodu değiştirilemez (sunucu da 409).
 export function KitapYonetimi({ kitap, katalogAdresi, onMesaj, onDegisti }: KitapYonetimiProps) {
   const { token, oturumSuresiDoldu } = useOturum();
   const navigate = useNavigate();
@@ -39,6 +40,10 @@ export function KitapYonetimi({ kitap, katalogAdresi, onMesaj, onDegisti }: Kita
   const [islemSuruyor, setIslemSuruyor] = useState(false); // bir işlem sürerken düğmeler kapalı
   const [barkod, setBarkod] = useState('');
   const [nushaHatasi, setNushaHatasi] = useState<string | null>(null);
+  // Barkodu düzeltilen nüsha (aynı anda tek satır), kutudaki yeni barkod ve hatası.
+  const [duzeltilenId, setDuzeltilenId] = useState<number | null>(null);
+  const [yeniBarkod, setYeniBarkod] = useState('');
+  const [barkodHatasi, setBarkodHatasi] = useState<string | null>(null);
 
   // Ortak hata işleme: 401 → oturum süresi doldu (kutu kaybolur, mesaj sayfada kalır);
   // diğerleri → sunucunun mesajı (ör. 409 "Nüsha ödünçte, önce iade alınmalı").
@@ -82,8 +87,12 @@ export function KitapYonetimi({ kitap, katalogAdresi, onMesaj, onDegisti }: Kita
 
   async function nushaEkleGonder(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    setIslemSuruyor(true);
     setNushaHatasi(null);
+    if (barkod.trim() === '') {
+      setNushaHatasi('Barkodu yaz.'); // form noValidate: boş kutu burada yakalanır
+      return;
+    }
+    setIslemSuruyor(true);
     try {
       const nusha = await nushaEkle(kitap.id, { barkod: barkod.trim() }, token);
       setBarkod('');
@@ -100,19 +109,58 @@ export function KitapYonetimi({ kitap, katalogAdresi, onMesaj, onDegisti }: Kita
     }
   }
 
+  // Barkodu düzelt (geri alınabilir, onay sorulmaz). Hata (409 "Bu barkod zaten kayıtlı",
+  // 422) kutunun altında; kutu açık kalır.
+  function barkodDuzeltmeyiAc(nusha: Nusha) {
+    setDuzeltilenId(nusha.id);
+    setYeniBarkod(nusha.barkod);
+    setBarkodHatasi(null);
+  }
+
+  async function barkoduKaydet(e: FormEvent<HTMLFormElement>, nusha: Nusha) {
+    e.preventDefault();
+    const temiz = yeniBarkod.trim();
+    if (temiz === '') {
+      setBarkodHatasi('Barkodu yaz.');
+      return;
+    }
+    setIslemSuruyor(true);
+    setBarkodHatasi(null);
+    try {
+      const sonuc = await nushaGuncelle(nusha.id, { barkod: temiz }, token);
+      setDuzeltilenId(null);
+      onMesaj({ tur: 'basari', metin: `${nusha.barkod} barkodu ${sonuc.barkod} olarak düzeltildi.` });
+      onDegisti();
+    } catch (e) {
+      if (e instanceof ApiHatasi && e.status === 401) {
+        hatayiGoster(e);
+      } else {
+        setBarkodHatasi(hataMetni(e));
+      }
+    } finally {
+      setIslemSuruyor(false);
+    }
+  }
+
   // Kayıp yap ↔ Rafa koy (geri alınabilir, onay sorulmaz).
-  // Kayıp: nüsha birine ayrılmışsa sunucu o rezervasyonu sıradaki yerine (bekliyor) döndürür.
+  // Kayıp: nüsha birine ayrılmışsa sunucu o rezervasyonu sıradaki yerine (bekliyor) döndürür;
+  // kitabın boş bir nüshası varsa onu sıradakine ayırır (ayrilanOgrenciNo + ayrilanBarkod).
   // Rafa koy: kitabı bekleyen varsa nüsha ona ayrılır; kütüphaneci rafa koymaz, ayırır.
   async function durumDegistir(nusha: Nusha) {
     const yeniDurum = nusha.durum === 'kayip' ? 'rafta' : 'kayip';
     setIslemSuruyor(true);
     try {
-      const sonuc = await nushaDurumuDegistir(nusha.id, { durum: yeniDurum }, token);
+      const sonuc = await nushaGuncelle(nusha.id, { durum: yeniDurum }, token);
       let metin: string;
       if (yeniDurum === 'kayip') {
-        metin = nusha.ayrildi
-          ? `${nusha.barkod} kayıp olarak işaretlendi. Ayrıldığı öğrenci sıradaki yerine döndü.`
-          : `${nusha.barkod} kayıp olarak işaretlendi.`;
+        if (sonuc.ayrilanOgrenciNo && sonuc.ayrilanBarkod) {
+          // Barkoda Türkçe ek ("'yi") getirmek barkodun son harfine göre değişir; "nüshasını" hep doğru.
+          metin = `${nusha.barkod} kayıp. ${sonuc.ayrilanBarkod} nüshasını ${sonuc.ayrilanOgrenciNo} için ayır.`;
+        } else if (nusha.ayrildi) {
+          metin = `${nusha.barkod} kayıp olarak işaretlendi. Ayrıldığı öğrenci sıradaki yerine döndü.`;
+        } else {
+          metin = `${nusha.barkod} kayıp olarak işaretlendi.`;
+        }
       } else {
         metin = sonuc.ayrilanOgrenciNo
           ? `${nusha.barkod} bulundu. ${ayirMetni(sonuc.ayrilanOgrenciNo)}`
@@ -173,7 +221,7 @@ export function KitapYonetimi({ kitap, katalogAdresi, onMesaj, onDegisti }: Kita
       )}
 
       <h4>Nüsha ekle</h4>
-      <form className="panel-form" onSubmit={nushaEkleGonder}>
+      <form className="panel-form" onSubmit={nushaEkleGonder} noValidate>
         <label>
           Barkod
           <input value={barkod} onChange={(e) => setBarkod(e.target.value)} required />
@@ -200,15 +248,47 @@ export function KitapYonetimi({ kitap, katalogAdresi, onMesaj, onDegisti }: Kita
             <tbody>
               {kitap.nushalar.map((nusha) => {
                 const oduncte = nusha.durum === 'oduncte';
+                const duzeltiliyor = duzeltilenId === nusha.id;
                 return (
                   <tr key={nusha.id}>
-                    <td>{nusha.barkod}</td>
+                    <td>
+                      {duzeltiliyor ? (
+                        <form className="panel-form barkod-duzelt" onSubmit={(e) => barkoduKaydet(e, nusha)} noValidate>
+                          <label>
+                            Yeni barkod
+                            <input
+                              value={yeniBarkod}
+                              onChange={(e) => setYeniBarkod(e.target.value)}
+                              autoFocus
+                              aria-invalid={barkodHatasi !== null}
+                            />
+                          </label>
+                          {barkodHatasi && <p className="hata" role="alert">{barkodHatasi}</p>}
+                          <div className="barkod-duzelt-dugmeler">
+                            <button type="submit" disabled={islemSuruyor}>Kaydet</button>
+                            <button type="button" className="ikincil" onClick={() => setDuzeltilenId(null)}>
+                              Vazgeç
+                            </button>
+                          </div>
+                        </form>
+                      ) : (
+                        nusha.barkod
+                      )}
+                    </td>
                     <td>
                       <span className={`rozet rozet-${nusha.durum}`}>{DURUM_ETIKETI[nusha.durum]}</span>
                       {nusha.ayrildi && <span className="rozet rozet-ayrildi">Ayrıldı</span>}
                     </td>
                     <td>
                       <div className="yonetim-dugmeleri">
+                        <button
+                          type="button"
+                          className="ikincil"
+                          disabled={islemSuruyor || oduncte || nusha.ayrildi || duzeltiliyor}
+                          onClick={() => barkodDuzeltmeyiAc(nusha)}
+                        >
+                          Barkodu düzelt
+                        </button>
                         <button
                           type="button"
                           className="ikincil"
@@ -235,6 +315,12 @@ export function KitapYonetimi({ kitap, katalogAdresi, onMesaj, onDegisti }: Kita
       )}
       {kitap.nushalar.some((nusha) => nusha.durum === 'oduncte') && (
         <p>Ödünçteki nüsha değiştirilemez ve silinemez; önce iade alınmalı.</p>
+      )}
+      {kitap.nushalar.some((nusha) => nusha.ayrildi) && (
+        <p>Sıradaki öğrenciye ayrılmış nüshanın barkodu değiştirilemez.</p>
+      )}
+      {kitap.nushalar.length > 0 && (
+        <p>Ödünç ya da rezervasyon geçmişi olan nüsha silinemez; kayıp olarak işaretlenir.</p>
       )}
     </div>
   );

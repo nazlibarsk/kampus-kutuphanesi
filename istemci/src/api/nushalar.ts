@@ -12,15 +12,18 @@ export function nushaBarkodlaGetir(barkod: string, token: string | null): Promis
   return apiGet<Nusha>(`/nushalar?${sorgu.toString()}`, { token });
 }
 
-// PATCH gövdesi: yalnız 'rafta' ya da 'kayip' ('oduncte'ye yalnız ödünç verme geçirir).
+// PATCH gövdesi: durum ('rafta' ya da 'kayip'; 'oduncte'ye yalnız ödünç verme geçirir)
+// ve/veya düzeltilmiş barkod. En az biri gönderilir.
 export interface NushaGuncelleGirdisi {
-  durum: 'rafta' | 'kayip';
+  durum?: 'rafta' | 'kayip';
+  barkod?: string;
 }
 
 // PATCH /nushalar/{id} (yalnız kütüphaneci) → güncel NushaIslemSonucu.
-// Rafa konan nüsha kitabı bekleyen ilk kişiye ayrılır: ayrilanOgrenciNo dolu.
-// 409: "Nüsha ödünçte, önce iade alınmalı"; 404: "Nüsha bulunamadı".
-export function nushaDurumuDegistir(
+// Rafa konan nüsha kitabı bekleyen ilk kişiye ayrılır; ayrılmış nüsha kayıp yapılınca kitabın
+// boş bir nüshası varsa sıradakine ayrılır: ayrilanOgrenciNo + ayrilanBarkod dolu.
+// 409: ödünçteki nüsha, ayrılmış nüshanın barkodu, "Bu barkod zaten kayıtlı"; 404: "Nüsha bulunamadı".
+export function nushaGuncelle(
   id: number,
   girdi: NushaGuncelleGirdisi,
   token: string | null,
@@ -29,7 +32,7 @@ export function nushaDurumuDegistir(
 }
 
 // DELETE /nushalar/{id} (yalnız kütüphaneci) → 204.
-// 409: "Nüsha ödünçte, önce iade alınmalı".
+// 409: ödünçteki nüsha ya da geçmiş kaydı (ödünç/rezervasyon) olan nüsha: kayıp yapılır, silinmez.
 export function nushaSil(id: number, token: string | null): Promise<void> {
   return apiDelete(`/nushalar/${id}`, { token });
 }

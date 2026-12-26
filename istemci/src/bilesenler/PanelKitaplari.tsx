@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Link } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import { useVeri } from '../hooks/useVeri.ts';
 import { useOturum } from '../hooks/useOturum.ts';
 import {
@@ -9,6 +9,7 @@ import {
   kitapSil,
   kitaplariGetir,
   nushaEkle,
+  sayfaNumarasi,
   type KitapOlusturGirdisi,
 } from '../api/kitaplar.ts';
 import { ApiHatasi, hataMetni } from '../api/istemci.ts';
@@ -32,11 +33,13 @@ interface AcikIs {
 
 // Panelin "Kitaplar" sekmesi (ödev §1.1: kütüphaneci kitap ekler, düzenler, siler; nüsha ekler).
 // Liste katalog uç noktasından sayfa sayfa (20) gelir, her kitapta rafta / toplam nüsha sayısı var.
-// Nüshayı kayıp yapma / rafa koyma / silme kitap sayfasındaki "Kitap yönetimi" kutusunda kalır
-// (kitap adı oraya bağlantı). Başarılı işlemden sonra liste yeniden çekilir; mesaj ayrı state'te.
+// Nüshayı kayıp yapma / rafa koyma / barkod düzeltme / silme kitap sayfasındaki "Kitap yönetimi"
+// kutusunda kalır (kitap adı oraya bağlantı). Başarılı işlemden sonra liste yeniden çekilir.
+// Sayfa adreste (?sekme=kitaplar&sayfa=2, katalogdaki gibi): yenileyince ve geri tuşunda korunur.
 export function PanelKitaplari() {
   const { token, oturumSuresiDoldu } = useOturum();
-  const [sayfa, setSayfa] = useState(1);
+  const [aramaParametreleri, setAramaParametreleri] = useSearchParams();
+  const sayfa = sayfaNumarasi(aramaParametreleri.get('sayfa'));
   const [yenilemeSayaci, setYenilemeSayaci] = useState(0);
   const [mesaj, setMesaj] = useState<Mesaj | null>(null);
   const [ekleAcik, setEkleAcik] = useState(false);
@@ -51,6 +54,15 @@ export function PanelKitaplari() {
 
   function listeyiYenile() {
     setYenilemeSayaci((n) => n + 1);
+  }
+
+  // Sekme parametresi korunur, sayfa değişir (tarih kaydına eklenir: geri tuşu önceki sayfa).
+  function sayfayaGit(yeniSayfa: number) {
+    const yeni = new URLSearchParams(aramaParametreleri);
+    yeni.set('sayfa', String(yeniSayfa));
+    setAcikIs(null);
+    setMesaj(null);
+    setAramaParametreleri(yeni);
   }
 
   // Ortak hata işleme: 401 → oturum süresi doldu; diğerleri → sunucunun mesajı
@@ -165,14 +177,14 @@ export function PanelKitaplari() {
           )}
           {/* Sayfalama: dönen liste 20'den kısaysa son sayfa (katalogla aynı kural) */}
           <nav className="sayfalama" aria-label="Kitap listesi sayfaları">
-            <button type="button" disabled={sayfa === 1} onClick={() => setSayfa(sayfa - 1)}>
+            <button type="button" disabled={sayfa === 1} onClick={() => sayfayaGit(sayfa - 1)}>
               Önceki
             </button>
             <span>Sayfa {sayfa}</span>
             <button
               type="button"
               disabled={kitaplar.veri.length < SAYFA_BOYUTU}
-              onClick={() => setSayfa(sayfa + 1)}
+              onClick={() => sayfayaGit(sayfa + 1)}
             >
               Sonraki
             </button>
@@ -284,8 +296,13 @@ export function NushaEkleFormu({ kitapId, onEklendi }: NushaEkleFormuProps) {
 
   async function gonder(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    setGonderiliyor(true);
+    if (gonderiliyor) return; // çift gönderime karşı
     setHata(null);
+    if (barkod.trim() === '') {
+      setHata('Barkodu yaz.'); // form noValidate: boş kutu burada yakalanır
+      return;
+    }
+    setGonderiliyor(true);
     try {
       onEklendi(await nushaEkle(kitapId, { barkod: barkod.trim() }, token));
     } catch (e) {
@@ -300,7 +317,7 @@ export function NushaEkleFormu({ kitapId, onEklendi }: NushaEkleFormuProps) {
   }
 
   return (
-    <form className="panel-form nusha-ekle-formu" onSubmit={gonder}>
+    <form className="panel-form nusha-ekle-formu" onSubmit={gonder} noValidate>
       <label>
         Yeni nüshanın barkodu
         <input value={barkod} autoComplete="off" onChange={(e) => setBarkod(e.target.value)} required />

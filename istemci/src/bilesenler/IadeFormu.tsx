@@ -24,8 +24,13 @@ export function IadeFormu({ onBasla, onSonuc, onDegisti }: IadeFormuProps) {
   async function gonder(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (gonderiliyor) return; // çift istek gitmesin
-    setGonderiliyor(true);
     onBasla();
+    if (barkod.trim() === '') {
+      // Form noValidate: boş kutu tarayıcı değil burada yakalanır.
+      onSonuc({ tur: 'hata', metin: 'Kitap barkodunu yaz.' });
+      return;
+    }
+    setGonderiliyor(true);
     try {
       const nusha = await nushaBarkodlaGetir(barkod.trim(), token);
       const oduncler = await odunclerGetir(false, token);
@@ -51,7 +56,7 @@ export function IadeFormu({ onBasla, onSonuc, onDegisti }: IadeFormuProps) {
   }
 
   return (
-    <form className="panel-form" onSubmit={gonder}>
+    <form className="panel-form" onSubmit={gonder} noValidate>
       <label>
         Kitap barkodu
         <input

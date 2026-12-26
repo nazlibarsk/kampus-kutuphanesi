@@ -36,7 +36,8 @@ export function PanelTakip({ tumOduncler }: PanelTakipProps) {
       <section>
         <h3>Rezervasyonlar</h3>
         {rezervasyonlar.tur === 'yukleniyor' && <Yukleniyor />}
-        {rezervasyonlar.tur === 'hata' && <HataMesaji mesaj={rezervasyonlar.mesaj} />}
+        {/* Aynı hata iki kez görünmesin (ör. sunucu kapalı): solda gösterildiyse burada yok */}
+        {rezervasyonlar.tur === 'hata' && tumOduncler.tur !== 'hata' && <HataMesaji mesaj={rezervasyonlar.mesaj} />}
         {rezervasyonlar.tur === 'basarili' && <RezervasyonOzeti rezervasyonlar={rezervasyonlar.veri} />}
       </section>
     </div>
