@@ -1,7 +1,8 @@
 """Hazır rezervasyon testleri: nüsha rafa dönünce sıradaki ilk kişiye ayrılır.
 
 İade, yeni nüsha ve kayıp nüshanın rafa konması nüshayı ayırır; ayrılan nüsha yalnız sahibine
-ödünç verilir; hazır iptal edilir, nüsha kaybolur ya da silinirse sıra ilerler / geri döner.
+ödünç verilir; hazır iptal edilir ya da nüsha kaybolursa sıra ilerler / geri döner.
+Geçmiş kaydı (ödünç ya da rezervasyon) olan nüsha ve kitap silinmez (Z4).
 """
 
 import pytest
@@ -244,49 +245,110 @@ def test_ayrilan_nusha_kayip_olunca_bos_nushaya_gecer(client, kutuphaneci_token,
     assert b2["ayrilanOgrenciNo"] == "260002"
     client.delete(f"/rezervasyonlar/{rez2['id']}", headers=_baslik(uye2_token))  # B2 boşalır
 
-    client.patch(f"/nushalar/{nusha['id']}", json={"durum": "kayip"},
-                 headers=_baslik(kutuphaneci_token))
-    # uye1'in rezervasyonu boştaki B2'ye geçer.
+    cevap = client.patch(f"/nushalar/{nusha['id']}", json={"durum": "kayip"},
+                         headers=_baslik(kutuphaneci_token))
+    # uye1'in rezervasyonu boştaki B2'ye geçer; cevap kütüphaneciye kimin, hangi nüsha olduğunu söyler.
+    assert cevap.json()["ayrilanOgrenciNo"] == "260001"
+    assert cevap.json()["ayrilanBarkod"] == "B2"
+    assert cevap.json()["barkod"] == nusha["barkod"]  # kaybolan nüsha
     rez = _benim_rezervasyonum(client, uye_token, rez1["id"])
     assert rez["durum"] == "hazir" and rez["barkod"] == "B2"
 
 
-def test_ayrilan_nusha_silinince_rezervasyon_bekliyora_doner(client, kutuphaneci_token,
-                                                             uye_token, uye2_token):
+def test_ayrilan_nusha_kayip_baska_nusha_yoksa_ayrilan_bos(client, kutuphaneci_token, uye_token,
+                                                           uye2_token):
+    _, nusha, odunc, _, _ = _sirali_kitap(client, kutuphaneci_token, uye_token, uye2_token)
+    _iade_al(client, kutuphaneci_token, odunc["id"])
+    cevap = client.patch(f"/nushalar/{nusha['id']}", json={"durum": "kayip"},
+                         headers=_baslik(kutuphaneci_token))
+    assert cevap.json()["ayrilanOgrenciNo"] is None
+    assert cevap.json()["ayrilanBarkod"] is None
+
+
+def test_ayrilan_nushanin_barkodu_409(client, kutuphaneci_token, uye_token, uye2_token):
+    # Öğrenci Hesabım'da ayrılan nüshanın barkodunu görüyor: barkod değişirse yanlış kitabı arar.
+    _, nusha, odunc, rez1, _ = _sirali_kitap(client, kutuphaneci_token, uye_token, uye2_token)
+    _iade_al(client, kutuphaneci_token, odunc["id"])
+    cevap = client.patch(f"/nushalar/{nusha['id']}", json={"barkod": "B9"},
+                         headers=_baslik(kutuphaneci_token))
+    assert cevap.status_code == 409
+    assert cevap.json()["detail"] == "Ayrılmış nüshanın barkodu değiştirilemez"
+    assert _benim_rezervasyonum(client, uye_token, rez1["id"])["barkod"] == nusha["barkod"]
+
+
+# --- Silme: geçmiş kaydı olan nüsha ve kitap silinmez (Z4) ------------------
+
+
+NUSHA_SILINEMEZ = "Bu nüshanın geçmiş kaydı var, silinemez. Kayıp olarak işaretleyebilirsin"
+KITAP_SILINEMEZ = "Bu kitabın geçmiş kaydı var, silinemez"
+
+
+def test_ayrilan_nusha_silinemez_409(client, kutuphaneci_token, uye_token, uye2_token):
     _, nusha, odunc, rez1, _ = _sirali_kitap(client, kutuphaneci_token, uye_token, uye2_token)
     _iade_al(client, kutuphaneci_token, odunc["id"])
 
     cevap = client.delete(f"/nushalar/{nusha['id']}", headers=_baslik(kutuphaneci_token))
-    assert cevap.status_code == 204  # yabancı anahtar hatası yok
+    assert cevap.status_code == 409
+    assert cevap.json()["detail"] == NUSHA_SILINEMEZ
     rez = _benim_rezervasyonum(client, uye_token, rez1["id"])
-    assert rez["durum"] == "bekliyor" and rez["barkod"] is None
+    assert rez["durum"] == "hazir" and rez["barkod"] == nusha["barkod"]  # değişmedi
 
 
-def test_tamamlanan_rezervasyonun_nushasi_silinebilir(client, kutuphaneci_token, uye_token,
-                                                      uye2_token, _tohum_kullanicilar):
+def test_odunc_gecmisi_olan_nusha_silinemez_409(client, kutuphaneci_token, uye_token,
+                                                _tohum_kullanicilar):
     _, uye1, _ = _tohum_kullanicilar
-    _, nusha, odunc, rez1, _ = _sirali_kitap(client, kutuphaneci_token, uye_token, uye2_token)
+    _, nusha, odunc = _oduncteki_kitap(client, kutuphaneci_token, uye1.id)
+    _iade_al(client, kutuphaneci_token, odunc["id"])  # nüsha rafta, eski ödünç kaydı var
+
+    cevap = client.delete(f"/nushalar/{nusha['id']}", headers=_baslik(kutuphaneci_token))
+    assert cevap.status_code == 409
+    assert cevap.json()["detail"] == NUSHA_SILINEMEZ
+    # Ödünç geçmişi duruyor; nüsha kayıp olarak işaretlenebilir.
+    benim = client.get("/oduncler/benim", headers=_baslik(uye_token)).json()
+    assert [o["id"] for o in benim] == [odunc["id"]]
+    kayip = client.patch(f"/nushalar/{nusha['id']}", json={"durum": "kayip"},
+                         headers=_baslik(kutuphaneci_token))
+    assert kayip.status_code == 200
+
+
+def test_odunc_gecmisi_olan_kitap_silinemez_409(client, kutuphaneci_token, _tohum_kullanicilar):
+    _, uye1, _ = _tohum_kullanicilar
+    kitap, _, odunc = _oduncteki_kitap(client, kutuphaneci_token, uye1.id)
     _iade_al(client, kutuphaneci_token, odunc["id"])
-    odunc1 = _odunc_ver(client, kutuphaneci_token, nusha["id"], uye1.id).json()
-    _iade_al(client, kutuphaneci_token, odunc1["id"])  # B1 → uye2
-    client.delete(f"/rezervasyonlar/{_benim_ilk_id(client, uye2_token)}",
-                  headers=_baslik(uye2_token))
 
-    # rez1 (tamamlandi) hâlâ B1'i gösteriyor: silme yabancı anahtar yüzünden düşmemeli.
-    assert client.delete(f"/nushalar/{nusha['id']}",
-                         headers=_baslik(kutuphaneci_token)).status_code == 204
-    assert _rezervasyon_durumu(client, uye_token, rez1["id"]) == "tamamlandi"
+    cevap = client.delete(f"/kitaplar/{kitap['id']}", headers=_baslik(kutuphaneci_token))
+    assert cevap.status_code == 409
+    assert cevap.json()["detail"] == KITAP_SILINEMEZ
+    assert client.get(f"/kitaplar/{kitap['id']}").status_code == 200
 
 
-def _benim_ilk_id(client, token):
-    return client.get("/rezervasyonlar/benim", headers=_baslik(token)).json()[0]["id"]
-
-
-def test_rezervasyonlu_kitap_silinebilir(client, kutuphaneci_token, uye_token, uye2_token):
+def test_rezervasyonlu_kitap_silinemez_409(client, kutuphaneci_token, uye_token, uye2_token):
     kitap, _, odunc, _, _ = _sirali_kitap(client, kutuphaneci_token, uye_token, uye2_token)
     _iade_al(client, kutuphaneci_token, odunc["id"])  # hazır + bekleyen rezervasyon var
     cevap = client.delete(f"/kitaplar/{kitap['id']}", headers=_baslik(kutuphaneci_token))
-    assert cevap.status_code == 204
+    assert cevap.status_code == 409
+    assert cevap.json()["detail"] == KITAP_SILINEMEZ
+
+
+def test_nushasiz_kitabin_rezervasyon_gecmisi_korunur(client, kutuphaneci_token, uye_token):
+    # Hiç nüshası yok, tek rezervasyon iptal edilmiş: yine de silinmez, geçmiş kalır.
+    kitap = _kitap_ekle(client, kutuphaneci_token)
+    rez = _rezerve_et(client, uye_token, kitap["id"]).json()
+    client.delete(f"/rezervasyonlar/{rez['id']}", headers=_baslik(uye_token))
+
+    cevap = client.delete(f"/kitaplar/{kitap['id']}", headers=_baslik(kutuphaneci_token))
+    assert cevap.status_code == 409
+    assert cevap.json()["detail"] == KITAP_SILINEMEZ
+    assert _rezervasyon_durumu(client, uye_token, rez["id"]) == "iptal"
+
+
+def test_gecmisi_olmayan_kitap_nushalariyla_silinir(client, kutuphaneci_token):
+    kitap = _kitap_ekle(client, kutuphaneci_token)
+    _nusha_ekle(client, kutuphaneci_token, kitap["id"], "G1")
+    _nusha_ekle(client, kutuphaneci_token, kitap["id"], "G2")
+    assert client.delete(f"/kitaplar/{kitap['id']}",
+                         headers=_baslik(kutuphaneci_token)).status_code == 204
+    assert client.get(f"/kitaplar/{kitap['id']}").status_code == 404
 
 
 # --- Rafta sayısı -----------------------------------------------------------

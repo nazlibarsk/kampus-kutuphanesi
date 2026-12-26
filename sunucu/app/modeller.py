@@ -243,17 +243,32 @@ class Nusha(NushaOlustur):
 
 
 class NushaIslemSonucu(Nusha):
-    """Kütüphanecinin nüsha ekleme / durum değiştirme cevabı: nüsha sıradaki birine
-    ayrıldıysa o öğrencinin numarası ("Rafa koyma, 260002 için ayır")."""
+    """Kütüphanecinin nüsha ekleme / güncelleme cevabı: bir nüsha sıradaki birine ayrıldıysa
+    o öğrencinin numarası ve ayrılan nüshanın barkodu ("Rafa koyma, 260002 için ayır").
+    Kayıpta ayrılan nüsha kaybolan değil, kitabın başka bir boş nüshasıdır."""
 
     ayrilan_ogrenci_no: str | None = None
+    ayrilan_barkod: str | None = None
 
 
 class NushaGuncelle(KamelModel):
-    """`PATCH /nushalar/{nusha_id}` gövdesi. `oduncte` burada YOK:
-    bir nüsha ödünçe yalnız ödünç verme işlemiyle geçer."""
+    """`PATCH /nushalar/{nusha_id}` gövdesi: barkod düzeltme ve/veya durum, en az biri.
+    `oduncte` burada YOK: bir nüsha ödünçe yalnız ödünç verme işlemiyle geçer.
+    Barkodun baştaki/sondaki boşluğu silinir; boş kalırsa 422."""
 
-    durum: Literal["rafta", "kayip"]
+    durum: Literal["rafta", "kayip"] | None = None
+    barkod: str | None = Field(default=None, min_length=1)
+
+    @field_validator("barkod", mode="before")
+    @classmethod
+    def barkod_bosluklari_temizle(cls, deger: object) -> object:
+        return deger.strip() if isinstance(deger, str) else deger
+
+    @model_validator(mode="after")
+    def en_az_bir_alan(self) -> "NushaGuncelle":
+        if self.durum is None and self.barkod is None:
+            raise ValueError("Durum ya da barkod gönderilmeli")
+        return self
 
 
 class KitapListeOgesi(Kitap):

@@ -318,6 +318,67 @@ def test_oduncteki_nusha_degistirilemez_ve_silinemez_409(
     assert client.delete(f"/nushalar/{nusha['id']}", headers=baslik).status_code == 409
 
 
+# --- Barkod düzeltme (§1.1 "nüsha düzenler") --------------------------------
+
+
+def test_barkod_duzeltilir_200(client, kutuphaneci_token):
+    baslik = _baslik(kutuphaneci_token)
+    kitap = _kitap_ekle(client, kutuphaneci_token)
+    nusha = _nusha_ekle(client, kutuphaneci_token, kitap["id"], "B1")
+
+    cevap = client.patch(f"/nushalar/{nusha['id']}", json={"barkod": "  B9  "}, headers=baslik)
+    assert cevap.status_code == 200
+    assert cevap.json()["barkod"] == "B9"  # boşluk silindi
+    assert cevap.json()["durum"] == "rafta"  # durum değişmedi
+    assert client.get("/nushalar", params={"barkod": "B9"}, headers=baslik).json()["id"] == nusha["id"]
+    assert client.get("/nushalar", params={"barkod": "B1"}, headers=baslik).status_code == 404
+    # Aynı barkod yeniden gönderilirse bir şey değişmez
+    assert client.patch(f"/nushalar/{nusha['id']}", json={"barkod": "B9"}, headers=baslik).status_code == 200
+
+
+def test_baska_nushanin_barkodu_409(client, kutuphaneci_token):
+    baslik = _baslik(kutuphaneci_token)
+    kitap = _kitap_ekle(client, kutuphaneci_token)
+    _nusha_ekle(client, kutuphaneci_token, kitap["id"], "B1")
+    ikinci = _nusha_ekle(client, kutuphaneci_token, kitap["id"], "B2")
+
+    cevap = client.patch(f"/nushalar/{ikinci['id']}", json={"barkod": "B1"}, headers=baslik)
+    assert cevap.status_code == 409
+    assert cevap.json()["detail"] == "Bu barkod zaten kayıtlı"
+    assert client.get("/nushalar", params={"barkod": "B2"}, headers=baslik).json()["id"] == ikinci["id"]
+
+
+def test_bos_barkod_ve_bos_govde_422(client, kutuphaneci_token):
+    baslik = _baslik(kutuphaneci_token)
+    kitap = _kitap_ekle(client, kutuphaneci_token)
+    nusha = _nusha_ekle(client, kutuphaneci_token, kitap["id"], "B1")
+    for govde in ({"barkod": ""}, {"barkod": "   "}, {}, {"barkod": None, "durum": None}):
+        assert client.patch(f"/nushalar/{nusha['id']}", json=govde, headers=baslik).status_code == 422, govde
+
+
+def test_oduncteki_nushanin_barkodu_409(
+    client, kutuphaneci_token, _tohum_kullanicilar, test_db_session_fabrikasi
+):
+    _, uye1, _ = _tohum_kullanicilar
+    baslik = _baslik(kutuphaneci_token)
+    kitap = _kitap_ekle(client, kutuphaneci_token)
+    nusha = _nusha_ekle(client, kutuphaneci_token, kitap["id"], "B1")
+    gelecek = (datetime.now() + timedelta(days=14)).isoformat()
+    _aktif_odunc_ekle(test_db_session_fabrikasi, nusha["id"], uye1.id, gelecek)
+
+    cevap = client.patch(f"/nushalar/{nusha['id']}", json={"barkod": "B9"}, headers=baslik)
+    assert cevap.status_code == 409
+    assert cevap.json()["detail"] == "Nüsha ödünçte, önce iade alınmalı"
+
+
+def test_barkod_duzeltme_yetkisi(client, kutuphaneci_token, uye_token):
+    kitap = _kitap_ekle(client, kutuphaneci_token)
+    nusha = _nusha_ekle(client, kutuphaneci_token, kitap["id"], "B1")
+    assert client.patch(f"/nushalar/{nusha['id']}", json={"barkod": "B9"}).status_code == 401
+    assert client.patch(f"/nushalar/{nusha['id']}", json={"barkod": "B9"},
+                        headers=_baslik(uye_token)).status_code == 403
+
+
 def test_patch_oduncte_gonderilince_422(client, kutuphaneci_token):
     # "oduncte"ye yalnız ödünç verme işlemi geçirir; elle gönderilemez.
     kitap = _kitap_ekle(client, kutuphaneci_token)

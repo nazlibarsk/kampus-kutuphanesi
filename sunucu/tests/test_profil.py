@@ -266,22 +266,34 @@ def test_profil_tamamlaninca_rezervasyon_201(client, kutuphaneci_token):
     assert cevap.status_code == 201
 
 
-def test_profil_sonradan_bosalinca_iptal_ve_listeleme_etkilenmez(client, kutuphaneci_token):
+def test_tamamlanan_profil_bosaltilamaz_409(client):
+    # Bir kez tamamlanan profilde zorunlu alanların hiçbiri boşaltılamaz; hiçbir şey yazılmaz.
     _, token = _yeni_uye(client)
-    kitap = _nushasiz_kitap(client, kutuphaneci_token)
     client.put("/profil", json=PROFIL, headers=_baslik(token))
-    rez = client.post("/rezervasyonlar", json={"kitapId": kitap["id"]}, headers=_baslik(token)).json()
-    bos = BOS_GOVDE
-    client.put("/profil", json=bos, headers=_baslik(token))
-    assert len(client.get("/rezervasyonlar/benim", headers=_baslik(token)).json()) == 1
-    assert client.delete(f"/rezervasyonlar/{rez['id']}", headers=_baslik(token)).status_code == 204
+    for eksik in ({"adSoyad": None}, {"adSoyad": "  "}, {"fakulte": None, "bolum": None},
+                  {"bolum": None}, {"sinif": None}, {"ePosta": None}, BOS_GOVDE):
+        cevap = client.put("/profil", json={**PROFIL, **eksik}, headers=_baslik(token))
+        assert cevap.status_code == 409, eksik
+        assert cevap.json()["detail"] == (
+            "Bilgilerini bir kez tamamladın, zorunlu alanları boş bırakamazsın"
+        )
+    assert client.get("/profil", headers=_baslik(token)).json() == TAM_PROFIL
 
 
-def test_profil_sonradan_bosalinca_sure_uzatma_etkilenmez(client, kutuphaneci_token):
-    uye_id, token = _yeni_uye(client)
+def test_tamamlanan_profil_degistirilebilir(client):
+    _, token = _yeni_uye(client)
     client.put("/profil", json=PROFIL, headers=_baslik(token))
-    nusha = _nusha_hazirla(client, kutuphaneci_token)
-    odunc = _odunc_ver(client, kutuphaneci_token, nusha["id"], uye_id).json()
-    bos = BOS_GOVDE
-    assert client.put("/profil", json=bos, headers=_baslik(token)).json()["tamam"] is False
-    assert client.post(f"/oduncler/{odunc['id']}/uzat", headers=_baslik(token)).status_code == 200
+    yeni = {**PROFIL, "adSoyad": "Deniz Yılmaz Kara", "fakulte": "Mühendislik Fakültesi",
+            "bolum": "Bilgisayar Mühendisliği", "sinif": "3. sınıf", "ePosta": "yeni@example.com"}
+    cevap = client.put("/profil", json=yeni, headers=_baslik(token))
+    assert cevap.status_code == 200
+    assert cevap.json() == {**TAM_PROFIL, **yeni}
+
+
+def test_eksik_profil_yarim_kaydedilir_ve_bosaltilabilir(client):
+    # Hiç tamamlanmamış profil yarım kaydedilebilir ve yeniden boşaltılabilir (kural yalnız tamamlanınca).
+    _, token = _yeni_uye(client)
+    assert client.put("/profil", json={**BOS_GOVDE, "adSoyad": "Deniz"}, headers=_baslik(token)).status_code == 200
+    cevap = client.put("/profil", json=BOS_GOVDE, headers=_baslik(token))
+    assert cevap.status_code == 200
+    assert cevap.json() == BOS_PROFIL

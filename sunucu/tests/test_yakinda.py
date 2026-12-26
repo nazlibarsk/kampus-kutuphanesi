@@ -105,6 +105,23 @@ def test_nushasi_olan_kitaba_beklenen_tarih_409(client, kutuphaneci_token):
     assert cevap.status_code == 409
 
 
+def test_bekleyeni_olan_kitaba_beklenen_tarih_409(client, kutuphaneci_token, uye_token):
+    # Nüshasız kitabı biri rezerve etti: artık "yakında" yapılamaz (sıradakiler sırasını kaybetmesin).
+    kt = _baslik(kutuphaneci_token)
+    kitap = client.post("/kitaplar", json={**KITAP, "isbn": "Y1"}, headers=kt).json()
+    rez = client.post("/rezervasyonlar", json={"kitapId": kitap["id"]}, headers=_baslik(uye_token)).json()
+    govde = {**KITAP, "isbn": "Y1", "beklenenTarih": _gun(3)}
+    cevap = client.put(f"/kitaplar/{kitap['id']}", json=govde, headers=kt)
+    assert cevap.status_code == 409
+    assert cevap.json()["detail"] == "Bu kitabı sırada bekleyenler var, beklenen tarih verilemez"
+    assert client.get(f"/kitaplar/{kitap['id']}").json()["beklenenTarih"] is None
+    # Tarihsiz düzenleme olur; rezervasyon iptal edilince tarih de verilebilir.
+    assert client.put(f"/kitaplar/{kitap['id']}", json={**KITAP, "isbn": "Y1", "baslik": "Yeni"},
+                      headers=kt).status_code == 200
+    client.delete(f"/rezervasyonlar/{rez['id']}", headers=_baslik(uye_token))
+    assert client.put(f"/kitaplar/{kitap['id']}", json=govde, headers=kt).status_code == 200
+
+
 def test_yakinda_kitaba_rezervasyon_409(client, kutuphaneci_token, uye_token):
     kitap = _gelecek_kitap(client, kutuphaneci_token, "Y1")
     cevap = client.post("/rezervasyonlar", json={"kitapId": kitap["id"]}, headers=_baslik(uye_token))

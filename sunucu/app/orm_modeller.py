@@ -61,8 +61,9 @@ class KitapDB(Base):
     # yoksa kitap "yakında" sayılır; ilk nüsha eklenince aynı işlemde boşalır.
     beklenen_tarih: Mapped[str | None]
 
-    # Kitap silinince nüshaları ve rezervasyonları da silinir.
-    # (Aktif ödüncü olan kitabın silinmesini rota 409 ile engeller.)
+    # Kitap silinince nüshaları da silinir. Ödünç ya da rezervasyon kaydı olan kitabın
+    # silinmesini Depo 409 ile engeller (kayıt silinmez, Z4); cascade yalnız geçmişsiz
+    # nüshalara uğrar.
     nushalar: Mapped[list["NushaDB"]] = relationship(
         back_populates="kitap", cascade="all, delete-orphan"
     )
@@ -85,6 +86,7 @@ class NushaDB(Base):
     durum: Mapped[str] = mapped_column(default="rafta")
 
     kitap: Mapped["KitapDB"] = relationship(back_populates="nushalar")
+    # Ödünç kaydı olan nüsha silinemez (Depo 409); cascade burada fiilen bir şey silmez.
     oduncler: Mapped[list["OduncDB"]] = relationship(
         back_populates="nusha", cascade="all, delete-orphan"
     )

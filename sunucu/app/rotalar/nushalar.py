@@ -28,16 +28,18 @@ def nusha_barkodla_bul(
 
 
 @router.patch("/{nusha_id}", response_model=NushaIslemSonucu)
-def nusha_durum_guncelle(
+def nusha_guncelle(
     nusha_id: int,
     veri: NushaGuncelle,
     _: KullaniciDB = Depends(get_current_kutuphaneci),
     depo: Depo = Depends(get_depo),
 ) -> NushaIslemSonucu:
-    """Nüshayı `rafta` ya da `kayip` yapar. Ödünçteki nüsha 409, olmayan nüsha 404.
-    Rafa konan nüsha kitabı bekleyen ilk kişiye ayrılır (`ayrilanOgrenciNo`); ayrılmış nüsha
-    kayıp yapılırsa o rezervasyon `bekliyor`'a döner."""
-    return depo.nusha_durum_guncelle(nusha_id, veri)
+    """Nüshanın barkodunu düzeltir ve/veya onu `rafta` ya da `kayip` yapar (§1.1 "düzenler").
+    Ödünçteki nüsha 409, olmayan nüsha 404; ayrılmış nüshanın barkodu ve başka nüshanın
+    barkodu 409. Rafa konan nüsha kitabı bekleyen ilk kişiye ayrılır (`ayrilanOgrenciNo`);
+    ayrılmış nüsha kayıp yapılırsa o rezervasyon `bekliyor`'a döner, kitabın boş bir nüshası
+    varsa sıradakine ayrılır (`ayrilanOgrenciNo`, `ayrilanBarkod`)."""
+    return depo.nusha_guncelle(nusha_id, veri)
 
 
 @router.delete("/{nusha_id}", status_code=204)
@@ -46,5 +48,6 @@ def nusha_sil(
     _: KullaniciDB = Depends(get_current_kutuphaneci),
     depo: Depo = Depends(get_depo),
 ) -> None:
-    """Nüshayı siler. Ödünçteki nüsha 409, olmayan nüsha 404."""
+    """Geçmişi olmayan nüshayı siler. Ödünçteki ya da ödünç/rezervasyon kaydı olan nüsha 409
+    (kayıt silinmez, Z4), olmayan nüsha 404."""
     depo.nusha_sil(nusha_id)
