@@ -1,4 +1,5 @@
-"""Rezervasyon testleri (ödev Z6, §1.5) ve ödünçle etkileşim (karar 8)."""
+"""Rezervasyon testleri (ödev Z6, §1.5) ve ödünçle etkileşim (üye rezerve ettiği kitabı alınca
+rezervasyonu `tamamlandi` olur)."""
 
 KITAP = {"baslik": "Tutunamayanlar", "yazar": "Oğuz Atay",
          "yayinYili": 1972, "kategori": "Roman"}
@@ -101,7 +102,7 @@ def test_rezervasyon_201_bekliyor_kitap_baslik(client, kutuphaneci_token, uye_to
 
 
 def test_hic_nushasi_olmayan_kitaba_rezervasyon_201(client, kutuphaneci_token, uye_token):
-    # Karar 5: rafta nüsha yoksa (hiç nüsha olmasa bile) rezervasyon yapılabilir.
+    # Rafta nüsha yoksa (hiç nüsha olmasa bile) rezervasyon yapılabilir: Z6'nın tek koşulu bu.
     kitap = _kitap_ekle(client, kutuphaneci_token)
     assert _rezerve_et(client, uye_token, kitap["id"]).status_code == 201
 
@@ -179,13 +180,13 @@ def test_rezervasyonlar_benim_yalniz_kendi(client, kutuphaneci_token, uye_token,
     benim = client.get("/rezervasyonlar/benim", headers=_baslik(uye_token))
     assert benim.status_code == 200
     assert [r["kitapId"] for r in benim.json()] == [k1["id"]]
-    # Karar 7: /benim giriş yapan herkese açık; kütüphanecinin listesi boş.
+    # /benim giriş yapan herkese açık (kişi yalnız kendi listesini görür); kütüphanecinin listesi boş.
     kutuphaneci = client.get("/rezervasyonlar/benim", headers=_baslik(kutuphaneci_token))
     assert kutuphaneci.status_code == 200
     assert kutuphaneci.json() == []
 
 
-# --- Ödünçle etkileşim (karar 8) --------------------------------------------
+# --- Ödünçle etkileşim: rezerve eden üye kitabı alınca rezervasyonu tamamlandi olur ---
 
 
 def _iki_uye_sirada(client, kt, uye_token, uye2_token):

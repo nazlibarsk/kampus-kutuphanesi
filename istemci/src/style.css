@@ -1,9 +1,9 @@
 /* Kitapüs (Kampüs Kütüphanesi) stilleri — düz CSS (Flexbox, Grid), paket yok.
-   Görünüm: açık gri sayfa zemini + beyaz kartlar (Adım 14, B seçeneği).
+   Görünüm: açık gri sayfa zemini + beyaz kartlar (yuvarlak köşe, hafif gölge).
    Mobil-önce (ders Hafta02 §2.4.3): temel kurallar dar ekran içindir;
    @media (min-width: 768px) yalnız geniş ekranda ek kurallar getirir.
-   Renk çiftlerinin kontrastı hesaplandı, metinlerin hepsi en az 4.5:1
-   (sonuçlar CLAUDE.md "Adım 14" notunda). */
+   Renk çiftlerinin kontrastı WCAG formülüyle hesaplandı: metinlerin hepsi en az 4.5:1,
+   odak çizgisi gibi çizgiler en az 3:1; sonuçlar ilgili kuralların yanındaki yorumlarda. */
 
 :root {
   --renk-lacivert: #003160; /* ana metin */

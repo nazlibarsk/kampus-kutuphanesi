@@ -58,7 +58,8 @@ from app.rozetler import RozetOduncu, rozet_sayimi
 
 ODUNC_SURESI_GUN = 14  # Z3
 EN_FAZLA_AKTIF_ODUNC = 3  # Z5
-AKTIF_REZERVASYON_DURUMLARI = ("bekliyor", "hazir")  # Z6 "aktif rezervasyon" (karar 1)
+# Z6 "ikinci aktif rezervasyon" der: sırada bekleyen (bekliyor) da nüshası ayrılmış olan (hazir) da aktiftir.
+AKTIF_REZERVASYON_DURUMLARI = ("bekliyor", "hazir")
 
 
 class Depo:
@@ -676,7 +677,7 @@ class Depo:
         if self.aktif_odunc_sayisi(uye.id) >= EN_FAZLA_AKTIF_ODUNC:
             raise HTTPException(status_code=409, detail="Ödünç limiti dolu")
 
-        # Karar 8: üye bu kitabı rezerve etmişse rezervasyonu karşılandı; aynı
+        # Üye bu kitabı rezerve etmişse, kitabı alınca rezervasyonu karşılanmış olur (tamamlandi); aynı
         # commit'te kaydedilir, başka üyelerinkine dokunulmaz. Bu sorgular add()'den
         # ÖNCE çalışmalı: sonra çalışsaydı autoflush ödünç INSERT'ini try DIŞINDA
         # gönderir, kısmi indeksin IntegrityError'ı yakalanmaz, 409 yerine 500 dönerdi.
@@ -742,7 +743,7 @@ class Depo:
         Varlık (404) ve sahiplik (403) rotada denetlenir (rezervasyon iptali gibi).
         Burada iş kuralları (hepsi 409, kayıt var ama durumu uzatmaya uygun değil):
         iade edilmiş, zaten uzatılmış, süresi geçmiş (gecikme geriye dönük silinmesin)
-        ya da kitabı BAŞKA biri bekliyor (`bekliyor`/`hazir`, karar 1). Kişinin kendi
+        ya da kitabı BAŞKA biri bekliyor (`bekliyor`/`hazir`, ikisi de aktif rezervasyon). Kişinin kendi
         rezervasyonu ödünç alınca `tamamlandi` olduğu için burada sayılmaz.
         Kontrol + değişiklik tek commit'tedir."""
         odunc_db = self.db.get(OduncDB, odunc_id)
@@ -812,7 +813,8 @@ class Depo:
 
     def _aktif_rezervasyonlar(self, kitap_id: int, kullanici_id: int) -> list[RezervasyonDB]:
         """Bir üyenin bir kitaptaki `bekliyor`/`hazir` rezervasyonları (ödev §1.7 ipucu
-        sorgusu; karar 1 gereği `hazir` da aktif sayılır). Normalde en çok bir tane olur.
+        sorgusu; ipucu yalnız `bekliyor`'a bakar, ama Z6 "aktif" der, `hazir` da aktif sayılır).
+        Normalde en çok bir tane olur.
         `.in_()` SQL'deki `durum IN ('bekliyor', 'hazir')` karşılığıdır."""
         stmt = select(RezervasyonDB).where(
             RezervasyonDB.kitap_id == kitap_id,
@@ -838,7 +840,8 @@ class Depo:
         uye = self.db.get(KullaniciDB, kullanici_id)  # token'dan geldiği için vardır
         if uye is None or not self.profil_tamam_mi(uye):
             raise HTTPException(status_code=409, detail="Önce profil bilgilerini tamamlamalısın")
-        # Karar 5: hiç nüshası olmayan ya da hepsi kayıp olan kitap da rezerve edilebilir.
+        # Hiç nüshası olmayan ya da hepsi kayıp olan kitap da rezerve edilebilir: Z6 yalnız
+        # "rafta nüshası kalmamış" der, tek kontrol budur.
         # Sıradakine ayrılmış nüsha boşta sayılmaz: o varken de başkası sıraya girebilir.
         if any(
             nusha.durum == "rafta" and self._hazir_rezervasyon(nusha.id) is None
@@ -888,7 +891,8 @@ class Depo:
         return [self._rezervasyon_cevabi(r) for r in self.db.execute(stmt).scalars().all()]
 
     def rezervasyon_iptal_et(self, rez_id: int) -> None:
-        """Kayıt SİLİNMEZ, durumu `iptal` olur. Zaten kapanmışsa 409 (karar 6).
+        """Kayıt SİLİNMEZ, durumu `iptal` olur. Zaten kapanmışsa (iptal/tamamlandi) 409: kayıt var
+        ama mevcut durumuyla çakışıyor (tekrar iadede de aynı mantık).
         Varlık (404) ve sahiplik (403) rotada denetlenir (ders kodundaki `bilet_iptal` gibi)."""
         rezervasyon_db = self.db.get(RezervasyonDB, rez_id)
         if rezervasyon_db.durum not in AKTIF_REZERVASYON_DURUMLARI:
@@ -902,7 +906,8 @@ class Depo:
         self.db.commit()
 
     def _rezervasyon_cevabi(self, rezervasyon_db: RezervasyonDB) -> Rezervasyon:
-        """ORM rezervasyonunu cevaba çevirir; kitap adı ilişkiden doldurulur (karar 4)."""
+        """ORM rezervasyonunu cevaba çevirir. Yalnız okunur `kitapBaslik`, `kullaniciAdi` ve `barkod`
+        ilişkilerden doldurulur (ekran kitap adını ayrı istek atmadan göstersin diye); girdi aynı kalır."""
         return Rezervasyon(
             id=rezervasyon_db.id,
             kitap_id=rezervasyon_db.kitap_id,

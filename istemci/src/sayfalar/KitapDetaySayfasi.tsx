@@ -232,7 +232,8 @@ function KitapDetayi({ id, katalogAdresi, ilkMesaj }: KitapDetayiProps) {
         </DurumKarti>
       );
     }
-    // Rafta yok (hiç nüsha olmayan kitap da burada: bugünkü gibi rezerve edilebilir, karar 5)
+    // Rafta yok. Hiç nüshası olmayan (ya da hepsi kayıp) kitap da burada ve rezerve edilebilir:
+    // ödev Z6 yalnız "rafta nüshası kalmamış" der, sunucu tek bu kontrolü yapar.
     if (kullanici === null) {
       return (
         <DurumKarti renk="kahve" baslik="Şu an rafta yok" aciklama="Sıraya girmek için önce giriş yapmalısın.">

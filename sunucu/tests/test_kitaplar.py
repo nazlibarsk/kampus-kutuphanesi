@@ -33,7 +33,8 @@ def _nusha_ekle(client, token, kitap_id, barkod):
 
 
 def _aktif_odunc_ekle(fabrika, nusha_id, kullanici_id, son_iade_tarihi):
-    """Ödünç rotası Adım 6'da gelecek; aktif ödünç kaydı doğrudan veritabanına eklenir."""
+    """Aktif ödünç kaydını ödünç uç noktasından geçmeden doğrudan veritabanına ekler
+    (yalnız kitap/nüsha kuralı denensin; profil ve limit kuralları devreye girmesin)."""
     with fabrika() as db:
         db.get(NushaDB, nusha_id).durum = "oduncte"
         db.add(

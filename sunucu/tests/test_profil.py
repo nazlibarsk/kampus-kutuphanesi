@@ -240,7 +240,7 @@ def test_secenekler_girissiz_200(client):
 
 
 def _nushasiz_kitap(client, kutuphaneci_token):
-    """Rafta nüshası olmayan (hiç nüshası olmayan) bir kitap: rezerve edilebilir (karar 5)."""
+    """Rafta nüshası olmayan (hiç nüshası olmayan) bir kitap: rezerve edilebilir (Z6: tek koşul rafta nüsha olmaması)."""
     return client.post(
         "/kitaplar",
         json={"baslik": "Nüshasız", "yazar": "Yazar", "isbn": "X1", "yayinYili": 2000, "kategori": "Roman"},
