@@ -99,6 +99,7 @@ function OgrenciProfilSayfasi() {
               uyeNo={kullanici.id}
               okulNo={kullanici.kullaniciAdi}
               bolum={profilDurumu.profil.bolum}
+              ayinOkuru={profilDurumu.profil.ayinOkuru}
             />
           </aside>
         </div>

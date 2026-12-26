@@ -11,6 +11,7 @@ import { KayitSayfasi } from './sayfalar/KayitSayfasi.tsx';
 import { HesabimSayfasi } from './sayfalar/HesabimSayfasi.tsx';
 import { OduncDetaySayfasi } from './sayfalar/OduncDetaySayfasi.tsx';
 import { ProfilSayfasi } from './sayfalar/ProfilSayfasi.tsx';
+import { OkurLigiSayfasi } from './sayfalar/OkurLigiSayfasi.tsx';
 import { KutuphaneciPaneli } from './sayfalar/KutuphaneciPaneli.tsx';
 import { BulunamadiSayfasi } from './sayfalar/BulunamadiSayfasi.tsx';
 
@@ -46,6 +47,15 @@ export function App() {
               element={
                 <KorumaliRota kutuphaneciPanele>
                   <OduncDetaySayfasi />
+                </KorumaliRota>
+              }
+            />
+            <Route
+              path="okur-ligi"
+              element={
+                // Yalnız öğrenci; kütüphaneciye "yetki yok" mesajı (sunucu da 403)
+                <KorumaliRota rolGerekli="uye">
+                  <OkurLigiSayfasi />
                 </KorumaliRota>
               }
             />

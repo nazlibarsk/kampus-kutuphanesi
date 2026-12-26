@@ -140,6 +140,7 @@ export function HesabimSayfasi() {
             uyeNo={kullanici.id}
             okulNo={kullanici.kullaniciAdi}
             bolum={profilDurumu.tur === 'hazir' ? profilDurumu.profil.bolum : null}
+            ayinOkuru={profilDurumu.tur === 'hazir' ? profilDurumu.profil.ayinOkuru : null}
           />
         </section>
       ) : (

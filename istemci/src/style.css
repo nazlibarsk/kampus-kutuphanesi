@@ -2487,3 +2487,192 @@ button.dolu-dugme:hover:not(:disabled) {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
 }
+
+/* ---------- Okur Ligi ---------- */
+
+/* Lacivert üst alan (Hesabım'daki üst kartın renkleri ve deseni; beyaz yazı en az 5.79:1) */
+.lig-ust {
+  --m: rgba(255, 255, 255, 0.15);
+  padding: 1.5rem 1.25rem;
+  border-radius: 14px;
+  background-color: var(--oturum-renk);
+  color: #FFFFFF;
+  box-shadow: 0 10px 26px rgba(11, 46, 82, 0.18);
+  margin-bottom: 1.5rem;
+}
+
+.bolum .lig-ust h2 {
+  font-size: 32px;
+  line-height: 1.2;
+  margin: 0 0 0.35rem;
+}
+
+.lig-ust p {
+  margin: 0;
+}
+
+.lig-ust .lig-kalan {
+  margin-top: 0.75rem;
+  font-weight: 700;
+}
+
+/* Telefonda tek sütun; geniş ekranda solda sıralama, sağda yan kartlar (kural en altta) */
+.lig-duzen {
+  display: grid;
+  gap: 0 1.5rem;
+}
+
+.lig-ana,
+.lig-yan {
+  min-width: 0;
+}
+
+/* Podyum: liste 1-2-3 sırasında (ekran okuyucu), görünüş 2-1-3. Üç eşit sütun 360 px'te de sığar. */
+.podyum {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 1rem;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: end;
+  gap: 0.5rem;
+}
+
+.podyum-yeri {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  min-width: 0;
+}
+
+.podyum-1 { order: 2; }
+.podyum-2 { order: 1; }
+.podyum-3 { order: 3; }
+
+.podyum-ad {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.podyum-sayi {
+  font-size: 0.95rem;
+  color: #52637A; /* beyazda 6.13:1 */
+  margin-bottom: 0.35rem;
+}
+
+/* Blok: lacivert sıra numarası; zeminler gümüş 9.60, altın 8.56, bronz 7.05 (lacivert yazıyla) */
+.podyum-blok {
+  width: 100%;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: 0.5rem;
+  border-radius: 8px 8px 0 0;
+  font-size: 28px;
+  font-weight: 700;
+  color: var(--renk-lacivert);
+}
+
+.podyum-1 .podyum-blok { height: 120px; background-color: #FFC95C; }
+.podyum-2 .podyum-blok { height: 90px; background-color: #D5DEE8; }
+.podyum-3 .podyum-blok { height: 70px; background-color: #E3B68C; }
+
+/* Benim yerim podyumda: ad altı çizili ve "(sen)" yazısı (renk tek başına işaret değil) */
+.podyum-yeri.benim .podyum-ad {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* 4-10. sıralar ve ilk 10 dışındaki kendi satırım */
+.lig-listesi {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.lig-listesi li {
+  display: grid;
+  grid-template-columns: 2.25rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.6rem 0.75rem;
+  border-top: 1px solid var(--renk-acikgri);
+}
+
+.lig-listesi li:first-child {
+  border-top: none;
+}
+
+/* Kendi satırım açık mavi (lacivert yazı 11.34:1) + "(sen)" yazısı */
+.lig-listesi li.benim {
+  background-color: var(--renk-acikmavi);
+  border-radius: var(--kose);
+  font-weight: 700;
+}
+
+/* İlk 10'un dışındaysam: araya "…" çizgisi */
+.lig-listesi-ben {
+  margin-top: 0.5rem;
+  padding-top: 0.5rem;
+  border-top: 2px dashed var(--renk-acikgri);
+}
+
+.lig-sira {
+  font-weight: 700;
+  text-align: center;
+}
+
+.lig-ad {
+  overflow-wrap: anywhere;
+}
+
+.lig-sayi {
+  white-space: nowrap;
+  color: #52637A;
+}
+
+.lig-listesi li.benim .lig-sayi {
+  color: var(--renk-lacivert);
+}
+
+.lig-durum-cumle {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.lig-durum .hata {
+  color: var(--renk-bordo);
+}
+
+.lig-kurallar {
+  margin: 0;
+  padding-left: 1.25rem;
+}
+
+.lig-kurallar li + li {
+  margin-top: 0.35rem;
+}
+
+/* Öğrenci kartındaki "Ayın Okuru" rozeti: altın zemin, koyu kahve yazı 10.23:1 */
+.ayin-okuru-rozeti {
+  align-self: flex-start;
+  margin-top: 0.4rem;
+  padding: 0.15rem 0.6rem;
+  border-radius: 999px;
+  background-color: #FFC95C;
+  color: #2E2200;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+@media (min-width: 768px) {
+  .lig-duzen {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  }
+
+  .podyum {
+    gap: 1rem;
+  }
+}

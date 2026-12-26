@@ -100,6 +100,27 @@ export interface Profil {
   sinif: string | null;
   ePosta: string | null;
   tamam: boolean;
+  ayinOkuru: string | null; // yalnız okunur: geçen ayın ilk 3'ündeyse "Kasım 2026" (kart rozeti)
+}
+
+// GET /okur-ligi (yalnız öğrenci). Satırlarda yalnız görünen ad ("Elif K.") ve sayı var.
+export interface OkurLigiSatiri {
+  sira: number;
+  ad: string;
+  kitapSayisi: number;
+  benim: boolean;
+}
+
+export interface OkurLigi {
+  ay: string; // "Aralık"
+  yil: number;
+  kalanGun: number; // ayın son gününe kaç gün var (son gün 0)
+  katiliyorum: boolean;
+  gorunenAdim: string | null; // "Elif K." (profil eksikse null)
+  siralama: OkurLigiSatiri[]; // en çok 10
+  benimSatirim: OkurLigiSatiri | null; // ilk 10'un dışındaysam
+  ilk3IcinGereken: number | null; // ilk 3'teysem ya da katılmıyorsam null
+  gecenAy: { ay: string; yil: number; ilkUc: OkurLigiSatiri[] };
 }
 
 // GET /secenekler (girişsiz): Profilim'deki seçim kutularının listeleri. Liste sunucuda

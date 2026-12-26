@@ -45,6 +45,8 @@ export function Duzen() {
             </NavLink>
             {/* Hesabım yalnız öğrenciye; kütüphanecinin sayfası panel */}
             {kullanici?.rol === 'uye' && <NavLink to="/hesabim">Hesabım</NavLink>}
+            {/* Okur Ligi yalnız öğrenciye (sunucu da yalnız üyeye açık) */}
+            {kullanici?.rol === 'uye' && <NavLink to="/okur-ligi">Okur Ligi</NavLink>}
             {kullanici?.rol === 'kutuphaneci' && <NavLink to="/kutuphaneci">Kütüphaneci Paneli</NavLink>}
           </nav>
           <div className="nav-oturum">
