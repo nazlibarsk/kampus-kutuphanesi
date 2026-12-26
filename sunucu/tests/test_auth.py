@@ -3,7 +3,10 @@
 Öğrenci, öğrenci numarasıyla kaydolur: `kullaniciAdi` tam 6 rakam, 0 ile başlamaz.
 """
 
+from sqlalchemy import select
+
 from app.guvenlik import token_dogrula
+from app.orm_modeller import KullaniciDB
 
 NUMARA = "260003"
 
@@ -17,6 +20,20 @@ def test_kayit_basarili_201(client):
     # Cevapta şifre ya da şifre özeti ASLA yer almaz.
     assert "sifre" not in kullanici
     assert "sifreOzeti" not in kullanici
+
+
+def test_kayit_sifreyi_bcrypt_ozeti_olarak_saklar(client, test_db_session_fabrikasi):
+    # Ödev O1: şifre düz metin değil, bcrypt özeti olarak saklanır.
+    sifre = "gizli-sifre-1"
+    assert client.post("/auth/kayit", json={"kullaniciAdi": NUMARA, "sifre": sifre}).status_code == 201
+    with test_db_session_fabrikasi() as db:
+        kullanici = db.execute(
+            select(KullaniciDB).where(KullaniciDB.kullanici_adi == NUMARA)
+        ).scalar_one()
+        ozet = kullanici.sifre_ozeti
+    assert ozet.startswith("$2b$")
+    assert ozet != sifre
+    assert sifre not in ozet
 
 
 def test_kayit_rol_gonderilse_de_uye(client):

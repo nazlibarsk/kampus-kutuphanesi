@@ -75,6 +75,22 @@ def test_sayfalama_boyut_2(client, kutuphaneci_token):
     assert len(sayfa2) == 1  # boyut'tan kısa: son sayfa
 
 
+def test_kategori_sayfa_ve_boyut_ayni_istekte(client, kutuphaneci_token):
+    # Ödev Z1: filtre ve sayfalama birlikte. Romanlar 1, 3, 5; bilim kitapları araya girer.
+    for isbn, kategori in (("1", "Roman"), ("2", "Bilim"), ("3", "Roman"),
+                           ("4", "Bilim"), ("5", "Roman")):
+        _kitap_ekle(client, kutuphaneci_token, isbn=isbn, kategori=kategori)
+    sayfa1 = client.get("/kitaplar", params={"kategori": "Roman", "sayfa": 1, "boyut": 2})
+    sayfa2 = client.get("/kitaplar", params={"kategori": "Roman", "sayfa": 2, "boyut": 2})
+    sayfa3 = client.get("/kitaplar", params={"kategori": "Roman", "sayfa": 3, "boyut": 2})
+    assert sayfa1.status_code == sayfa2.status_code == sayfa3.status_code == 200
+    ilk_iki = [k["isbn"] for k in sayfa1.json()]
+    son = [k["isbn"] for k in sayfa2.json()]
+    assert len(ilk_iki) == 2 and len(son) == 1  # 3 roman: 2 + 1
+    assert sorted(ilk_iki + son) == ["1", "3", "5"]  # yalnız romanlar, tekrar yok
+    assert sayfa3.json() == []
+
+
 def test_sayfalama_gecersiz_parametre_422(client):
     assert client.get("/kitaplar", params={"sayfa": 0}).status_code == 422
     assert client.get("/kitaplar", params={"boyut": 101}).status_code == 422

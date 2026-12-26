@@ -54,6 +54,20 @@ def test_iade_ilk_sirayi_hazir_yapar_ikinci_bekler(client, kutuphaneci_token, uy
     assert _rezervasyon_durumu(client, uye2_token, rez2["id"]) == "bekliyor"
 
 
+def test_hazir_varken_ikinci_rezervasyon_409(client, kutuphaneci_token, uye_token, uye2_token):
+    # Ödev Z6: aynı kitapta ikinci aktif rezervasyon olmaz; hazır da aktif sayılır.
+    kitap, _, odunc, rez1, _ = _sirali_kitap(client, kutuphaneci_token, uye_token, uye2_token)
+    _iade_al(client, kutuphaneci_token, odunc["id"])
+    assert _rezervasyon_durumu(client, uye_token, rez1["id"]) == "hazir"
+
+    ikinci = _rezerve_et(client, uye_token, kitap["id"])
+    assert ikinci.status_code == 409
+    assert ikinci.json()["detail"] == "Zaten sıradasınız"
+    # Yeni kayıt açılmadı: üyenin bu kitaptaki tek rezervasyonu hâlâ hazır olanı.
+    benim = client.get("/rezervasyonlar/benim", headers=_baslik(uye_token)).json()
+    assert [r["id"] for r in benim if r["kitapId"] == kitap["id"]] == [rez1["id"]]
+
+
 def test_bekleyen_yoksa_iade_kimseye_ayirmaz(client, kutuphaneci_token, _tohum_kullanicilar):
     _, uye1, _ = _tohum_kullanicilar
     _, nusha, odunc = _oduncteki_kitap(client, kutuphaneci_token, uye1.id)
