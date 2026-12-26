@@ -18,6 +18,7 @@ from sqlalchemy.orm import sessionmaker  # noqa: E402
 from sqlalchemy.pool import StaticPool  # noqa: E402
 
 from app.guvenlik import sifre_ozetle, token_uret  # noqa: E402
+from app.hiz_siniri import hiz_siniri_deposu  # noqa: E402
 from app.main import app  # noqa: E402
 from app.orm_modeller import KullaniciDB  # noqa: E402
 from app.veritabani import (  # noqa: E402
@@ -27,6 +28,15 @@ from app.veritabani import (  # noqa: E402
     sqlite_yabanci_anahtar_ac,
     sqlite_yazma_kilidi_uygula,
 )
+
+
+@pytest.fixture(autouse=True)
+def _hiz_siniri_sifirla():
+    """Giriş hız sınırı sayacı bellekte, modül düzeyinde tutulur (E3): bir testin denemeleri
+    ötekine taşınmasın diye her test boş sayaçla başlar (ders hafta12 testleri de temizler)."""
+    hiz_siniri_deposu.clear()
+    yield
+    hiz_siniri_deposu.clear()
 
 
 @pytest.fixture

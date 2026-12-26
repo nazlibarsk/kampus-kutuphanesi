@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 
 from app.bagimliliklar import get_current_kutuphaneci
 from app.guvenlik import sifre_cok_uzun_mu, sifre_dogrula, sifre_ozetle, token_uret
+from app.hiz_siniri import hiz_sinirlayici
 from app.modeller import GeciciSifreIstegi, Kullanici, KullaniciKayit, Token
 from app.orm_modeller import KullaniciDB
 from app.veritabani import get_db
@@ -56,12 +57,14 @@ def auth_kayit(veri: KullaniciKayit, db: Session = Depends(get_db)) -> Kullanici
 def auth_token(
     form_verisi: OAuth2PasswordRequestForm = Depends(),
     db: Session = Depends(get_db),
+    _: None = Depends(hiz_sinirlayici),
 ) -> Token:
     """Giriş: form-encoded `username`/`password` alır, doğruysa JWT döner.
 
     `username` öğrencide öğrenci numarası, personelde e-posta adresidir.
     Kullanıcı adı da şifre de yanlış olsa AYNI 401 mesajı döner; böylece
     hangi kullanıcı adlarının kayıtlı olduğu dışarıdan anlaşılamaz.
+    Aynı IP + kullanıcı adıyla dakikada 5'ten fazla deneme 429 (E3, `hiz_sinirlayici`).
     """
     kimlik_dogrulama_hatasi = HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,

@@ -6,6 +6,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 
 from app import orm_modeller  # noqa: F401  (ORM modellerinin Base'e kaydı için)
+from app.guvenlik_basliklari import GuvenlikBasliklariMiddleware
 from app.hata_isleyici import dogrulama_hatasi_isleyici
 from app.rotalar import (
     auth,
@@ -40,6 +41,11 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+# E3 (ders hafta12): her cevaba güvenlik başlıkları. Starlette'te SON eklenen middleware en
+# dıştadır; CORS'tan sonra eklendiği için CORS'un ürettiği cevaplar (ön kontrol dahil) da
+# başlıkları alır.
+app.add_middleware(GuvenlikBasliklariMiddleware)
 
 
 @app.get("/")

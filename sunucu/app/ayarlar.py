@@ -20,6 +20,9 @@ class Ayarlar(BaseSettings):
     # Testler bunu VERITABANI_YOLU ortam değişkeniyle ":memory:" yapar;
     # böylece gerçek kutuphane.db'ye hiç dokunulmaz (ders: hafta14).
     veritabani_yolu: str = "kutuphane.db"
+    # Giriş hız sınırı (E3, ders hafta12): aynı IP + kullanıcı adıyla pencere başına en çok bu kadar deneme
+    hiz_siniri_max_deneme: int = 5
+    hiz_siniri_pencere_saniye: int = 60
 
 
 @lru_cache
