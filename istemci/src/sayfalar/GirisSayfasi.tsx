@@ -5,7 +5,7 @@ import { useProfil } from '../hooks/useProfil.ts';
 import { guvenliHedef } from '../yonlendirme.ts';
 import { OKUL_NO_HATASI, OKUL_NO_IPUCU, OKUL_NO_UZUNLUGU, okulNumarasiGecerliMi } from '../okulNumarasi.ts';
 import { EPOSTA_HATASI, epostaGecerliMi } from '../eposta.ts';
-import { ApiHatasi } from '../api/istemci.ts';
+import { ApiHatasi, hataMetni } from '../api/istemci.ts';
 import type { Rol } from '../tipler.ts';
 import { Yukleniyor } from '../bilesenler/Yukleniyor.tsx';
 import { OturumKarti, type OturumRengi } from '../bilesenler/OturumKarti.tsx';
@@ -125,6 +125,9 @@ export function GirisSayfasi() {
       setYeniGiris(false);
       if (e instanceof ApiHatasi && e.status === 401) {
         setHata(tur === 'uye' ? 'Öğrenci numarası ya da şifre hatalı.' : 'E-posta ya da şifre hatalı.');
+      } else if (e instanceof ApiHatasi && e.status === 429) {
+        // E3 hız sınırı: aynı hesaba dakikada 5'ten fazla deneme. Sunucunun mesajı (noktalı) gösterilir.
+        setHata(hataMetni(e));
       } else if (e instanceof ApiHatasi) {
         setHata('Giriş yapılırken bir hata oluştu. Tekrar dene.');
       } else {
