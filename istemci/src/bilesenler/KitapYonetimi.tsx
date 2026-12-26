@@ -31,8 +31,8 @@ interface KitapYonetimiProps {
 
 // Kitap detayında YALNIZ kütüphaneciye görünen kutu (ödev §1.1: kitap ve nüsha
 // ekler, düzenler, siler). Kitabı düzenle / sil, nüsha ekle, nüsha başına
-// "Barkodu düzelt" / "Kayıp yap" / "Rafa koy" / "Sil". Ödünçteki nüshanın düğmeleri kapalı,
-// ayrılmış nüshanın barkodu değiştirilemez (sunucu da 409).
+// "Barkodu düzelt" / "Kayıp yap" / "Rafa koy" / "Sil". Barkod her nüshada düzeltilir (ödünç ve
+// ayırma nüsha kimliğine bağlı, aynen kalır); ödünçteki nüshanın öteki düğmeleri kapalı (sunucu da 409).
 export function KitapYonetimi({ kitap, katalogAdresi, onMesaj, onDegisti }: KitapYonetimiProps) {
   const { token, oturumSuresiDoldu } = useOturum();
   const navigate = useNavigate();
@@ -129,7 +129,16 @@ export function KitapYonetimi({ kitap, katalogAdresi, onMesaj, onDegisti }: Kita
     try {
       const sonuc = await nushaGuncelle(nusha.id, { barkod: temiz }, token);
       setDuzeltilenId(null);
-      onMesaj({ tur: 'basari', metin: `${nusha.barkod} barkodu ${sonuc.barkod} olarak düzeltildi.` });
+      // Ödünçteki ya da ayrılmış nüshada kayıt aynen kalır; öğrenci ekranında yeni barkodu görür.
+      const ek = nusha.durum === 'oduncte' || nusha.ayrildi ? " Öğrenci Hesabım'da yeni barkodu görür." : '';
+      // Sunucu boşluğu siler, harfi büyütür: "b006-1" yazılırsa barkod aynı kalır.
+      onMesaj({
+        tur: 'basari',
+        metin:
+          sonuc.barkod === nusha.barkod
+            ? `${nusha.barkod} barkodu değişmedi.`
+            : `${nusha.barkod} barkodu ${sonuc.barkod} olarak düzeltildi.${ek}`,
+      });
       onDegisti();
     } catch (e) {
       if (e instanceof ApiHatasi && e.status === 401) {
@@ -284,7 +293,7 @@ export function KitapYonetimi({ kitap, katalogAdresi, onMesaj, onDegisti }: Kita
                         <button
                           type="button"
                           className="ikincil"
-                          disabled={islemSuruyor || oduncte || nusha.ayrildi || duzeltiliyor}
+                          disabled={islemSuruyor || duzeltiliyor}
                           onClick={() => barkodDuzeltmeyiAc(nusha)}
                         >
                           Barkodu düzelt
@@ -314,10 +323,7 @@ export function KitapYonetimi({ kitap, katalogAdresi, onMesaj, onDegisti }: Kita
         </div>
       )}
       {kitap.nushalar.some((nusha) => nusha.durum === 'oduncte') && (
-        <p>Ödünçteki nüsha değiştirilemez ve silinemez; önce iade alınmalı.</p>
-      )}
-      {kitap.nushalar.some((nusha) => nusha.ayrildi) && (
-        <p>Sıradaki öğrenciye ayrılmış nüshanın barkodu değiştirilemez.</p>
+        <p>Ödünçteki nüshanın yalnız barkodu düzeltilir; kayıp yapmak ve silmek için önce iade alınmalı.</p>
       )}
       {kitap.nushalar.length > 0 && (
         <p>Ödünç ya da rezervasyon geçmişi olan nüsha silinemez; kayıp olarak işaretlenir.</p>
