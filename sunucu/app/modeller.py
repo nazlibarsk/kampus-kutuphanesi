@@ -188,6 +188,7 @@ class OkumaOzeti(KamelModel):
     kalan_gun: int  # ayın son gününe kaç gün var (son gün 0; Okur Ligi'yle aynı)
     aylik_hedef: int | None  # boşsa hedef yok
     bu_ay_okunan: int  # Okur Ligi'nin sayım kuralı (ay_sayimi), lige katılmayanda da
+    bu_yil_okunan: int  # aynı kural, bu takvim yılı (`yil`): yılda alınan farklı kitap
     rozetler: list[Rozet]
 
 

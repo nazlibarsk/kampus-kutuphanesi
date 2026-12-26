@@ -585,11 +585,16 @@ class Depo:
     def okuma_ozeti(self, kullanici: KullaniciDB, simdi: datetime | None = None) -> OkumaOzeti:
         """Bu ayın hedefi ve okunan sayısı, dört rozet. Hiçbiri saklanmaz, ödünçlerden hesaplanır.
         Bu ay okunan: Okur Ligi'nin `_lig_oduncleri` + `ay_sayimi`'yla (kural ikinci kez yazılmaz);
-        lige katılmayan öğrencide de çalışır (katılım yalnız sıralamaya girmeyi belirler)."""
+        lige katılmayan öğrencide de çalışır (katılım yalnız sıralamaya girmeyi belirler).
+        Bu yıl okunan: aynı fonksiyon, aralık 1 Ocak - sonraki 1 Ocak (aynı kitap iki ayda alınsa da 1)."""
         simdi = simdi or turkiye_simdi()
         bugun = simdi.date()
         bu_ay = ay_basi(bugun)
-        sayim = ay_sayimi(self._lig_oduncleri([kullanici.id], bu_ay), bu_ay, sonraki_ay_basi(bu_ay))
+        yil_basi = date(bugun.year, 1, 1)
+        # Yılın ödünçleri bir kez okunur; ay da yıl da ay_sayimi'yla sayılır, yalnız aralık farklı.
+        oduncler = self._lig_oduncleri([kullanici.id], yil_basi)
+        sayim = ay_sayimi(oduncler, bu_ay, sonraki_ay_basi(bu_ay))
+        yil_sayimi = ay_sayimi(oduncler, yil_basi, date(bugun.year + 1, 1, 1))
 
         stmt = (
             select(NushaDB.kitap_id, KitapDB.kategori, OduncDB.alis_tarihi,
@@ -605,6 +610,7 @@ class Depo:
             kalan_gun=(sonraki_ay_basi(bugun) - bugun).days - 1,
             aylik_hedef=kullanici.aylik_hedef,
             bu_ay_okunan=sayim[0].kitap_sayisi if sayim else 0,
+            bu_yil_okunan=yil_sayimi[0].kitap_sayisi if yil_sayimi else 0,
             rozetler=[
                 Rozet(kod=r.kod, ad=r.ad, kazanildi=r.kazanildi, sayi=r.sayi, gereken=r.gereken)
                 for r in rozetler

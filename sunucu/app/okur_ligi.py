@@ -82,7 +82,8 @@ class OkurSayisi:
 
 
 def ay_sayimi(oduncler: list[OduncOzeti], baslangic: date, bitis: date) -> list[OkurSayisi]:
-    """[baslangic, bitis) ayında alınan ödünçlerden kişi başına sayım; sıralı döner
+    """[baslangic, bitis) aralığında (bir ay; okuma özetinde bir yıl da) alınan ödünçlerden kişi
+    başına sayım: aralıkta alınan her FARKLI kitap 1, aynı gün iade sayılmaz. Sıralı döner
     (çok kitap önde, eşitse önce ulaşan, o da eşitse küçük kimlik)."""
     alt = baslangic.isoformat()
     ust = bitis.isoformat()

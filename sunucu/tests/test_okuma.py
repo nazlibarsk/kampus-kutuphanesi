@@ -190,3 +190,61 @@ def test_baskasinin_oduncleri_sayilmaz(test_db_session_fabrikasi):
         ozet = _ozet(db, elif_)
         assert ozet.bu_ay_okunan == 0
         assert all(r.sayi == 0 for r in ozet.rozetler)
+
+
+# --- Yıllık toplam (aynı sayım fonksiyonu, yıl aralığıyla) -----------------------
+
+
+def test_bu_yil_farkli_kitaplar_sayilir(test_db_session_fabrikasi):
+    with test_db_session_fabrikasi() as db:
+        ogrenci = _ogrenci(db, "260001", "Elif Kaya", siralamada=False)  # lige katılmamış
+        n = _kitaplar(db, 4)
+        _odunc(db, n[0], ogrenci, datetime(2026, 2, 3, 10), datetime(2026, 2, 10, 10))
+        _odunc(db, n[1], ogrenci, datetime(2026, 6, 3, 10), datetime(2026, 6, 10, 10))
+        _odunc(db, n[2], ogrenci, _gun(10))  # aktif ödünç de sayılır
+        ozet = _ozet(db, ogrenci)
+        assert (ozet.yil, ozet.bu_yil_okunan, ozet.bu_ay_okunan) == (2026, 3, 1)
+
+
+def test_iki_ayri_ayda_ayni_kitap_yilda_bir(test_db_session_fabrikasi):
+    with test_db_session_fabrikasi() as db:
+        ogrenci = _ogrenci(db, "260001", "Elif Kaya")
+        n = _kitaplar(db, 2)
+        _odunc(db, n[0], ogrenci, datetime(2026, 3, 3, 10), datetime(2026, 3, 10, 10))
+        _odunc(db, n[0], ogrenci, datetime(2026, 9, 3, 10), datetime(2026, 9, 10, 10))
+        _odunc(db, n[0], ogrenci, _gun(5), _gun(8))  # aynı kitap bu ay üçüncü kez
+        ozet = _ozet(db, ogrenci)
+        assert ozet.bu_yil_okunan == 1
+        assert ozet.bu_ay_okunan == 1  # bu ayın sayımında yine sayılır
+
+
+def test_yil_siniri_31_aralik_1_ocak(test_db_session_fabrikasi):
+    with test_db_session_fabrikasi() as db:
+        ogrenci = _ogrenci(db, "260001", "Elif Kaya")
+        n = _kitaplar(db, 3)
+        _odunc(db, n[0], ogrenci, datetime(2025, 12, 31, 23, 50), datetime(2026, 1, 5, 10))  # geçen yıl
+        _odunc(db, n[1], ogrenci, datetime(2026, 1, 1, 0, 5), datetime(2026, 1, 5, 10))  # bu yılın ilk dakikaları
+        _odunc(db, n[2], ogrenci, datetime(2026, 12, 31, 22, 0))  # yılın son günü, aktif
+        db.commit()
+        depo = Depo(db)
+        assert depo.okuma_ozeti(ogrenci, datetime(2026, 12, 31, 23, 0)).bu_yil_okunan == 2
+        # Ertesi gün yeni yıl: 2026'nın ödünçleri artık sayılmaz
+        yeni_yil = depo.okuma_ozeti(ogrenci, datetime(2027, 1, 1, 8, 0))
+        assert (yeni_yil.yil, yeni_yil.bu_yil_okunan) == (2027, 0)
+        # Geçen yılın son günü bakılınca 31 Aralık 2025'teki sayılır, 1 Ocak 2026'daki sayılmaz
+        assert depo.okuma_ozeti(ogrenci, datetime(2025, 12, 31, 23, 55)).bu_yil_okunan == 1
+
+
+def test_ayni_gun_iade_yilda_sayilmaz(test_db_session_fabrikasi):
+    with test_db_session_fabrikasi() as db:
+        ogrenci = _ogrenci(db, "260001", "Elif Kaya")
+        n = _kitaplar(db, 2)
+        _odunc(db, n[0], ogrenci, datetime(2026, 4, 3, 9), datetime(2026, 4, 3, 17))  # aynı gün
+        _odunc(db, n[1], ogrenci, datetime(2026, 4, 3, 9), datetime(2026, 4, 4, 9))  # ertesi gün: sayılır
+        assert _ozet(db, ogrenci).bu_yil_okunan == 1
+
+
+def test_bu_yil_okunan_uc_noktada(client, uye_token):
+    cevap = client.get("/okuma", headers=_baslik(uye_token)).json()
+    assert cevap["buYilOkunan"] == 0
+    assert isinstance(cevap["yil"], int)
