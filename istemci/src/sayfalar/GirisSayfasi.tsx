@@ -166,7 +166,7 @@ export function GirisSayfasi() {
         <h2>
           <SiteAdi renkli ek="'e" /> hoş geldin
         </h2>
-        <p className="giris-secim-alt">{SITE_SLOGANI} Devam etmek için giriş türünüzü seçin.</p>
+        <p className="giris-secim-alt">{SITE_SLOGANI} Devam etmek için giriş türünü seç.</p>
         {mesajlar}
         <div className="giris-turleri">
           {(['uye', 'kutuphaneci'] as const).map((rol) => (
@@ -185,7 +185,7 @@ export function GirisSayfasi() {
         <p className="giris-secim-alt">
           Hesabın yok mu?{' '}
           <Link to="/kayit" state={kayitDurumu}>
-            Öğrenci kaydı oluşturun
+            Öğrenci kaydı oluştur
           </Link>
         </p>
       </section>
@@ -254,7 +254,7 @@ export function GirisSayfasi() {
           <p className="oturum-alt">
             Hesabın yok mu?{' '}
             <Link to="/kayit" state={kayitDurumu}>
-              Kayıt olun
+              Kayıt ol
             </Link>
           </p>
         ) : (
