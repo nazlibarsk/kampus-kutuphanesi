@@ -75,12 +75,14 @@ ve nüsha ekler, kitabı barkodla ödünç verir ve iade alır, gecikmiş ödün
   çalıştıran uvicorn ve giriş formunu okuyan python-multipart.
 - Testler: pytest + httpx (FastAPI TestClient httpx'e ihtiyaç duyar).
 - Ön yüz: React 19, TypeScript, Vite, `react-router` 8, düz CSS.
+- İsteğe bağlı dağıtım (E2): Docker, docker compose, nginx.
 
 **Klasörler**
 
 ```
-sunucu/   FastAPI uygulaması (app/) ve testler (tests/)
-istemci/  React uygulaması (src/)
+sunucu/              FastAPI uygulaması (app/), testler (tests/) ve Dockerfile
+istemci/             React uygulaması (src/), Dockerfile ve nginx.conf
+docker-compose.yml   E2: ikisini tek komutla çalıştırır
 ```
 
 ## Sıfırdan kurulum (Windows)
@@ -90,6 +92,7 @@ Gerekenler:
 - **Python 3.12**
 - **Node.js 24 LTS** (en az 24.13.0) ve npm
 - Git
+- Docker Desktop yalnız E2 (docker compose) için gerekir. Aşağıdaki normal kurulumda kullanılmaz.
 
 Komutlar PowerShell içindir. Depoyu klonlayıp proje klasörüne girin:
 
@@ -284,6 +287,59 @@ Tohum verisinde Tutunamayanlar'ın tek nüshası (`B001-1`) 260002'de, 260001 de
 
 **Testler:** `python -m pytest -q tests/test_ws_bildirim.py` (15 test).
 
+### E2: docker compose ile dağıtım
+
+Tek komutla üç parça ayağa kalkar: sunucu (FastAPI), nginx'in sunduğu derlenmiş istemci ve veritabanının durduğu kalıcı
+hacim (volume). Python ya da Node kurmak gerekmez, Docker Desktop yeter.
+
+1. Docker Desktop'ı açın.
+2. `sunucu/.env` dosyası gerekir (normal kurulumdaki 2. adımla aynı dosya; varsa bu adımı atlayın, `copy` üzerine
+   yazar). Yoksa oluşturun; Python kurulu değilse anahtarı Docker'la üretebilirsiniz:
+
+   ```powershell
+   copy sunucu\.env.example sunucu\.env
+   docker run --rm python:3.12-slim python -c "import secrets; print(secrets.token_urlsafe(32))"
+   ```
+
+   Çıkan değeri `sunucu\.env` içinde `SECRET_KEY=` satırına yapıştırın.
+3. Normal yoldan çalışan sunucu ve `npm run dev` açıksa kapatın (aynı portları kullanırlar).
+4. Proje kökünde:
+
+   ```powershell
+   docker compose up --build
+   ```
+
+   İlk derleme, imajlar ve paketler indirildiği için birkaç dakika sürebilir.
+5. Tarayıcıda `http://localhost:5173` açın. Hesaplar "Hızlı deneme"dekilerle aynı. API `http://127.0.0.1:8000`,
+   belgeler `http://127.0.0.1:8000/docs`.
+
+**Neler denenebilir?**
+
+- Giriş, katalog, sayfa yenileme (ör. Hesabım'dayken F5): normal kurulumdaki gibi çalışır.
+- E1 bildirimi: yukarıdaki E1 adımları aynen geçerlidir (öğrenci 260001, kütüphaneci `B001-1`'i iade alır).
+- **Veri kalıcı:** pencerede Ctrl+C ya da başka bir pencerede `docker compose down`, sonra yeniden `docker compose up`.
+  Sunucu kaydında "tohumlama ATLANDI" görünür; iadeler ve rezervasyonlar yerinde durur.
+- **Sıfırdan başlamak:** `docker compose down -v` hacmi de siler. Sonraki `docker compose up` örnek veriyi yeniden yükler.
+- **`.env` yoksa:** sunucu "HATA: SECRET_KEY yok. sunucu/.env dosyasi bulunamadi …" yazıp kapanır, istemci başlamaz.
+
+**Nasıl çalışır?**
+
+- `sunucu/Dockerfile`: `python:3.12-slim` üzerine `requirements.txt` kurulur (test paketleri girmez). Uygulama root
+  olmayan bir kullanıcıyla, `--reload` olmadan çalışır. Saat dilimi Türkiye'dir (`TZ=Europe/Istanbul`). Her açılışta önce
+  `python -m app.tohum` çalışır; veritabanında veri varsa hiçbir şeyi silmeden atlar.
+- `istemci/Dockerfile` iki aşamalıdır: `node:24-alpine` içinde `npm ci` ve `npm run build`; sonra yalnız derlenmiş
+  `dist/` dosyaları `nginx:1.30-alpine` imajına kopyalanır. Node ve kaynak kod son imaja girmez.
+- `istemci/nginx.conf`: nginx yalnız derlenmiş dosyaları sunar. `/hesabim` gibi bir yol yenilenince `index.html` döner,
+  yolu React Router çözer. Tarayıcı API'ye normal kurulumdaki gibi doğrudan `http://127.0.0.1:8000`'den gider
+  (`TABAN_URL`); bu yüzden uygulama kodu değişmedi.
+- `docker-compose.yml`:
+  - `SECRET_KEY` çalışırken `sunucu/.env`'den okunur (`env_file`); imaja ve depoya yazılmaz.
+  - Veritabanı `veri` adlı hacimdedir (`/uygulama/veri/kutuphane.db`). Normal kurulumdaki `sunucu/kutuphane.db` ile
+    ilgisi yoktur, ona dokunmaz.
+  - Portlar yalnız bu bilgisayara açılır (`127.0.0.1:5173` → nginx, `127.0.0.1:8000` → sunucu).
+  - İstemci, sunucu hazır olunca (sağlık denetimi) başlar.
+- `.dockerignore` dosyaları `.env`, `*.db`, `.venv`, `node_modules` ve testlerin imaja girmesini engeller.
+
 ### E4: Katalog metin araması
 
 **Tarayıcıda (giriş gerekmez):**
@@ -368,9 +424,12 @@ arama kutusu da 100 karakterden fazlasını yazdırmaz.
 - **Okur Ligi, okuma hedefi ve rozetler:**
   - Her istekte ödünçlerden hesaplanır; yalnız katılım ve aylık hedef saklanır.
   - Geçen ayın sıralaması da bugünkü katılımcılarla hesaplanır.
-  - Tarihler saat dilimsiz saklandığı için sunucunun Türkiye saatinde çalıştığı varsayılır.
+  - Tarihler saat dilimsiz saklandığı için sunucunun Türkiye saatinde çalıştığı varsayılır (Docker'da
+    `TZ=Europe/Istanbul` ile sağlanır).
 - **Hız sınırı tek süreçte, bellekte tutulur.** Sunucu yeniden başlayınca sıfırlanır; çok farklı IP'den yapılan
   dağıtık deneme bu yöntemle durmaz. `Strict-Transport-Security` yalnız HTTPS'te etkilidir, yerelde bir şey değiştirmez.
+  Docker'da sunucu bütün istekleri Docker ağının adresinden (ör. `172.18.0.1`) görür; sayaç orada pratikte yalnız
+  kullanıcı adına göre çalışır.
 - **Token tarayıcıda `localStorage`'da saklanır.** Sayfa yenilenince oturum korunsun diye böyle yapıldı. React metni
   kaçışlı basar ve `dangerouslySetInnerHTML` kullanılmaz, ama XSS riski raporda belirtildi.
 - **Kategoriler ön yüzde sabit bir listedir** (`istemci/src/kategoriler.ts`). `/docs`'tan listede olmayan kategoriyle
@@ -382,4 +441,7 @@ arama kutusu da 100 karakterden fazlasını yazdırmaz.
 - **`npm audit`:** `react-router` 8.3.1 ve `source-map-js` için yüksek önemli uyarılar var. Ders kodunun sürümlerinde
   kalındı ve `npm audit fix` çalıştırılmadı. `react-router` açıklarının çoğu sunucu tarafı render'la ilgili; projede
   SSR yok. `source-map-js` yalnız derleme aracı.
-- **Ek puanlardan E2 (Docker/CI) bilinçli olarak yapılmadı.** E1, E3, E4 ve E5 yapıldı (yukarıda).
+- **E2 (docker compose) yerel deneme içindir.**
+  - HTTPS yok. nginx yalnız siteyi sunar, API'yi aktarmaz; tarayıcı API'ye `127.0.0.1:8000`'den gider.
+  - Docker'daki veritabanı (hacim) normal kurulumdaki `sunucu/kutuphane.db`'den ayrıdır; ikisi birbirini görmez.
+- Ödevdeki beş ek puan maddesinin hepsi (E1–E5) yapıldı (yukarıda).
