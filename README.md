@@ -51,7 +51,7 @@ ve nüsha ekler, kitabı barkodla ödünç verir ve iade alır, gecikmiş ödün
 - İade edilen nüsha rafa döner. Kitabı sırada bekleyen varsa nüsha sıradaki ilk kişiye ayrılır.
 - Bir üyenin aynı kitapta tek aktif rezervasyonu olur.
 
-**Ödevin ötesindeki özellikler** (her biri birer cümle; kuralları raporda)
+**Ödevin ötesindeki özellikler**
 
 - **Profilim:** öğrenci ad soyad, fakülte, bölüm, sınıf ve e-postasını doldurur; profili eksik öğrenci ödünç alamaz,
   rezervasyon yapamaz.
@@ -91,7 +91,14 @@ Gerekenler:
 - **Node.js 24 LTS** (en az 24.13.0) ve npm
 - Git
 
-Komutlar PowerShell içindir. Depoyu klonlayıp proje klasörüne girin.
+Komutlar PowerShell içindir. Depoyu klonlayıp proje klasörüne girin:
+
+```powershell
+git clone https://github.com/nazlibarsk/kampus-kutuphanesi.git
+cd kampus-kutuphanesi
+```
+
+Depo özeldir; klonlamak için GitHub'da depoya erişim izniniz olmalı.
 
 ### 1. Arka uç
 
@@ -247,8 +254,6 @@ npm run build
 | `GET /okuma` | üye | Kendi okuma özetim: aylık hedef, bu ay ve bu yıl okunan, dört rozet |
 | `PUT /okuma/hedef` | üye | Aylık hedefi koy ya da değiştir (1-20), `null` ile kaldır |
 | `WS /ws/bildirimler` | üye | Canlı bildirim (E1, WebSocket). Token ilk mesajla gelir, adrese yazılmaz |
-
-Ödevin tablosunda (§1.5) olmayan uç noktalar da var. Bunların gerekçeleri raporda yazılı.
 
 ## Ek puanlar nasıl denenir?
 
