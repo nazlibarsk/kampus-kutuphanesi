@@ -161,3 +161,9 @@ export interface OkumaOzeti {
   buYilOkunan: number; // aynı kural, bu takvim yılı (yil): yılda alınan farklı kitap
   rozetler: Rozet[];
 }
+
+// E1 canlı bildirim (WebSocket /ws/bildirimler): sunucudan gelen mesajlar, `tip` alanıyla ayrılır.
+// "baglandi": kimlik kabul edildi; "rezervasyon_hazir": rezervasyonun hazır, nüsha sana ayrıldı.
+export type BildirimMesaji =
+  | { tip: 'baglandi' }
+  | { tip: 'rezervasyon_hazir'; rezervasyonId: number; kitapBaslik: string };

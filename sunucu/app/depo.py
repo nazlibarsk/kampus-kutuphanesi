@@ -7,6 +7,7 @@ Kayıt değiştiren metotlar hata durumunda burada HTTPException fırlatır
 
 import random
 from datetime import date, datetime, timedelta
+from typing import NamedTuple
 
 from fastapi import HTTPException
 from sqlalchemy import String, func, or_, select
@@ -62,11 +63,22 @@ EN_FAZLA_AKTIF_ODUNC = 3  # Z5
 AKTIF_REZERVASYON_DURUMLARI = ("bekliyor", "hazir")
 
 
+class HazirOlan(NamedTuple):
+    """Bu istekte `hazir`'a geçen bir rezervasyon: canlı bildirim (E1) kime ve hangi kitap için gidecek."""
+
+    kullanici_id: int
+    rezervasyon_id: int
+    kitap_baslik: str
+
+
 class Depo:
     """Kayıtları bir SQLAlchemy `Session`'ı üzerinden yönetir."""
 
     def __init__(self, db: Session) -> None:
         self.db = db
+        # Bu istekte sıradakine ayrılan rezervasyonlar. Rota, işlem commit'le bittikten SONRA
+        # bunları WebSocket'le bildirir; hata çıkarsa rota hiç bildirmez (Depo her istekte yenidir).
+        self.yeni_hazirlar: list[HazirOlan] = []
 
     # -- Kitap ---------------------------------------------------------------
 
@@ -372,6 +384,7 @@ class Depo:
         if ilk is not None:
             ilk.durum = "hazir"
             ilk.nusha_id = nusha_db.id
+            self.yeni_hazirlar.append(HazirOlan(ilk.kullanici_id, ilk.id, nusha_db.kitap.baslik))
         return ilk
 
     def _ayirmayi_geri_al(self, nusha_db: NushaDB) -> None:

@@ -11,6 +11,7 @@ from app.bagimliliklar import get_current_kutuphaneci, get_current_user, get_dep
 from app.depo import Depo
 from app.modeller import IadeSonucu, Odunc, OduncOlustur
 from app.orm_modeller import KullaniciDB
+from app.ws.bildirim import hazir_bildir
 
 router = APIRouter(prefix="/oduncler", tags=["oduncler"])
 
@@ -40,8 +41,11 @@ def odunc_olustur(
     _: KullaniciDB = Depends(get_current_kutuphaneci),
     depo: Depo = Depends(get_depo),
 ) -> Odunc:
-    """Kütüphaneci bir nüshayı bir üyeye ödünç verir (404 / 422 / 409 Depo'dan gelir)."""
-    return depo.odunc_ver(veri)
+    """Kütüphaneci bir nüshayı bir üyeye ödünç verir (404 / 422 / 409 Depo'dan gelir).
+    Üye kendine ayrılan değil başka bir nüshayı aldıysa ayrılan nüsha sıradakine geçer: bildirilir."""
+    odunc = depo.odunc_ver(veri)
+    hazir_bildir(depo)
+    return odunc
 
 
 @router.post("/{odunc_id}/iade", response_model=IadeSonucu)
@@ -51,8 +55,11 @@ def iade_al(
     depo: Depo = Depends(get_depo),
 ) -> IadeSonucu:
     """Kütüphaneci iade alır (200). Olmayan ödünç 404, zaten iade edilmiş 409.
-    Kitabı bekleyen varsa nüsha sıradaki ilk kişiye ayrılır; `ayrilanOgrenciNo` onun numarası."""
-    return depo.iade_al(odunc_id)
+    Kitabı bekleyen varsa nüsha sıradaki ilk kişiye ayrılır; `ayrilanOgrenciNo` onun numarası.
+    E1: kayıt commit'lendikten sonra o öğrencinin açık sekmelerine canlı bildirim gider."""
+    sonuc = depo.iade_al(odunc_id)
+    hazir_bildir(depo)
+    return sonuc
 
 
 @router.post("/{odunc_id}/uzat", response_model=Odunc)

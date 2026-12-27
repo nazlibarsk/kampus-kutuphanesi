@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import { useVeri } from '../hooks/useVeri.ts';
 import { useOturum } from '../hooks/useOturum.ts';
 import { gorunenAd, profilEksikMi, useProfil } from '../hooks/useProfil.ts';
+import { useBildirim } from '../hooks/useBildirim.ts';
 import { ODUNC_LIMITI, benimOdunclerimiGetir } from '../api/oduncler.ts';
 import { benimRezervasyonlarimiGetir, rezervasyonIptal } from '../api/rezervasyonlar.ts';
 import { ApiHatasi } from '../api/istemci.ts';
@@ -40,6 +41,7 @@ interface Mesaj {
 export function HesabimSayfasi() {
   const { kullanici, token, oturumSuresiDoldu } = useOturum();
   const { profilDurumu } = useProfil();
+  const { hazirSayaci } = useBildirim();
   const [rezervasyonYenile, setRezervasyonYenile] = useState(0); // artınca liste yeniden çekilir
   const [mesaj, setMesaj] = useState<Mesaj | null>(null); // yeniden çekmede kaybolmaz
   const [iptalSuruyor, setIptalSuruyor] = useState(false);
@@ -62,7 +64,8 @@ export function HesabimSayfasi() {
   );
   const rezervasyonlar = useVeri<Rezervasyon[]>(
     (signal) => oturumluCagri(benimRezervasyonlarimiGetir(token, signal)),
-    [token, rezervasyonYenile],
+    // hazirSayaci: canlı bildirim (E1) gelince liste kendiliğinden yeniden çekilir ("Hazır" görünür)
+    [token, rezervasyonYenile, hazirSayaci],
   );
 
   async function iptalEt(rezervasyon: Rezervasyon) {

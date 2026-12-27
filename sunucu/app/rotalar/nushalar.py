@@ -10,6 +10,7 @@ from app.bagimliliklar import get_current_kutuphaneci, get_depo
 from app.depo import Depo
 from app.modeller import Nusha, NushaGuncelle, NushaIslemSonucu, barkod_temizle
 from app.orm_modeller import KullaniciDB
+from app.ws.bildirim import hazir_bildir
 
 router = APIRouter(prefix="/nushalar", tags=["nushalar"])
 
@@ -39,8 +40,10 @@ def nusha_guncelle(
     Barkod ödünçteki ve ayrılmış nüshada da düzeltilir (kayıtlar nüsha kimliğine bağlı);
     başka nüshanın barkodu 409. Ödünçteki nüshanın durumu 409, olmayan nüsha 404. Rafa konan nüsha kitabı bekleyen ilk kişiye ayrılır (`ayrilanOgrenciNo`);
     ayrılmış nüsha kayıp yapılırsa o rezervasyon `bekliyor`'a döner, kitabın boş bir nüshası
-    varsa sıradakine ayrılır (`ayrilanOgrenciNo`, `ayrilanBarkod`)."""
-    return depo.nusha_guncelle(nusha_id, veri)
+    varsa sıradakine ayrılır (`ayrilanOgrenciNo`, `ayrilanBarkod`). Ayrılan öğrenciye bildirim gider."""
+    sonuc = depo.nusha_guncelle(nusha_id, veri)
+    hazir_bildir(depo)
+    return sonuc
 
 
 @router.delete("/{nusha_id}", status_code=204)

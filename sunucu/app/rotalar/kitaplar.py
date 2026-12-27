@@ -6,6 +6,7 @@ from app.bagimliliklar import get_current_kutuphaneci, get_depo
 from app.depo import Depo
 from app.modeller import Kitap, KitapDetay, KitapListeOgesi, KitapOlustur, NushaIslemSonucu, NushaOlustur
 from app.orm_modeller import KullaniciDB
+from app.ws.bildirim import hazir_bildir
 
 router = APIRouter(prefix="/kitaplar", tags=["kitaplar"])
 
@@ -98,5 +99,8 @@ def nusha_olustur(
     _: KullaniciDB = Depends(get_current_kutuphaneci),
     depo: Depo = Depends(get_depo),
 ) -> NushaIslemSonucu:
-    """Yeni nüsha rafta başlar; kitabı bekleyen varsa ilk kişiye ayrılır (`ayrilanOgrenciNo`)."""
-    return depo.nusha_ekle(kitap_id, veri)
+    """Yeni nüsha rafta başlar; kitabı bekleyen varsa ilk kişiye ayrılır (`ayrilanOgrenciNo`)
+    ve ona canlı bildirim gider."""
+    sonuc = depo.nusha_ekle(kitap_id, veri)
+    hazir_bildir(depo)
+    return sonuc
