@@ -8,6 +8,9 @@ from functools import lru_cache
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+# Ön yüzün adresi (Vite). CORS ve WebSocket'in Origin denetimi aynı listeyi kullanır; "*" yok.
+IZINLI_KOKENLER = ["http://localhost:5173"]
+
 
 class Ayarlar(BaseSettings):
     """`.env` dosyasından (yoksa ortam değişkenlerinden) okunan ayarlar."""

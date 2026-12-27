@@ -9,6 +9,7 @@ from app.bagimliliklar import get_current_kutuphaneci, get_current_user, get_cur
 from app.depo import Depo
 from app.modeller import Rezervasyon, RezervasyonOlustur
 from app.orm_modeller import KullaniciDB
+from app.ws.bildirim import hazir_bildir
 
 router = APIRouter(prefix="/rezervasyonlar", tags=["rezervasyonlar"])
 
@@ -56,3 +57,5 @@ def rezervasyon_iptal(
     if rezervasyon.kullanici_id != kullanici.id:
         raise HTTPException(status_code=403, detail="Bu rezervasyon sana ait değil")
     depo.rezervasyon_iptal_et(rez_id)
+    # Hazır rezervasyon iptal edildiyse nüsha sıradakine geçti: ona bildirilir.
+    hazir_bildir(depo)

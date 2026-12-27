@@ -6,6 +6,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 
 from app import orm_modeller  # noqa: F401  (ORM modellerinin Base'e kaydı için)
+from app.ayarlar import IZINLI_KOKENLER
 from app.guvenlik_basliklari import GuvenlikBasliklariMiddleware
 from app.hata_isleyici import dogrulama_hatasi_isleyici
 from app.rotalar import (
@@ -20,6 +21,7 @@ from app.rotalar import (
     secenekler,
 )
 from app.veritabani import Base, engine
+from app.ws.rotalar import ws_router
 
 app = FastAPI(
     title="Kampüs Kütüphanesi API",
@@ -38,7 +40,7 @@ app.add_exception_handler(RequestValidationError, dogrulama_hatasi_isleyici)
 # yalnız ön yüzün adresine izin verir; "*" (herkese izin) KULLANILMAZ.
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173"],
+    allow_origins=IZINLI_KOKENLER,
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -64,3 +66,4 @@ app.include_router(okur_ligi.router)
 app.include_router(profil.router)
 app.include_router(rezervasyonlar.router)
 app.include_router(secenekler.router)
+app.include_router(ws_router)  # E1: canlı bildirim (WebSocket)

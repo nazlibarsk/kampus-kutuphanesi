@@ -7,6 +7,10 @@ Ders kodundan tek fark: `/docs` ve `/redoc` sayfalarına Content-Security-Policy
 (kullanıcının seçimi). FastAPI'nin Swagger/ReDoc sayfası dosyalarını başka bir siteden (CDN)
 yükler ve satır içi script çalıştırır; "default-src 'self'" bu sayfayı boş bırakırdı. Öteki
 beş başlık orada da eklenir; API cevaplarının hepsinde CSP vardır.
+
+WebSocket (E1): bu middleware yalnız HTTP isteklerine uygulanır, `/ws/bildirimler` el sıkışmasına
+dokunmaz. Buradaki CSP API'nin kendi cevapları içindir; ön yüz sayfasının hangi adrese bağlanacağını
+(connect-src) sayfanın kendi CSP'si belirler, Vite sayfasında CSP yok. Bu yüzden ws bağlantısı engellenmez.
 """
 
 from starlette.middleware.base import BaseHTTPMiddleware
