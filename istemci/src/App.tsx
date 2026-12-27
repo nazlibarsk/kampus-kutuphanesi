@@ -1,6 +1,7 @@
 import { BrowserRouter, Route, Routes } from 'react-router';
 import { OturumProvider } from './context/OturumContext.tsx';
 import { ProfilProvider } from './context/ProfilContext.tsx';
+import { BildirimProvider } from './context/BildirimContext.tsx';
 import { Duzen } from './bilesenler/Duzen.tsx';
 import { KorumaliRota } from './bilesenler/KorumaliRota.tsx';
 import { KatalogSayfasi } from './sayfalar/KatalogSayfasi.tsx';
@@ -27,6 +28,8 @@ export function App() {
       <OturumProvider>
         {/* ProfilProvider oturumu kullanır, bu yüzden OturumProvider'ın içinde */}
         <ProfilProvider>
+        {/* Canlı bildirim (E1) oturumu kullanır; uygulama boyunca tek WebSocket bağlantısı */}
+        <BildirimProvider>
         <Routes>
           <Route element={<Duzen />}>
             <Route index element={<KatalogSayfasi />} />
@@ -82,6 +85,7 @@ export function App() {
             <Route path="*" element={<BulunamadiSayfasi />} />
           </Route>
         </Routes>
+        </BildirimProvider>
         </ProfilProvider>
       </OturumProvider>
     </BrowserRouter>

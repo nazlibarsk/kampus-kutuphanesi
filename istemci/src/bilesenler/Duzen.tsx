@@ -3,6 +3,7 @@ import { useOturum } from '../hooks/useOturum.ts';
 import { gorunenAd, profilEksikMi, useProfil } from '../hooks/useProfil.ts';
 import { SiteAdi } from './SiteAdi.tsx';
 import { Amblem } from './Amblem.tsx';
+import { BildirimAlani } from './BildirimAlani.tsx';
 
 // Tüm sayfaların ortak çerçevesi: üst çubuk (<header>: site adı <h1> + <nav>) ve
 // altında <main> içinde <Outlet />. Nav oturuma göre değişir: giriş yoksa
@@ -83,6 +84,8 @@ export function Duzen() {
       <main className="icerik">
         <Outlet />
       </main>
+      {/* Canlı bildirimler (E1): yalnız öğrencide dolar; ekran okuyucu bölgesi hep durur */}
+      <BildirimAlani />
     </div>
   );
 }

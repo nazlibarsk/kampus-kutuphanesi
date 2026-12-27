@@ -56,6 +56,8 @@ ve nüsha ekler, kitabı barkodla ödünç verir ve iade alır, gecikmiş ödün
 - **Profilim:** öğrenci ad soyad, fakülte, bölüm, sınıf ve e-postasını doldurur; profili eksik öğrenci ödünç alamaz,
   rezervasyon yapamaz.
 - **Hazır rezervasyon ve sıra:** iade edilen ya da yeni eklenen nüsha sıradaki ilk öğrenciye ayrılır ve yalnız ona verilir.
+- **Canlı bildirim (E1):** nüsha bir öğrenciye ayrılınca o öğrencinin açık sekmelerine "Tutunamayanlar senin için
+  ayrıldı" bildirimi düşer, açıksa Hesabım'daki liste kendiliğinden yenilenir.
 - **Kitap hakkında:** her kitabın özeti ayrı bir sayfada okunur, altında aynı türden başka kitaplar önerilir.
 - **Yakında gelecekler:** kütüphaneci henüz gelmemiş kitabı beklenen tarihiyle ekler; katalogda mor "Yakında" rozetiyle görünür.
 - **Takip sekmesi:** kütüphaneci bu hafta geri gelecek kitapları ve rezervasyon sıralarını tek ekranda görür.
@@ -190,7 +192,7 @@ npm run dev
 python -m pytest -q
 ```
 
-- 236 test var (14 dosyada; yetki testleri her kaynağın kendi dosyasında).
+- 251 test var (15 dosyada; yetki testleri her kaynağın kendi dosyasında).
 - Testler bellekte ayrı bir veritabanı kullanır (`VERITABANI_YOLU=":memory:"`), `kutuphane.db`'ye dokunmaz.
 - Testler ayrıca kendi test `SECRET_KEY`'ini kurar.
 
@@ -244,10 +246,38 @@ npm run build
 | `GET /okur-ligi` · `PUT /okur-ligi/katilim` | üye | Aylık okuma sıralaması, katıl / çık |
 | `GET /okuma` | üye | Kendi okuma özetim: aylık hedef, bu ay ve bu yıl okunan, dört rozet |
 | `PUT /okuma/hedef` | üye | Aylık hedefi koy ya da değiştir (1-20), `null` ile kaldır |
+| `WS /ws/bildirimler` | üye | Canlı bildirim (E1, WebSocket). Token ilk mesajla gelir, adrese yazılmaz |
 
 Ödevin tablosunda (§1.5) olmayan uç noktalar da var. Bunların gerekçeleri raporda yazılı.
 
 ## Ek puanlar nasıl denenir?
+
+### E1: Canlı rezervasyon bildirimi (WebSocket)
+
+Tohum verisinde Tutunamayanlar'ın tek nüshası (`B001-1`) 260002'de, 260001 de onu sırada bekliyor.
+
+1. Bir tarayıcı penceresinde `260001` / `uye123` ile giriş yapın ve Hesabım'ı açın. Tutunamayanlar "Bekliyor" görünür.
+2. İkinci bir pencerede (gizli pencere ya da başka tarayıcı) `kutuphaneci@example.com` / `kutuphaneci123` ile girin.
+   Kütüphaneci Paneli'nin "Ödünç ve iade" sekmesinde iade formuna `B001-1` yazıp "İade al"a basın.
+3. Öğrencinin penceresinde sayfa yenilenmeden sağ altta (telefonda altta) "**Tutunamayanlar** senin için ayrıldı"
+   bildirimi çıkar. Hesabım'daki satır kendiliğinden "Hazır" olur. "Hesabım'a git" bağlantısı ve × düğmesi bildirimi
+   kapatır. Ekran okuyucu cümleyi bir kez okur.
+4. Öğrencinin iki sekmesi açıksa bildirim ikisine de düşer. Başka öğrencilere (ör. 260002) ve kütüphaneciye gitmez.
+
+**Nasıl çalışır?**
+
+- Giriş yapan öğrenci `ws://127.0.0.1:8000/ws/bildirimler` adresine bağlanır. Token adrese yazılmaz; bağlantı açılınca
+  ilk mesajla (`{"tip": "kimlik", "token": "..."}`) gönderilir.
+- Sunucu önce Origin'e bakar (yalnız `http://localhost:5173`). Token 5 saniyede gelmezse, bozuksa ya da süresi
+  dolmuşsa bağlantıyı 4401 koduyla kapatır. Kütüphaneciyi 4403 koduyla kapatır. Token'ın süresi bağlıyken dolarsa da
+  bağlantıyı 4401 ile kapatır; ön yüz bu durumda çıkış yapar.
+- Rezervasyon şu durumlarda "hazır" olur ve bildirim gider: iade, yeni nüsha, nüshanın rafa ya da kayba geçmesi,
+  ayrılmış nüshanın boşa çıkması, hazır rezervasyonun iptali. Bildirim veritabanı kaydı bittikten sonra gönderilir.
+  Gönderilemese bile işlem başarılı sayılır.
+- Bağlantı koparsa ön yüz 1, 2, 4, 8 … en çok 30 saniye arayla yeniden dener. Çıkışta bağlantı kapanır.
+- Yeni paket yok: sunucu tarafında `uvicorn[standard]` ile gelen `websockets`, tarayıcıda yerleşik `WebSocket` kullanılır.
+
+**Testler:** `python -m pytest -q tests/test_ws_bildirim.py` (15 test).
 
 ### E4: Katalog metin araması
 
@@ -322,7 +352,10 @@ arama kutusu da 100 karakterden fazlasını yazdırmaz.
 - **Hazır rezervasyonun süresi yok.**
   - Nüsha bir öğrenciye ayrılınca, öğrenci alana ya da iptal edene kadar bekler.
   - Kütüphaneci başkasının rezervasyonunu iptal edemez.
-  - Öğrenciye canlı bildirim gitmez; Hesabım'da "Hazır" görür. E1 (WebSocket) yapılmadı.
+- **Canlı bildirim (E1) bellekte, tek süreçte tutulur.**
+  - Bildirim yalnız o anda açık sekmeye gider; öğrenci bağlı değilse sonradan yeniden gönderilmez. Öğrenci
+    Hesabım'da "Hazır"ı görür.
+  - Sunucu birden çok süreçle çalıştırılırsa her süreç yalnız kendi bağlantılarını bilir (hız sınırı sayacı gibi).
 - **Şifre değişince eski token'lar süresi dolana kadar geçerli kalır.**
   - JWT durumsuzdur; refresh token yok, süre dolunca yeniden giriş yapılır.
   - Geçici şifreyle giren öğrenci şifresini değiştirmeye zorlanmaz.
@@ -344,4 +377,4 @@ arama kutusu da 100 karakterden fazlasını yazdırmaz.
 - **`npm audit`:** `react-router` 8.3.1 ve `source-map-js` için yüksek önemli uyarılar var. Ders kodunun sürümlerinde
   kalındı ve `npm audit fix` çalıştırılmadı. `react-router` açıklarının çoğu sunucu tarafı render'la ilgili; projede
   SSR yok. `source-map-js` yalnız derleme aracı.
-- **Ek puanlardan E1 (WebSocket) ve E2 (Docker/CI) bilinçli olarak yapılmadı.** E3, E4 ve E5 yapıldı (yukarıda).
+- **Ek puanlardan E2 (Docker/CI) bilinçli olarak yapılmadı.** E1, E3, E4 ve E5 yapıldı (yukarıda).
