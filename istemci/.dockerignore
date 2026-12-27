@@ -1,0 +1,6 @@
+# İmaja kopyalanmayacaklar: imaj içinde npm ci ve npm run build yeniden yapılır.
+node_modules/
+dist/
+*.local
+Dockerfile
+.dockerignore

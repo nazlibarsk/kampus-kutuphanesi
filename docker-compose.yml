@@ -1,0 +1,40 @@
+# E2: tek komutla (docker compose up --build) sunucu, nginx arkasında derlenmiş istemci ve
+# kalıcı SQLite hacmi ayağa kalkar. Site http://localhost:5173, API http://127.0.0.1:8000.
+
+services:
+  sunucu:
+    build: ./sunucu
+    # SECRET_KEY ve diğer ayarlar çalışırken sunucu/.env'den okunur; imaja yazılmaz.
+    # Dosya yoksa compose durmaz, sunucu açılışta Türkçe bir hata yazıp kapanır (bkz. sunucu/Dockerfile).
+    env_file:
+      - path: ./sunucu/.env
+        required: false
+    environment:
+      # .env'de VERITABANI_YOLU yazsa bile konteynerde veritabanı hacimdeki dosyadır.
+      VERITABANI_YOLU: /uygulama/veri/kutuphane.db
+    volumes:
+      - veri:/uygulama/veri
+    ports:
+      # Yalnız bu bilgisayardan erişilir (127.0.0.1); ağdaki başka cihazlara açılmaz.
+      - "127.0.0.1:8000:8000"
+    healthcheck:
+      # Konteynerde curl yok; Python'un kendi urllib'iyle kök uç noktaya istek atılır.
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/')"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  istemci:
+    build: ./istemci
+    ports:
+      # Docker'sız çalıştırmadaki Vite adresiyle aynı port: CORS ve WebSocket Origin denetimi
+      # yalnız http://localhost:5173'e izin verir.
+      - "127.0.0.1:5173:80"
+    depends_on:
+      sunucu:
+        condition: service_healthy
+
+volumes:
+  # Veritabanı bu adlandırılmış hacimde durur: docker compose down sonrası silinmez
+  # (yalnız docker compose down -v siler).
+  veri:
