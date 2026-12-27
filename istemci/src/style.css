@@ -1,4 +1,4 @@
-/* Kitapüs (Kampüs Kütüphanesi) stilleri — düz CSS (Flexbox, Grid), paket yok.
+/* KiTapÜs (Kampüs Kütüphanesi) stilleri — düz CSS (Flexbox, Grid), paket yok.
    Görünüm: açık gri sayfa zemini + beyaz kartlar (yuvarlak köşe, hafif gölge).
    Mobil-önce (ders Hafta02 §2.4.3): temel kurallar dar ekran içindir;
    @media (min-width: 768px) yalnız geniş ekranda ek kurallar getirir.
@@ -79,7 +79,7 @@ textarea:focus-visible {
   flex-basis: 100%; /* dar ekranda site adı tek başına ilk satırda */
 }
 
-/* Amblem + "Kitapüs": kataloğa giden bağlantı */
+/* Amblem + "KiTapÜs": kataloğa giden bağlantı */
 .marka {
   display: inline-flex;
   align-items: center;
@@ -91,6 +91,16 @@ textarea:focus-visible {
 .amblem {
   display: block;
   flex: none;
+}
+
+/* Renkli ad (menü, giriş ekranı): K, T, Ü koyu lacivert (beyazda 13.75, zeminde 12.70),
+   öteki harfler mavi (beyazda 7.24, zeminde 6.69). Harfler satır içi, aralarında boşluk yok. */
+.site-adi-ktu {
+  color: #0B2E52;
+}
+
+.site-adi-harf {
+  color: #1F5A8C;
 }
 
 .duzen-nav {
@@ -934,7 +944,7 @@ button:disabled {
   font-weight: 700;
 }
 
-/* Şeritte solda amblem + "Kitapüs", altında küçük kurum adı */
+/* Şeritte solda amblem + "KiTapÜs" (tek renk), altında küçük kurum adı */
 .serit-marka {
   display: flex;
   align-items: center;

@@ -1,7 +1,7 @@
 import { Link, NavLink, Outlet, useNavigate } from 'react-router';
 import { useOturum } from '../hooks/useOturum.ts';
 import { gorunenAd, profilEksikMi, useProfil } from '../hooks/useProfil.ts';
-import { SITE_ADI } from '../site.ts';
+import { SiteAdi } from './SiteAdi.tsx';
 import { Amblem } from './Amblem.tsx';
 
 // Tüm sayfaların ortak çerçevesi: üst çubuk (<header>: site adı <h1> + <nav>) ve
@@ -35,7 +35,7 @@ export function Duzen() {
           <h1 className="duzen-baslik">
             <Link to="/" className="marka">
               <Amblem boyut={40} />
-              <span>{SITE_ADI}</span>
+              <SiteAdi renkli />
             </Link>
           </h1>
           <nav className="duzen-nav" aria-label="Ana menü">

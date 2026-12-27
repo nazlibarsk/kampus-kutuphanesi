@@ -1,6 +1,7 @@
-# Kitapüs – Kampüs Kütüphanesi (Proje 1)
+# KiTapÜs – Kampüs Kütüphanesi (Proje 1)
 
-IST4017 Web Programlama, Proje 1. Kampüs kütüphanesi için ödünç ve rezervasyon uygulaması.
+IST4017 Web Programlama, Proje 1. KiTapÜs, kampüs kütüphanesi için ödünç ve rezervasyon uygulamasıdır.
+Ad "kitap" ve "kampüs" sözcüklerinden gelir ve KTÜ harflerini içerir: büyük yazılan K, T ve Ü.
 Arka uç FastAPI + SQLite, ön yüz React + TypeScript.
 
 ## Hızlı deneme

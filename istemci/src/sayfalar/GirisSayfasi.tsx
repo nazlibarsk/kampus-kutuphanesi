@@ -10,7 +10,8 @@ import type { Rol } from '../tipler.ts';
 import { Yukleniyor } from '../bilesenler/Yukleniyor.tsx';
 import { OturumKarti, type OturumRengi } from '../bilesenler/OturumKarti.tsx';
 import { Amblem } from '../bilesenler/Amblem.tsx';
-import { SITE_ADI, SITE_SLOGANI } from '../site.ts';
+import { SITE_SLOGANI } from '../site.ts';
+import { SiteAdi } from '../bilesenler/SiteAdi.tsx';
 
 // Bu sayfaya yönlendirenlerin bıraktığı bilgi (useLocation().state):
 // KorumaliRota / KitapDetay → geldigiYer; KayitSayfasi → bilgi + kullaniciAdi + tur (+ geldigiYer).
@@ -162,7 +163,9 @@ export function GirisSayfasi() {
     return (
       <section className="bolum giris-secim">
         <Amblem boyut={80} />
-        <h2>{SITE_ADI}'e hoş geldin</h2>
+        <h2>
+          <SiteAdi renkli ek="'e" /> hoş geldin
+        </h2>
         <p className="giris-secim-alt">{SITE_SLOGANI} Devam etmek için giriş türünüzü seçin.</p>
         {mesajlar}
         <div className="giris-turleri">

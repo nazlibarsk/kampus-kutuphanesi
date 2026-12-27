@@ -1,5 +1,6 @@
 import { Amblem } from './Amblem.tsx';
-import { KURUM_ADI, SITE_ADI } from '../site.ts';
+import { KURUM_ADI } from '../site.ts';
+import { SiteAdi } from './SiteAdi.tsx';
 
 interface PersonelKartiProps {
   ad: string; // profildeki ad soyad; boşsa "Personel" (çağıran seçer)
@@ -15,7 +16,9 @@ export function PersonelKarti({ ad, ePosta }: PersonelKartiProps) {
         <span className="serit-marka">
           <Amblem boyut={34} />
           <span className="serit-marka-ad">
-            <span className="serit-ad">{SITE_ADI}</span>
+            <span className="serit-ad">
+              <SiteAdi />
+            </span>
             <span className="serit-kurum">{KURUM_ADI}</span>
           </span>
         </span>

@@ -2,7 +2,7 @@ interface AmblemProps {
   boyut: number; // piksel (kare)
 }
 
-// Kitapüs amblemi: "ü" harfi gibi duran açık bir kitap (iki nokta + kitap).
+// KiTapÜs amblemi: "ü" harfi gibi duran açık bir kitap (iki nokta + kitap).
 // public/amblem.svg (sekme simgesi) ile aynı çizim. aria-hidden: yanında site adı
 // yazılı olduğu için ekran okuyucu amblemi ayrıca okumaz.
 export function Amblem({ boyut }: AmblemProps) {
