@@ -101,8 +101,6 @@ git clone https://github.com/nazlibarsk/kampus-kutuphanesi.git
 cd kampus-kutuphanesi
 ```
 
-Depo özeldir; klonlamak için GitHub'da depoya erişim izniniz olmalı.
-
 ### 1. Arka uç
 
 ```powershell
